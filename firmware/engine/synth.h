@@ -7,6 +7,39 @@
 #define PRISM_OSCS 3u
 #define PRISM_STRING 2048u
 #define PRISM_HELD 64u
+#define PRISM_COMB 2048u
+
+enum prism_filter_model { PRISM_MOOG, PRISM_POLYVOX, PRISM_DIODE, PRISM_BIQUAD,
+    PRISM_SALLEN_KEY, PRISM_VOWEL, PRISM_COMB_FILTER };
+enum prism_route { PRISM_SINGLE, PRISM_SERIAL4, PRISM_SERIAL6, PRISM_SERIAL,
+    PRISM_PARALLEL, PRISM_BLEND, PRISM_SPLIT, PRISM_STEREO, PRISM_LP_HP };
+enum prism_source { PRISM_OFF, PRISM_SRC_OSC1, PRISM_SRC_OSC2, PRISM_SRC_OSC3,
+    PRISM_SRC_SUB, PRISM_SRC_NOISE, PRISM_SRC_F1, PRISM_SRC_F2, PRISM_SRC_RING, PRISM_SOURCES };
+enum prism_distortion { PRISM_DIST_OFF, PRISM_LIGHT, PRISM_SOFT, PRISM_MIDDLE, PRISM_HARD,
+    PRISM_DIGITAL, PRISM_SHAPER, PRISM_RECTIFY, PRISM_BITS, PRISM_RATE_REDUCE, PRISM_LP_DIST, PRISM_HP_DIST };
+
+struct prism_filter_control {
+    int model, mode, cutoff, resonance, drive, env_amt, key, fm_src, fm_amt, shape, shift, env_source;
+};
+
+struct prism_adsr { float attack, decay, sustain, release; };
+struct prism_contour { float value, release; unsigned stage; };
+
+struct prism_filter {
+    int model, mode, fm_src;
+    float position, resonance, drive, env_amt, key, fm_amt, shape, shift;
+    float g[4], inv[3], pole, feedback, feedback_gain, q, delay;
+};
+
+struct prism_filter_state {
+    float z[6], position;
+    unsigned model_tag, head, fill;
+    int16_t *delay;
+};
+
+struct prism_dist_state { float previous, low, dc, held; unsigned count; };
+
+struct prism_mod_send { unsigned source; float phase, pitch; };
 
 enum prism_wave {
     PRISM_SINE = 1, PRISM_TRI = 2, PRISM_SAW = 3,
@@ -20,6 +53,13 @@ enum prism_wave {
 struct prism_controls {
     int tune, attack, decay, sustain, release;
     int cutoff, resonance, drive, filter_mode;
+    struct prism_filter_control filter[3]; /* F1 cutoff, resonance, drive and mode use the legacy fields above. */
+    int route, filter_mix, filter_link, f3_on, env5_trigger, env5_key;
+    int filter_adsr[4], env5_adsr[4];
+    int dist_type, dist_amount, dist_boost, dist_mix, dist_shape;
+    int fm_amount[PRISM_OSCS][PRISM_OSCS], fm_type[PRISM_OSCS][PRISM_OSCS];
+    int aux_source[PRISM_OSCS], aux_amount[PRISM_OSCS], aux_type[PRISM_OSCS];
+    int ring_src, ring_mod;
     int sub_model, sub_octave, sub_level, sub_width, noise_level, noise_color;
     int ring_pair, ring_level, ring_mix;
     int unison, detune, spread, uni_phase, glide_ms, glide_mode, glide_type, glide_curve;
@@ -47,16 +87,19 @@ struct prism_osc {
     struct prism_model_state state, incoming;
 };
 
-struct prism_string_window {
+struct prism_delay_window {
     int16_t *ring;
-    unsigned head;
+    unsigned head, length;
 };
 
 struct prism_voice {
     int note, source;
     uint32_t age;
     float velocity, env, release_step, last, tail;
-    float filter[4], sub_phase, noise_state, noise_previous;
+    struct prism_filter_state filters[2];
+    struct prism_contour filter_env;
+    float previous[PRISM_SOURCES];
+    float sub_phase, noise_state, noise_previous;
     uint32_t random;
     float drift[PRISM_OSCS];
     float pitch_note, glide_start;
@@ -74,6 +117,12 @@ struct prism_synth {
     struct { int note, source; unsigned velocity; uint32_t age; } held[PRISM_HELD];
     unsigned held_count;
     uint32_t press_age;
+    struct prism_filter_state global_filter[2];
+    struct prism_dist_state distortion[2];
+    struct prism_contour env5;
+    int env5_note;
+    unsigned global_tag, dist_tag;
+    float global_dc[2];
 };
 
 struct prism_render_params {
@@ -87,8 +136,15 @@ struct prism_render_params {
     float glide_curve;
     enum prism_wave waves[PRISM_OSCS];
     float tune, attack, decay, sustain, release;
-    float ladder_g, ladder_pole, feedback, feedback_gain, input_gain;
-    int filter_mode;
+    struct prism_filter filter[3];
+    struct prism_adsr filter_adsr, env5_adsr;
+    int route, global_source, global_cost, filter_env, filter_env_source[2], env5_key;
+    float mix, ring_mod;
+    int ring_src;
+    unsigned coupled, mod_osc[PRISM_OSCS], xmod_osc[PRISM_OSCS], source_mask;
+    struct prism_mod_send send[PRISM_OSCS][PRISM_SOURCES - 1u];
+    int dist_type;
+    float dist_amount, dist_drive, dist_mix, dist_shape;
 };
 
 void prism_note_on(struct prism_synth *synth, int source, int note, unsigned velocity, unsigned limit);
@@ -101,7 +157,7 @@ void prism_render_voices(struct prism_voice *voices, unsigned count, const struc
 void prism_output(struct prism_synth *synth, int32_t *stereo, const float *left, const float *right,
                   unsigned frames, unsigned master, int level, int pan);
 
-struct prism_string_window prism_string_window(const struct prism_voice *voice,
+struct prism_delay_window prism_string_window(const struct prism_voice *voice,
                                                 const struct prism_render_params *params, unsigned osc);
 void prism_init_models(void);
 void prism_attach_strings(struct prism_synth *synth, int16_t storage[PRISM_VOICES][PRISM_OSCS][PRISM_STRING]);
@@ -113,3 +169,14 @@ void prism_render_bus(struct prism_voice *voices, unsigned count, const struct p
                       float *left, float *right, unsigned frames);
 void prism_output_bus(struct prism_synth *synth, int32_t *stereo, const float *left_a, const float *right_a,
                       const float *left_b, const float *right_b, unsigned frames, unsigned master, int level, int pan);
+
+void prism_attach_combs(struct prism_synth *synth, int16_t storage[2 * PRISM_VOICES + 2][PRISM_COMB]);
+unsigned prism_budget_limit(const struct prism_render_params *params, unsigned points);
+void prism_render_lane(struct prism_voice *voices, unsigned count, const struct prism_render_params *params,
+                      float *left, float *right, float *mod, unsigned frames);
+void prism_output_fx(struct prism_synth *synth, const struct prism_render_params *params, int32_t *stereo,
+                     const float *a, const float *ar, const float *b, const float *br,
+                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan);
+struct prism_delay_window prism_comb_window(const struct prism_voice *voice,
+                                             const struct prism_render_params *params, unsigned filter);
+int prism_filter_mode(int model, int mode);

@@ -27,7 +27,7 @@ th { color: #99ecdc; }
 <body>
 <main>
   <h1>PRISM-FM1</h1>
-  <p>M2.1 firmware for the M-VAVE FM-1 with twenty oscillator models, sub, noise, ring modulation, unison and glide.</p>
+  <p>M3 firmware for the M-VAVE FM-1 with three filters, stereo distortion and audio-rate FM/XMOD.</p>
   <nav aria-label="Firmware and tools">
     <a class="primary" href="install/index.html">Install firmware</a>
     <a href="emu/index.html">Open emulator</a>
@@ -38,7 +38,7 @@ th { color: #99ecdc; }
   <h2>Panel controls</h2>
   <p>PLAY opens at power-on with level, octave, tuning and pan. HOME opens MACROS. Turn SELECT counterclockwise from there to return to PLAY. Turn a knob while holding OCT+ for single steps, or tap OCT+ or OCT− to transpose the panel keys.</p>
   <p>Press SAVE on a parameter page to keep your settings. Press GLO to scan for Bluetooth MIDI keyboards. Turn SELECT to choose a device, then press SAVE to connect or disconnect. Press HOME to return.</p>
-  <p>Press SEL to cycle through OSC 1–3, SUB, NOISE and VOICE. SELECT scrolls through every synth parameter page, across groups. The counter below the title is local to its group. The top-center counter is the position across all synth pages. Global menus such as Bluetooth have their own navigation. On each oscillator’s first page, use ALGORITHM or K1 for the model, then K2 for level. Its shape and key controls follow. Pulse widths follow SUB, and RING follows NOISE.</p>
+  <p>Press SEL to cycle through OSC 1–3, SUB, NOISE, VOICE and the FM destinations. SELECT scrolls through every synth parameter page, across groups. The counter below the title is local to its group. The top-center counter is the position across all synth pages. Global menus such as Bluetooth have their own navigation. On each oscillator’s first page, use ALGORITHM or K1 for the model, then K2 for level. Its shape and key controls follow. Pulse widths follow SUB, and RING follows NOISE.</p>
   <p>On VOICE, choose polyphonic or mono playing, then set unison, detune and stereo spread. SELECT reaches VOICE LIMIT, GLIDE and DRIFT. The effective voice count can fall below your request when a patch uses expensive models. Unison shares that count across its copies. Four voices are requested by default.</p>
   <details>
     <summary>Oscillator shape controls</summary>
@@ -60,7 +60,11 @@ th { color: #99ecdc; }
     </table>
     <p>The pulse model uses OSC WIDTH. White, pink, fast pink and brown are available as oscillator models. The independent NOISE source has a brown-to-blue color control.</p>
   </details>
-  <p>Press SEQ for the ladder filter and ENV for the amplitude envelope. Adjust cutoff, resonance, drive and filter mode on FILTER 1. AMP sets attack, decay, sustain and release. The companion edits the <a href="params.json">parameter table</a> over USB. The LFO and MACROS controls are reserved for later milestones.</p>
+  <h2>Filters, distortion and FM</h2>
+  <p>Press SEQ to cycle through FILTER 1, FILTER 2, ROUTING, DISTORTION and FILTER 3. The filter’s SETUP page selects its model, key tracking and envelope amount. ALGORITHM changes the filter model. ROUTING starts in SINGLE, which uses F1. For a stereo test, choose STEREO and set different cutoffs on F1 and F2.</p>
+  <p>Use the FM TO OSC pages for the bipolar sends from OSC1–3, then SELECT to set each send to FM (phase) or XMOD (pitch). The AUX page adds one send from SUB, NOISE or RING. Source oscillators can modulate a destination with their mixer level at zero. Each filter has its own FM source and amount.</p>
+  <p>Distortion runs after the voice sum. To enable it, choose a type and raise INTENSITY. Enable F3 in F3 SETUP to filter the distorted stereo signal. Press ENV to cycle AMP, FILTER ENV and ENV5. ENV5 GATE selects every note, first note or overlapping notes as the trigger, with last-note or highest-note key tracking.</p>
+  <p>The companion edits the <a href="params.json">parameter table</a> over USB. The LFO and MACROS controls are reserved for later milestones.</p>
   <h2>Installation and recovery</h2>
   <p>Back up the currently installed firmware’s data with its own companion or backup tool. Connect the FM-1 via USB and open the installer in Chrome or Edge. Keep the cable connected until the unit restarts.</p>
   <p>The installer uses classic USB-MIDI transfers. The optional m-bootloader adds a recovery menu on FM-1 units with Puya P25Q80 flash. If you select it, the installer verifies the chip and installs it after PRISM-FM1. With m-bootloader installed, hold PLAY while switching on to open the recovery menu.</p>

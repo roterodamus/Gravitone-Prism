@@ -55,6 +55,19 @@ def main(executable):
             link.run(100)
             assert any(f"effective == {expected}" in line for line in link.cmd(f"expect effective {expected}"))
         print("Companion edits apply the raised Supersaw, Formant and String caps")
+        changes = {"FILTER_ROUTE": 7, "F2_MODEL": 3, "F3_ENABLE": 1, "DIST_TYPE": 4,
+                   "DIST_INTENSITY": 40, "FM_2_1": -75, "FM_TYPE_2_1": 1, "ENV5_TRIGGER": 2}
+        updated = {fields[key]["id"]: value for key, value in changes.items()}
+        for key, value in updated.items():
+            assert device.set(key, value) == value
+        assert device.get(list(updated)) == updated
+        link.cmd("buttons 128")
+        link.run(100)
+        link.cmd("buttons 0")
+        link.run(100)
+        saved = dict(struct.iter_unpack("<Hh", device.read(settings["index"])[4:]))
+        assert {key: saved[key] for key in updated} == updated
+        print("M3 routing, distortion, matrix and ENV5 settings round-trip over companion")
     finally:
         link.close()
 

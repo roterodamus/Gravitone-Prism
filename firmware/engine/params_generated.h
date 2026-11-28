@@ -83,6 +83,85 @@ enum {
     PARAM_OSC3_KEYFOLLOW,
     PARAM_OSC3_PHASE,
     PARAM_OSC3_RESET,
+    PARAM_F1_MODEL,
+    PARAM_F1_KEY,
+    PARAM_F1_ENV,
+    PARAM_F1_ENV_SRC,
+    PARAM_F1_FM_SRC,
+    PARAM_F1_FM_AMT,
+    PARAM_F1_SHAPE,
+    PARAM_F1_SHIFT,
+    PARAM_F2_CUTOFF,
+    PARAM_F2_RESONANCE,
+    PARAM_F2_DRIVE,
+    PARAM_F2_MODE,
+    PARAM_F2_MODEL,
+    PARAM_F2_KEY,
+    PARAM_F2_ENV,
+    PARAM_F2_ENV_SRC,
+    PARAM_F2_FM_SRC,
+    PARAM_F2_FM_AMT,
+    PARAM_F2_SHAPE,
+    PARAM_F2_SHIFT,
+    PARAM_F3_CUTOFF,
+    PARAM_F3_RESONANCE,
+    PARAM_F3_DRIVE,
+    PARAM_F3_MODE,
+    PARAM_F3_MODEL,
+    PARAM_F3_KEY,
+    PARAM_F3_ENV,
+    PARAM_F3_ENABLE,
+    PARAM_F3_FM_SRC,
+    PARAM_F3_FM_AMT,
+    PARAM_F3_SHAPE,
+    PARAM_F3_SHIFT,
+    PARAM_FILTER_ROUTE,
+    PARAM_FILTER_MIX,
+    PARAM_FILTER_LINK,
+    PARAM_DIST_TYPE,
+    PARAM_DIST_INTENSITY,
+    PARAM_DIST_BOOST,
+    PARAM_DIST_MIX,
+    PARAM_DIST_SHAPE,
+    PARAM_FENV_ATTACK,
+    PARAM_FENV_DECAY,
+    PARAM_FENV_SUSTAIN,
+    PARAM_FENV_RELEASE,
+    PARAM_ENV5_ATTACK,
+    PARAM_ENV5_DECAY,
+    PARAM_ENV5_SUSTAIN,
+    PARAM_ENV5_RELEASE,
+    PARAM_ENV5_TRIGGER,
+    PARAM_ENV5_KEY,
+    PARAM_FM_1_1,
+    PARAM_FM_TYPE_1_1,
+    PARAM_FM_2_1,
+    PARAM_FM_TYPE_2_1,
+    PARAM_FM_3_1,
+    PARAM_FM_TYPE_3_1,
+    PARAM_FM_AUX_SRC_1,
+    PARAM_FM_AUX_AMT_1,
+    PARAM_FM_AUX_TYPE_1,
+    PARAM_FM_1_2,
+    PARAM_FM_TYPE_1_2,
+    PARAM_FM_2_2,
+    PARAM_FM_TYPE_2_2,
+    PARAM_FM_3_2,
+    PARAM_FM_TYPE_3_2,
+    PARAM_FM_AUX_SRC_2,
+    PARAM_FM_AUX_AMT_2,
+    PARAM_FM_AUX_TYPE_2,
+    PARAM_FM_1_3,
+    PARAM_FM_TYPE_1_3,
+    PARAM_FM_2_3,
+    PARAM_FM_TYPE_2_3,
+    PARAM_FM_3_3,
+    PARAM_FM_TYPE_3_3,
+    PARAM_FM_AUX_SRC_3,
+    PARAM_FM_AUX_AMT_3,
+    PARAM_FM_AUX_TYPE_3,
+    PARAM_RING_MOD_SRC,
+    PARAM_RING_MOD_AMT,
     PARAM_COUNT
 };
 
@@ -109,10 +188,34 @@ enum {
     PAGE_OSC_1_KEY,
     PAGE_OSC_2_KEY,
     PAGE_OSC_3_KEY,
+    PAGE_F1_SETUP,
+    PAGE_F1_FM,
+    PAGE_FILTER_2,
+    PAGE_F2_SETUP,
+    PAGE_F2_FM,
+    PAGE_FILTER_3,
+    PAGE_F3_SETUP,
+    PAGE_F3_FM,
+    PAGE_ROUTING,
+    PAGE_DISTORTION,
+    PAGE_DIST_SHAPE,
+    PAGE_FILTER_ENV,
+    PAGE_ENV5,
+    PAGE_ENV5_GATE,
+    PAGE_FM_TO_OSC1,
+    PAGE_FM1_TYPES,
+    PAGE_FM1_AUX,
+    PAGE_FM_TO_OSC2,
+    PAGE_FM2_TYPES,
+    PAGE_FM2_AUX,
+    PAGE_FM_TO_OSC3,
+    PAGE_FM3_TYPES,
+    PAGE_FM3_AUX,
+    PAGE_RING_MOD,
     PARAM_PAGE_COUNT
 };
 
-static const char *const param_filter_mode_labels[] = {"LP24", "BP", "HP", "LP12"};
+static const char *const param_filter_mode_labels[] = {"LP24", "BP", "HP", "LP12", "LP6", "NOTCH", "PEAK", "LOW SHELF", "HIGH SHELF"};
 static const char *const param_shape_labels[] = {"SINE", "TRI", "SQ"};
 static const char *const param_osc1_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE", "SAW BLEND", "FM 2OP", "PHASE DIST", "FOLD", "HARD SYNC", "WHITE", "PINK", "PINK FAST", "BROWN", "STRING", "SUPERSAW", "FORMANT", "EVO WALKER", "EVO TABLE", "EVO FB"};
 static const char *const param_osc2_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE", "SAW BLEND", "FM 2OP", "PHASE DIST", "FOLD", "HARD SYNC", "WHITE", "PINK", "PINK FAST", "BROWN", "STRING", "SUPERSAW", "FORMANT", "EVO WALKER", "EVO TABLE", "EVO FB"};
@@ -127,6 +230,37 @@ static const char *const param_glide_type_labels[] = {"TIME", "RATE", "EXP", "ST
 static const char *const param_osc1_reset_labels[] = {"FIXED", "RANDOM", "FREE"};
 static const char *const param_osc2_reset_labels[] = {"FIXED", "RANDOM", "FREE"};
 static const char *const param_osc3_reset_labels[] = {"FIXED", "RANDOM", "FREE"};
+static const char *const param_f1_model_labels[] = {"MOOG", "POLYVOX", "DIODE", "BIQUAD", "SALLEN-KEY", "FORMANT", "COMB"};
+static const char *const param_f1_env_src_labels[] = {"FILTER", "AMP"};
+static const char *const param_f1_fm_src_labels[] = {"OFF", "OSC1", "OSC2", "OSC3", "SUB", "NOISE", "F1", "F2", "RING"};
+static const char *const param_f2_mode_labels[] = {"LP24", "BP", "HP", "LP12", "LP6", "NOTCH", "PEAK", "LOW SHELF", "HIGH SHELF"};
+static const char *const param_f2_model_labels[] = {"MOOG", "POLYVOX", "DIODE", "BIQUAD", "SALLEN-KEY", "FORMANT", "COMB"};
+static const char *const param_f2_env_src_labels[] = {"FILTER", "AMP"};
+static const char *const param_f2_fm_src_labels[] = {"OFF", "OSC1", "OSC2", "OSC3", "SUB", "NOISE", "F1", "F2", "RING"};
+static const char *const param_f3_mode_labels[] = {"LP24", "BP", "HP", "LP12", "LP6", "NOTCH", "PEAK", "LOW SHELF", "HIGH SHELF"};
+static const char *const param_f3_model_labels[] = {"MOOG", "POLYVOX", "DIODE", "BIQUAD", "SALLEN-KEY", "FORMANT", "COMB"};
+static const char *const param_f3_enable_labels[] = {"OFF", "ON"};
+static const char *const param_f3_fm_src_labels[] = {"OFF", "OSC1", "OSC2", "OSC3", "SUB", "NOISE", "F1", "F2", "RING"};
+static const char *const param_filter_route_labels[] = {"SINGLE", "SERIAL4", "SERIAL6", "SERIAL", "PARALLEL", "PARA MIX", "SPLIT", "STEREO", "LP/HP SPLIT"};
+static const char *const param_dist_type_labels[] = {"OFF", "LIGHT", "SOFT", "MIDDLE", "HARD", "DIGITAL", "SHAPER", "RECTIFY", "BIT REDUCE", "RATE REDUCE", "LOW PASS", "HIGH PASS"};
+static const char *const param_env5_trigger_labels[] = {"EVERY NOTE", "FIRST NOTE", "LEGATO ONLY"};
+static const char *const param_env5_key_labels[] = {"LAST", "HIGH"};
+static const char *const param_fm_type_1_1_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_type_2_1_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_type_3_1_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_aux_src_1_labels[] = {"OFF", "SUB", "NOISE", "RING"};
+static const char *const param_fm_aux_type_1_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_type_1_2_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_type_2_2_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_type_3_2_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_aux_src_2_labels[] = {"OFF", "SUB", "NOISE", "RING"};
+static const char *const param_fm_aux_type_2_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_type_1_3_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_type_2_3_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_type_3_3_labels[] = {"FM", "XMOD"};
+static const char *const param_fm_aux_src_3_labels[] = {"OFF", "SUB", "NOISE", "RING"};
+static const char *const param_fm_aux_type_3_labels[] = {"FM", "XMOD"};
+static const char *const param_ring_mod_src_labels[] = {"OFF", "OSC1", "OSC2", "OSC3", "SUB", "NOISE", "F1", "F2", "RING"};
 
 static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_LEVEL] = {1, PLAT_PT_NUMBER, 0, 0, 0, 100, 25, "LEVEL", "%", 0},
@@ -140,7 +274,7 @@ static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_CUTOFF] = {9, PLAT_PT_NUMBER, 2, 0, 0, 100, 100, "CUTOFF", "%", 0},
     [PARAM_RESONANCE] = {10, PLAT_PT_NUMBER, 2, 0, 0, 100, 0, "RESO", "%", 0},
     [PARAM_DRIVE] = {11, PLAT_PT_NUMBER, 2, 0, 0, 100, 0, "DRIVE", "%", 0},
-    [PARAM_FILTER_MODE] = {12, PLAT_PT_ENUM, 2, 0, 0, 3, 0, "MODE", "", param_filter_mode_labels},
+    [PARAM_FILTER_MODE] = {12, PLAT_PT_ENUM, 2, 0, 0, 8, 0, "MODE", "", param_filter_mode_labels},
     [PARAM_RATE] = {13, PLAT_PT_NUMBER, 3, 0, 0, 100, 35, "RATE", "%", 0},
     [PARAM_DEPTH] = {14, PLAT_PT_NUMBER, 3, 0, 0, 100, 0, "DEPTH", "%", 0},
     [PARAM_SHAPE] = {15, PLAT_PT_ENUM, 3, 0, 0, 2, 0, "SHAPE", "", param_shape_labels},
@@ -208,10 +342,89 @@ static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_OSC3_KEYFOLLOW] = {107, PLAT_PT_NUMBER, 21, 0, 0, 100, 100, "KEY", "%", 0},
     [PARAM_OSC3_PHASE] = {108, PLAT_PT_NUMBER, 21, 0, 0, 359, 0, "PHASE", "deg", 0},
     [PARAM_OSC3_RESET] = {109, PLAT_PT_ENUM, 21, 0, 0, 2, 0, "RESET", "", param_osc3_reset_labels},
+    [PARAM_F1_MODEL] = {120, PLAT_PT_ENUM, 22, 0, 0, 6, 0, "MODEL", "", param_f1_model_labels},
+    [PARAM_F1_KEY] = {121, PLAT_PT_NUMBER, 22, 0, 0, 100, 0, "KEY", "%", 0},
+    [PARAM_F1_ENV] = {122, PLAT_PT_NUMBER, 22, 0, -100, 100, 0, "ENV AMT", "%", 0},
+    [PARAM_F1_ENV_SRC] = {123, PLAT_PT_ENUM, 22, 0, 0, 1, 0, "ENV SRC", "", param_f1_env_src_labels},
+    [PARAM_F1_FM_SRC] = {124, PLAT_PT_ENUM, 23, 0, 0, 8, 0, "SOURCE", "", param_f1_fm_src_labels},
+    [PARAM_F1_FM_AMT] = {125, PLAT_PT_NUMBER, 23, 0, -100, 100, 0, "AMOUNT", "%", 0},
+    [PARAM_F1_SHAPE] = {126, PLAT_PT_NUMBER, 23, 0, 0, 100, 50, "SHAPE", "%", 0},
+    [PARAM_F1_SHIFT] = {127, PLAT_PT_NUMBER, 23, 0, -100, 100, 0, "SHIFT", "%", 0},
+    [PARAM_F2_CUTOFF] = {128, PLAT_PT_NUMBER, 24, 0, 0, 100, 100, "CUTOFF", "%", 0},
+    [PARAM_F2_RESONANCE] = {129, PLAT_PT_NUMBER, 24, 0, 0, 100, 0, "RESO", "%", 0},
+    [PARAM_F2_DRIVE] = {130, PLAT_PT_NUMBER, 24, 0, 0, 100, 0, "DRIVE", "%", 0},
+    [PARAM_F2_MODE] = {131, PLAT_PT_ENUM, 24, 0, 0, 8, 0, "MODE", "", param_f2_mode_labels},
+    [PARAM_F2_MODEL] = {132, PLAT_PT_ENUM, 25, 0, 0, 6, 0, "MODEL", "", param_f2_model_labels},
+    [PARAM_F2_KEY] = {133, PLAT_PT_NUMBER, 25, 0, 0, 100, 0, "KEY", "%", 0},
+    [PARAM_F2_ENV] = {134, PLAT_PT_NUMBER, 25, 0, -100, 100, 0, "ENV AMT", "%", 0},
+    [PARAM_F2_ENV_SRC] = {135, PLAT_PT_ENUM, 25, 0, 0, 1, 0, "ENV SRC", "", param_f2_env_src_labels},
+    [PARAM_F2_FM_SRC] = {136, PLAT_PT_ENUM, 26, 0, 0, 8, 0, "SOURCE", "", param_f2_fm_src_labels},
+    [PARAM_F2_FM_AMT] = {137, PLAT_PT_NUMBER, 26, 0, -100, 100, 0, "AMOUNT", "%", 0},
+    [PARAM_F2_SHAPE] = {138, PLAT_PT_NUMBER, 26, 0, 0, 100, 50, "SHAPE", "%", 0},
+    [PARAM_F2_SHIFT] = {139, PLAT_PT_NUMBER, 26, 0, -100, 100, 0, "SHIFT", "%", 0},
+    [PARAM_F3_CUTOFF] = {140, PLAT_PT_NUMBER, 27, 0, 0, 100, 100, "CUTOFF", "%", 0},
+    [PARAM_F3_RESONANCE] = {141, PLAT_PT_NUMBER, 27, 0, 0, 100, 0, "RESO", "%", 0},
+    [PARAM_F3_DRIVE] = {142, PLAT_PT_NUMBER, 27, 0, 0, 100, 0, "DRIVE", "%", 0},
+    [PARAM_F3_MODE] = {143, PLAT_PT_ENUM, 27, 0, 0, 8, 0, "MODE", "", param_f3_mode_labels},
+    [PARAM_F3_MODEL] = {144, PLAT_PT_ENUM, 28, 0, 0, 6, 0, "MODEL", "", param_f3_model_labels},
+    [PARAM_F3_KEY] = {145, PLAT_PT_NUMBER, 28, 0, 0, 100, 0, "KEY", "%", 0},
+    [PARAM_F3_ENV] = {146, PLAT_PT_NUMBER, 28, 0, -100, 100, 0, "ENV AMT", "%", 0},
+    [PARAM_F3_ENABLE] = {147, PLAT_PT_ENUM, 28, 0, 0, 1, 0, "ACTIVE", "", param_f3_enable_labels},
+    [PARAM_F3_FM_SRC] = {148, PLAT_PT_ENUM, 29, 0, 0, 8, 0, "SOURCE", "", param_f3_fm_src_labels},
+    [PARAM_F3_FM_AMT] = {149, PLAT_PT_NUMBER, 29, 0, -100, 100, 0, "AMOUNT", "%", 0},
+    [PARAM_F3_SHAPE] = {150, PLAT_PT_NUMBER, 29, 0, 0, 100, 50, "SHAPE", "%", 0},
+    [PARAM_F3_SHIFT] = {151, PLAT_PT_NUMBER, 29, 0, -100, 100, 0, "SHIFT", "%", 0},
+    [PARAM_FILTER_ROUTE] = {152, PLAT_PT_ENUM, 30, 0, 0, 8, 0, "ROUTE", "", param_filter_route_labels},
+    [PARAM_FILTER_MIX] = {153, PLAT_PT_NUMBER, 30, 0, 0, 100, 50, "BLEND", "%", 0},
+    [PARAM_FILTER_LINK] = {154, PLAT_PT_NUMBER, 30, 0, -100, 100, 0, "LINK", "%", 0},
+    [PARAM_DIST_TYPE] = {155, PLAT_PT_ENUM, 31, 0, 0, 11, 0, "TYPE", "", param_dist_type_labels},
+    [PARAM_DIST_INTENSITY] = {156, PLAT_PT_NUMBER, 31, 0, 0, 100, 0, "INTENSITY", "%", 0},
+    [PARAM_DIST_BOOST] = {157, PLAT_PT_NUMBER, 31, 0, 0, 100, 0, "BOOST", "%", 0},
+    [PARAM_DIST_MIX] = {158, PLAT_PT_NUMBER, 31, 0, 0, 100, 100, "MIX", "%", 0},
+    [PARAM_DIST_SHAPE] = {159, PLAT_PT_NUMBER, 32, 0, 0, 100, 50, "SHAPE", "%", 0},
+    [PARAM_FENV_ATTACK] = {160, PLAT_PT_NUMBER, 33, 0, 0, 100, 0, "ATTACK", "%", 0},
+    [PARAM_FENV_DECAY] = {161, PLAT_PT_NUMBER, 33, 0, 0, 100, 0, "DECAY", "%", 0},
+    [PARAM_FENV_SUSTAIN] = {162, PLAT_PT_NUMBER, 33, 0, 0, 100, 100, "SUSTAIN", "%", 0},
+    [PARAM_FENV_RELEASE] = {163, PLAT_PT_NUMBER, 33, 0, 0, 100, 0, "REL", "%", 0},
+    [PARAM_ENV5_ATTACK] = {164, PLAT_PT_NUMBER, 34, 0, 0, 100, 0, "ATTACK", "%", 0},
+    [PARAM_ENV5_DECAY] = {165, PLAT_PT_NUMBER, 34, 0, 0, 100, 0, "DECAY", "%", 0},
+    [PARAM_ENV5_SUSTAIN] = {166, PLAT_PT_NUMBER, 34, 0, 0, 100, 100, "SUSTAIN", "%", 0},
+    [PARAM_ENV5_RELEASE] = {167, PLAT_PT_NUMBER, 34, 0, 0, 100, 0, "REL", "%", 0},
+    [PARAM_ENV5_TRIGGER] = {168, PLAT_PT_ENUM, 35, 0, 0, 2, 0, "TRIGGER", "", param_env5_trigger_labels},
+    [PARAM_ENV5_KEY] = {169, PLAT_PT_ENUM, 35, 0, 0, 1, 0, "KEY PRIO", "", param_env5_key_labels},
+    [PARAM_FM_1_1] = {170, PLAT_PT_NUMBER, 36, 0, -100, 100, 0, "OSC1", "%", 0},
+    [PARAM_FM_TYPE_1_1] = {171, PLAT_PT_ENUM, 37, 0, 0, 1, 0, "OSC1", "", param_fm_type_1_1_labels},
+    [PARAM_FM_2_1] = {172, PLAT_PT_NUMBER, 36, 0, -100, 100, 0, "OSC2", "%", 0},
+    [PARAM_FM_TYPE_2_1] = {173, PLAT_PT_ENUM, 37, 0, 0, 1, 0, "OSC2", "", param_fm_type_2_1_labels},
+    [PARAM_FM_3_1] = {174, PLAT_PT_NUMBER, 36, 0, -100, 100, 0, "OSC3", "%", 0},
+    [PARAM_FM_TYPE_3_1] = {175, PLAT_PT_ENUM, 37, 0, 0, 1, 0, "OSC3", "", param_fm_type_3_1_labels},
+    [PARAM_FM_AUX_SRC_1] = {176, PLAT_PT_ENUM, 38, 0, 0, 3, 0, "SOURCE", "", param_fm_aux_src_1_labels},
+    [PARAM_FM_AUX_AMT_1] = {177, PLAT_PT_NUMBER, 38, 0, -100, 100, 0, "AMOUNT", "%", 0},
+    [PARAM_FM_AUX_TYPE_1] = {178, PLAT_PT_ENUM, 38, 0, 0, 1, 0, "TYPE", "", param_fm_aux_type_1_labels},
+    [PARAM_FM_1_2] = {179, PLAT_PT_NUMBER, 39, 0, -100, 100, 0, "OSC1", "%", 0},
+    [PARAM_FM_TYPE_1_2] = {180, PLAT_PT_ENUM, 40, 0, 0, 1, 0, "OSC1", "", param_fm_type_1_2_labels},
+    [PARAM_FM_2_2] = {181, PLAT_PT_NUMBER, 39, 0, -100, 100, 0, "OSC2", "%", 0},
+    [PARAM_FM_TYPE_2_2] = {182, PLAT_PT_ENUM, 40, 0, 0, 1, 0, "OSC2", "", param_fm_type_2_2_labels},
+    [PARAM_FM_3_2] = {183, PLAT_PT_NUMBER, 39, 0, -100, 100, 0, "OSC3", "%", 0},
+    [PARAM_FM_TYPE_3_2] = {184, PLAT_PT_ENUM, 40, 0, 0, 1, 0, "OSC3", "", param_fm_type_3_2_labels},
+    [PARAM_FM_AUX_SRC_2] = {185, PLAT_PT_ENUM, 41, 0, 0, 3, 0, "SOURCE", "", param_fm_aux_src_2_labels},
+    [PARAM_FM_AUX_AMT_2] = {186, PLAT_PT_NUMBER, 41, 0, -100, 100, 0, "AMOUNT", "%", 0},
+    [PARAM_FM_AUX_TYPE_2] = {187, PLAT_PT_ENUM, 41, 0, 0, 1, 0, "TYPE", "", param_fm_aux_type_2_labels},
+    [PARAM_FM_1_3] = {188, PLAT_PT_NUMBER, 42, 0, -100, 100, 0, "OSC1", "%", 0},
+    [PARAM_FM_TYPE_1_3] = {189, PLAT_PT_ENUM, 43, 0, 0, 1, 0, "OSC1", "", param_fm_type_1_3_labels},
+    [PARAM_FM_2_3] = {190, PLAT_PT_NUMBER, 42, 0, -100, 100, 0, "OSC2", "%", 0},
+    [PARAM_FM_TYPE_2_3] = {191, PLAT_PT_ENUM, 43, 0, 0, 1, 0, "OSC2", "", param_fm_type_2_3_labels},
+    [PARAM_FM_3_3] = {192, PLAT_PT_NUMBER, 42, 0, -100, 100, 0, "OSC3", "%", 0},
+    [PARAM_FM_TYPE_3_3] = {193, PLAT_PT_ENUM, 43, 0, 0, 1, 0, "OSC3", "", param_fm_type_3_3_labels},
+    [PARAM_FM_AUX_SRC_3] = {194, PLAT_PT_ENUM, 44, 0, 0, 3, 0, "SOURCE", "", param_fm_aux_src_3_labels},
+    [PARAM_FM_AUX_AMT_3] = {195, PLAT_PT_NUMBER, 44, 0, -100, 100, 0, "AMOUNT", "%", 0},
+    [PARAM_FM_AUX_TYPE_3] = {196, PLAT_PT_ENUM, 44, 0, 0, 1, 0, "TYPE", "", param_fm_aux_type_3_labels},
+    [PARAM_RING_MOD_SRC] = {197, PLAT_PT_ENUM, 45, 0, 0, 8, 0, "SOURCE", "", param_ring_mod_src_labels},
+    [PARAM_RING_MOD_AMT] = {198, PLAT_PT_NUMBER, 45, 0, -100, 100, 0, "AMOUNT", "%", 0},
 };
 
-static const char *const param_groups[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY"};
-static const char *const param_pages[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY"};
+static const char *const param_groups[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY", "F1 SETUP", "F1 FM", "FILTER 2", "F2 SETUP", "F2 FM", "FILTER 3", "F3 SETUP", "F3 FM", "ROUTING", "DISTORTION", "DIST SHAPE", "FILTER ENV", "ENV5", "ENV5 GATE", "FM TO OSC1", "FM1 TYPES", "FM1 AUX", "FM TO OSC2", "FM2 TYPES", "FM2 AUX", "FM TO OSC3", "FM3 TYPES", "FM3 AUX", "RING MOD"};
+static const char *const param_pages[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY", "F1 SETUP", "F1 FM", "FILTER 2", "F2 SETUP", "F2 FM", "FILTER 3", "F3 SETUP", "F3 FM", "ROUTING", "DISTORTION", "DIST SHAPE", "FILTER ENV", "ENV5", "ENV5 GATE", "FM TO OSC1", "FM1 TYPES", "FM1 AUX", "FM TO OSC2", "FM2 TYPES", "FM2 AUX", "FM TO OSC3", "FM3 TYPES", "FM3 AUX", "RING MOD"};
 static const uint8_t param_knobs[PARAM_PAGE_COUNT][4] = {
     {PARAM_LEVEL, PARAM_OCTAVE, PARAM_TUNE, PARAM_PAN},
     {PARAM_ATTACK, PARAM_DECAY, PARAM_SUSTAIN, PARAM_RELEASE},
@@ -235,4 +448,28 @@ static const uint8_t param_knobs[PARAM_PAGE_COUNT][4] = {
     {PARAM_OSC1_KEYFOLLOW, PARAM_OSC1_PHASE, PARAM_OSC1_RESET, PARAM_COUNT},
     {PARAM_OSC2_KEYFOLLOW, PARAM_OSC2_PHASE, PARAM_OSC2_RESET, PARAM_COUNT},
     {PARAM_OSC3_KEYFOLLOW, PARAM_OSC3_PHASE, PARAM_OSC3_RESET, PARAM_COUNT},
+    {PARAM_F1_MODEL, PARAM_F1_KEY, PARAM_F1_ENV, PARAM_F1_ENV_SRC},
+    {PARAM_F1_FM_SRC, PARAM_F1_FM_AMT, PARAM_F1_SHAPE, PARAM_F1_SHIFT},
+    {PARAM_F2_CUTOFF, PARAM_F2_RESONANCE, PARAM_F2_DRIVE, PARAM_F2_MODE},
+    {PARAM_F2_MODEL, PARAM_F2_KEY, PARAM_F2_ENV, PARAM_F2_ENV_SRC},
+    {PARAM_F2_FM_SRC, PARAM_F2_FM_AMT, PARAM_F2_SHAPE, PARAM_F2_SHIFT},
+    {PARAM_F3_CUTOFF, PARAM_F3_RESONANCE, PARAM_F3_DRIVE, PARAM_F3_MODE},
+    {PARAM_F3_MODEL, PARAM_F3_KEY, PARAM_F3_ENV, PARAM_F3_ENABLE},
+    {PARAM_F3_FM_SRC, PARAM_F3_FM_AMT, PARAM_F3_SHAPE, PARAM_F3_SHIFT},
+    {PARAM_FILTER_ROUTE, PARAM_FILTER_MIX, PARAM_FILTER_LINK, PARAM_COUNT},
+    {PARAM_DIST_TYPE, PARAM_DIST_INTENSITY, PARAM_DIST_BOOST, PARAM_DIST_MIX},
+    {PARAM_DIST_SHAPE, PARAM_COUNT, PARAM_COUNT, PARAM_COUNT},
+    {PARAM_FENV_ATTACK, PARAM_FENV_DECAY, PARAM_FENV_SUSTAIN, PARAM_FENV_RELEASE},
+    {PARAM_ENV5_ATTACK, PARAM_ENV5_DECAY, PARAM_ENV5_SUSTAIN, PARAM_ENV5_RELEASE},
+    {PARAM_ENV5_TRIGGER, PARAM_ENV5_KEY, PARAM_COUNT, PARAM_COUNT},
+    {PARAM_FM_1_1, PARAM_FM_2_1, PARAM_FM_3_1, PARAM_COUNT},
+    {PARAM_FM_TYPE_1_1, PARAM_FM_TYPE_2_1, PARAM_FM_TYPE_3_1, PARAM_COUNT},
+    {PARAM_FM_AUX_SRC_1, PARAM_FM_AUX_AMT_1, PARAM_FM_AUX_TYPE_1, PARAM_COUNT},
+    {PARAM_FM_1_2, PARAM_FM_2_2, PARAM_FM_3_2, PARAM_COUNT},
+    {PARAM_FM_TYPE_1_2, PARAM_FM_TYPE_2_2, PARAM_FM_TYPE_3_2, PARAM_COUNT},
+    {PARAM_FM_AUX_SRC_2, PARAM_FM_AUX_AMT_2, PARAM_FM_AUX_TYPE_2, PARAM_COUNT},
+    {PARAM_FM_1_3, PARAM_FM_2_3, PARAM_FM_3_3, PARAM_COUNT},
+    {PARAM_FM_TYPE_1_3, PARAM_FM_TYPE_2_3, PARAM_FM_TYPE_3_3, PARAM_COUNT},
+    {PARAM_FM_AUX_SRC_3, PARAM_FM_AUX_AMT_3, PARAM_FM_AUX_TYPE_3, PARAM_COUNT},
+    {PARAM_RING_MOD_SRC, PARAM_RING_MOD_AMT, PARAM_COUNT, PARAM_COUNT},
 };

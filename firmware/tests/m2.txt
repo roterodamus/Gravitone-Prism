@@ -57,10 +57,10 @@ expect voices 0
 tap SEL
 expect page 6
 expect global_page 3
-turn SELECT 17
+turn SELECT 27
 expect page 3
-expect global_page 20
-turn SELECT -17
+expect global_page 30
+turn SELECT -27
 expect page 6
 expect global_page 3
 said OSC 1 MODEL SINE, LEVEL 100%, COARSE 0st, FINE 0ct
@@ -106,6 +106,12 @@ expect page 18
 turn SELECT 1
 expect page 19
 tap SEL
+expect page 37
+tap SEL
+expect page 40
+tap SEL
+expect page 43
+tap SEL
 expect page 6
 turn ALGO 13
 said MODEL SUPERSAW
@@ -125,8 +131,37 @@ expect ble_page 0
 expect page 5
 turn SELECT -2
 expect page 4
-expect global_page 22
+expect global_page 46
 turn SELECT 1
 expect page 1
 expect global_page 1
 said PLAY LEVEL 25%, OCTAVE 0, TUNE 0ct, PAN 0%
+tap SEQ
+expect page 3
+turn ALGO 3
+expect page 23
+said MODEL BIQUAD
+tap SEQ
+expect page 25
+tap SEQ
+expect page 31
+turn K1 7
+said ROUTE STEREO
+tap SEQ
+expect page 32
+turn ALGO 4
+said TYPE HARD
+tap SEQ
+expect page 28
+tap SEQ
+expect page 3
+tap ENV
+expect page 2
+tap ENV
+expect page 34
+tap ENV
+expect page 35
+turn SELECT 1
+expect page 36
+tap ENV
+expect page 2

@@ -90,7 +90,7 @@ int probe_churn(void)
             if (!isfinite(v->env) || v->env < 0.0f || v->env > 1.0f)
                 return 2;
             for (unsigned k = 0; k < 4; k++)
-                if (!isfinite(v->filter[k]) || fabsf(v->filter[k]) > 8.0f)
+                if (!isfinite(v->filters[0].z[k]) || fabsf(v->filters[0].z[k]) > 8.0f)
                     return 3;
         }
     }
@@ -105,7 +105,7 @@ float probe_filter(unsigned mode, int cutoff, int resonance, int drive, float fr
     float state[4] = {0}, sum = 0.0f;
     for (unsigned i = 0; i < 8192; i++) {
         float x = frequency ? 0.1f * fm_sinf((float)i * frequency * FM_TWO_PI / (float)PRISM_RATE) : 0.1f;
-        float y = ladder_step(x, state, &p);
+        float y = ladder_step(x, state, &p.filter[0]);
         if (i >= 4096)
             sum += y * y;
     }
@@ -162,7 +162,7 @@ void probe_model(unsigned model, unsigned n, unsigned bin, float *out)
     voice_pitch(&f, &voice, &p, 0, dt);
     for (unsigned i = 0; i < 4u * n; i++) {
         osc->phase = (float)((i * bin) % n) / (float)n;
-        float value = model_oscillator(osc, &f);
+        float value = model_oscillator(osc, &f, 0.0f);
         if (i >= 3u * n)
             out[i - 3u * n] = value;
     }
@@ -241,7 +241,7 @@ int probe_string_checkpoint(void)
     enum { COUNT = 256 };
     float audio[COUNT], replay[COUNT];
     int16_t saved[COUNT], before[PRISM_STRING];
-    struct prism_string_window window = prism_string_window(v, &p, 0);
+    struct prism_delay_window window = prism_string_window(v, &p, 0);
     if (window.ring != strings[0][0] || window.head != 0)
         return 1;
     for (unsigned i = 0; i < 7; i++)
@@ -351,7 +351,7 @@ void probe_cost(unsigned kind, unsigned option, float *ns, float *ticks)
         break;
     case 1:
         for (unsigned i = 0; i < FRAMES; i++)
-            result += ladder_step(((float)(i % 97u) - 48.0f) * 0.01f, state, &p);
+            result += ladder_step(((float)(i % 97u) - 48.0f) * 0.01f, state, &p.filter[0]);
         break;
     case 2:
         for (unsigned i = 0; i < FRAMES; i++) {
@@ -416,4 +416,324 @@ float probe_string(int note)
     float curvature = score[0] - 2.0f * score[1] + score[2];
     float offset = curvature < -1.0e-6f ? bounded(0.5f * (score[0] - score[2]) / curvature, -1.0f, 1.0f) : 0.0f;
     return (float)PRISM_RATE / ((float)lag + offset);
+}
+
+static struct prism_controls m3_patch(void)
+{
+    struct prism_controls c = {
+        .cutoff = 80, .resonance = 45, .drive = 10, .sustain = 100, .limit = 8,
+        .osc = {{.wave = PRISM_SAW, .level = 60}, {.wave = PRISM_SINE, .coarse = -12, .level = 40},
+                {.wave = PRISM_SQUARE, .coarse = 7, .level = 25}},
+        .filter = {{.shape = 50}, {.cutoff = 75, .resonance = 30, .shape = 50},
+                   {.cutoff = 70, .resonance = 25, .shape = 50}},
+        .filter_mix = 50, .dist_mix = 70, .dist_amount = 65, .dist_shape = 50,
+        .filter_adsr = {0, 25, 50, 5}, .env5_adsr = {0, 30, 30, 10},
+    };
+    return c;
+}
+
+int probe_m3_units(void)
+{
+    static int16_t combs[2 * PRISM_VOICES + 2][PRISM_COMB];
+    struct prism_synth synth = {0};
+    prism_attach_combs(&synth, combs);
+    struct prism_filter_state state = {.delay = combs[0]};
+    for (int model = PRISM_MOOG; model <= PRISM_COMB_FILTER; model++) {
+        for (int mode = 0; mode < 9; mode++) {
+            if (prism_filter_mode(model, mode) != mode)
+                continue;
+            struct prism_filter_control c = {.model = model, .mode = mode, .cutoff = 55, .resonance = 100, .shape = 50};
+            struct prism_filter filter;
+            filter_prepare(&filter, &c);
+            state.model_tag = 0;
+            filter_reset(&state, &filter);
+            float dc = 0.0f, power = 0.0f;
+            for (unsigned i = 0; i < 8192; i++) {
+                float sample = filter_sample(&state, &filter, 0.25f * sine_turn((float)i * (1.0f / 64.0f)));
+                if (!isfinite(sample) || fabsf(sample) > 10.0f)
+                    return 10 + model;
+                if (i >= 4096) {
+                    dc += sample;
+                    power += sample * sample;
+                }
+            }
+            if (fabsf(dc) > 4096.0f * 0.06f || power < 1.0e-9f)
+                return 20 + model;
+        }
+    }
+    for (int type = PRISM_LIGHT; type <= PRISM_HP_DIST; type++) {
+        struct prism_controls c = m3_patch();
+        c.dist_type = type;
+        c.dist_mix = c.dist_amount = c.dist_boost = 100;
+        struct prism_render_params p;
+        prism_prepare(&c, &p);
+        struct prism_dist_state dist = {0};
+        float dc = 0.0f, power = 0.0f;
+        for (unsigned i = 0; i < 8192; i++) {
+            float sample = distortion_sample(&dist, &p, 0.4f * sine_turn((float)i * (1.0f / 59.0f)));
+            if (!isfinite(sample) || fabsf(sample) > 4.0f)
+                return 30 + type;
+            if (i >= 4096) {
+                dc += sample;
+                power += sample * sample;
+            }
+        }
+        if (fabsf(dc) > 4096.0f * 0.02f || power < 0.001f)
+            return 50 + type;
+    }
+
+    /* Isolate the F1 left / F2 right routing and prove F2 bypass at SINGLE. */
+    struct prism_controls c = m3_patch();
+    c.route = PRISM_STEREO;
+    c.cutoff = 0;
+    c.filter[1] = (struct prism_filter_control){.model = PRISM_BIQUAD, .cutoff = 100};
+    c.osc[0].wave = PRISM_SINE;
+    c.osc[1].level = c.osc[2].level = 0;
+    struct prism_render_params p;
+    prism_prepare(&c, &p);
+    enum { BLOCK = 256 };
+    float left[BLOCK], right[BLOCK], zero[BLOCK] = {0};
+    int32_t stereo[2 * BLOCK];
+    prism_play(&synth, &c, 1, 0, 69, 127);
+    for (unsigned i = 0; i < 10; i++)
+        prism_render_bus(synth.voice, PRISM_VOICES, &p, left, right, BLOCK);
+    float l = 0.0f, r = 0.0f;
+    for (unsigned i = 0; i < BLOCK; i++) {
+        l += fabsf(left[i]);
+        r += fabsf(right[i]);
+    }
+    if (r < 10.0f || l > r / 50.0f)
+        return 65;
+    c.route = PRISM_SINGLE;
+    prism_prepare(&c, &p);
+    prism_render_bus(synth.voice, PRISM_VOICES, &p, left, right, BLOCK);
+    for (unsigned i = 0; i < BLOCK; i++)
+        if (left[i] != right[i])
+            return 66;
+
+    for (int trigger = 0; trigger <= 2; trigger++) {
+        synth = (struct prism_synth){0};
+        c.f3_on = 1;
+        c.env5_trigger = trigger;
+        c.env5_adsr[0] = 50;
+        prism_prepare(&c, &p);
+        prism_play(&synth, &c, 8, 0, 60, 127);
+        if ((synth.env5.stage != PRISM_IDLE) != (trigger != 2))
+            return 67;
+        prism_output_fx(&synth, &p, stereo, zero, zero, zero, zero, 0, 0, BLOCK, 4096, 100, 0);
+        float env = synth.env5.value;
+        prism_play(&synth, &c, 8, 0, 64, 127);
+        if (synth.env5.stage != PRISM_ATTACK || synth.env5.value != (trigger == 1 ? env : 0.0f))
+            return 68;
+        prism_output_fx(&synth, &p, stereo, zero, zero, zero, zero, 0, 0, BLOCK, 4096, 100, 0);
+        prism_play(&synth, &c, 8, 0, 64, 0);
+        if (synth.env5.stage != PRISM_ATTACK)
+            return 69;
+        prism_play(&synth, &c, 8, 0, 60, 0);
+        if (synth.env5.stage != PRISM_RELEASE)
+            return 70;
+    }
+    return 0;
+}
+
+int probe_m3_comb_backup(void)
+{
+    static int16_t storage[2 * PRISM_VOICES + 2][PRISM_COMB];
+    struct prism_synth synth = {0};
+    prism_attach_combs(&synth, storage);
+    struct prism_controls c = m3_patch();
+    c.filter[0].model = PRISM_COMB_FILTER;
+    struct prism_render_params p;
+    prism_prepare(&c, &p);
+    prism_play(&synth, &c, 1, 0, 48, 127);
+    struct prism_voice *v = &synth.voice[0];
+    struct prism_delay_window window = prism_comb_window(v, &p, 0);
+    if (window.ring != storage[0] || window.head || window.length != PRISM_COMB)
+        return 1;
+    enum { BLOCK = 256 };
+    float audio[BLOCK], replay[BLOCK];
+    int16_t saved[BLOCK];
+    for (unsigned i = 0; i < 7; i++)
+        prism_render_bus(v, 1, &p, audio, 0, BLOCK);
+    prism_render_bus(v, 1, &p, audio, 0, 241);
+    window = prism_comb_window(v, &p, 0);
+    if (window.head != 2033)
+        return 2;
+    for (unsigned i = 0; i < BLOCK; i++)
+        saved[i] = window.ring[(window.head + i) & (window.length - 1u)];
+    struct prism_voice trial = *v;
+    prism_render_bus(&trial, 1, &p, audio, 0, BLOCK);
+    for (unsigned i = 0; i < BLOCK; i++)
+        window.ring[(window.head + i) & (window.length - 1u)] = saved[i];
+    prism_render_bus(v, 1, &p, replay, 0, BLOCK);
+    for (unsigned i = 0; i < BLOCK; i++)
+        if (audio[i] != replay[i])
+            return 3;
+    return 0;
+}
+
+static void m3_matrix(struct prism_controls *c, unsigned kind)
+{
+    if (kind == 0)
+        return;
+    c->osc[1].level = 0; /* A muted modulator must still run. */
+    c->osc[2].level = 30;
+    c->fm_amount[0][1] = 70;
+    if (kind >= 2) {
+        c->fm_type[0][1] = 1;
+        c->fm_amount[0][0] = -25;
+    }
+    if (kind >= 3) {
+        c->route = PRISM_BLEND;
+        c->f3_on = 1;
+        c->dist_type = PRISM_HARD;
+        c->filter[1].model = PRISM_BIQUAD;
+        c->filter[2].model = PRISM_SALLEN_KEY;
+        c->filter[0].fm_src = PRISM_SRC_F2;
+        c->filter[1].fm_src = PRISM_SRC_OSC2;
+        c->filter[2].fm_src = PRISM_SRC_RING;
+        c->filter[0].fm_amt = c->filter[1].fm_amt = c->filter[2].fm_amt = 40;
+        c->aux_source[0] = PRISM_SRC_NOISE;
+        c->aux_amount[0] = 20;
+        c->ring_src = PRISM_SRC_SUB;
+        c->ring_mod = 40;
+    }
+}
+
+int probe_m3_stress(void)
+{
+    enum { BLOCK = 256 };
+    float left[BLOCK], right[BLOCK], mod[BLOCK], zero[BLOCK] = {0};
+    int32_t stereo[2 * BLOCK];
+    static int16_t combs[2 * PRISM_VOICES + 2][PRISM_COMB];
+    static int16_t strings[PRISM_VOICES][PRISM_OSCS][PRISM_STRING];
+    struct prism_synth synth = {0};
+    prism_attach_combs(&synth, combs);
+    prism_attach_strings(&synth, strings);
+    prism_init_models();
+    uint32_t random = 1123;
+    for (unsigned i = 0; i < PRISM_RATE * 10u / BLOCK + 1u; i++) {
+        struct prism_controls c = m3_patch();
+        m3_matrix(&c, 3);
+        c.route = (int)(i % 9u);
+        c.dist_type = (int)(i % 12u);
+        c.cutoff = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+        c.resonance = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+        c.drive = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+        c.dist_amount = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+        c.dist_boost = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+        c.dist_mix = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+        c.dist_shape = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+        for (unsigned k = 0; k < 3; k++) {
+            c.filter[k].cutoff = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+            c.filter[k].resonance = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+            c.filter[k].drive = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+            c.filter[k].shape = (int)(random_bipolar(&random) * 50.0f + 50.0f);
+            c.filter[k].shift = (int)(100.0f * random_bipolar(&random));
+            c.filter[k].model = (int)((i / 5u + k) % 7u);
+            c.filter[k].fm_src = (int)((i / 7u + k) % 9u);
+            c.filter[k].fm_amt = (int)(100.0f * random_bipolar(&random));
+            c.filter[k].env_amt = (int)(100.0f * random_bipolar(&random));
+            c.filter[k].mode = (int)((i / 11u + k) % 9u);
+            c.filter[k].key = (int)(50.0f + 50.0f * random_bipolar(&random));
+            c.osc[k].wave = (enum prism_wave)(1 + (i / 11u + k) % 20u);
+            for (unsigned src = 0; src < PRISM_OSCS; src++) {
+                c.fm_amount[k][src] = (int)(100.0f * random_bipolar(&random));
+                c.fm_type[k][src] = (int)((i + k + src) & 1u);
+            }
+        }
+        struct prism_render_params p;
+        prism_prepare(&c, &p);
+        prism_set_voice_limit(&synth, p.limit);
+        if (i % 2u)
+            prism_play(&synth, &c, p.limit, 0, 30 + (int)(i % 61u), 120);
+        prism_render_lane(synth.voice, PRISM_VOICES, &p, left, right, p.global_source ? mod : 0, BLOCK);
+        prism_output_fx(&synth, &p, stereo, left, right, zero, zero, p.global_source ? mod : 0, zero,
+                        BLOCK, 4096, 100, 0);
+        for (unsigned k = 0; k < BLOCK; k++)
+            if (!isfinite(left[k]) || !isfinite(right[k]) || fabsf(left[k]) > 24.0f || fabsf(right[k]) > 24.0f
+                ||
+                stereo[k * 2u] > 8388607 || stereo[k * 2u] < -8388607 ||
+                stereo[k * 2u + 1u] > 8388607 || stereo[k * 2u + 1u] < -8388607)
+                return (int)(i + 1u);
+        if (i % 9u == 0)
+            prism_stop_source(&synth, &c, p.limit, 0, 0);
+    }
+    return 0;
+}
+
+void probe_m3_cost(unsigned kind, unsigned option, float *ns, float *ticks, unsigned *limit)
+{
+    enum { BLOCK = 256, FRAMES = 1u << 17 };
+    struct prism_controls c = m3_patch();
+    float left[BLOCK], right[BLOCK], mod[BLOCK], zero[BLOCK] = {0};
+    int32_t stereo[BLOCK * 2];
+    struct prism_synth synth = {0};
+    static int16_t combs[2 * PRISM_VOICES + 2][PRISM_COMB];
+    prism_attach_combs(&synth, combs);
+    if (kind == 0)
+        c.filter[0].model = (int)option;
+    else if (kind == 1)
+        c.dist_type = (int)option;
+    else if (kind == 2) {
+        c.f3_on = c.filter[2].env_amt = 1;
+        c.filter[2].model = (int)option;
+    } else if (kind == 3)
+        c.route = (int)option;
+    else
+        m3_matrix(&c, option);
+    struct prism_render_params p;
+    prism_prepare(&c, &p);
+    *limit = p.limit;
+    unsigned active = kind == 4 ? p.limit : 1;
+    for (unsigned i = 0; i < active; i++)
+        prism_play(&synth, &c, p.limit, 0, 45 + (int)i * 3, 127);
+    uint64_t start = nanos(), begin = reference_ticks();
+    for (unsigned i = 0; i < FRAMES / BLOCK; i++) {
+        prism_render_lane(synth.voice, PRISM_VOICES, &p, left, right, p.global_source ? mod : 0, BLOCK);
+        prism_output_fx(&synth, &p, stereo, left, right, zero, zero, p.global_source ? mod : 0, zero,
+                        BLOCK, 4096, 100, 0);
+    }
+    *ticks = (float)(reference_ticks() - begin) / FRAMES;
+    *ns = (float)(nanos() - start) / FRAMES;
+}
+
+int probe_m3_coupling(void)
+{
+    struct prism_controls c = m3_patch();
+    c.filter[0].model = PRISM_BIQUAD;
+    c.osc[0].wave = PRISM_SINE;
+    c.osc[1].level = c.osc[2].level = 0;
+    struct prism_render_params p;
+    prism_prepare(&c, &p);
+    if (p.coupled || p.enabled != 1u)
+        return 1;
+    c.fm_amount[0][1] = 80;
+    c.fm_amount[1][0] = -50;
+    prism_prepare(&c, &p);
+    if (!p.coupled || p.enabled != 3u)
+        return 2;
+    struct prism_synth s = {0};
+    prism_play(&s, &c, 1, 0, 69, 127);
+    float mono;
+    struct prism_voice *v = &s.voice[0];
+    v->osc[0].phase = 0.1f;
+    v->osc[1].phase = 0.25f;
+    prism_render_bus(v, 1, &p, &mono, 0, 1);
+    /* Both sends see zero at the first frame even though oscillator 1 is processed first. */
+    if (fabsf(v->previous[PRISM_SRC_OSC1] - sine_turn(0.1f)) > 0.00001f ||
+        fabsf(v->previous[PRISM_SRC_OSC2] - 1.0f) > 0.00001f)
+        return 3;
+    float next = v->osc[0].phase, source = v->previous[PRISM_SRC_OSC2];
+    prism_render_bus(v, 1, &p, &mono, 0, 1);
+    if (fabsf(v->previous[PRISM_SRC_OSC1] - sine_turn(next + 0.40f * source)) > 0.00001f)
+        return 4;
+    c.fm_type[0][1] = 1;
+    prism_prepare(&c, &p);
+    float start = v->osc[0].phase;
+    prism_render_bus(v, 1, &p, &mono, 0, 1);
+    if (fabsf(v->previous[PRISM_SRC_OSC1] - sine_turn(start)) > 0.00001f ||
+        v->osc[0].phase - start <= p.tune)
+        return 5;
+    return 0;
 }

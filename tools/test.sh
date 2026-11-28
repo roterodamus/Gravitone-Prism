@@ -11,4 +11,5 @@ ${CC:-cc} -std=c11 -O2 -ffp-contract=off -Wall -Wextra -Werror \
 firmware/build/host/prism-render firmware/build/host/m2-chord.wav saw 48 55 60 64
 python3 host/test_audio.py firmware/build/host
 python3 host/test_m2.py firmware/build/host
+python3 host/test_m3.py firmware/build/host
 python3 host/test_companion.py firmware/build/host/prism-fm1_host

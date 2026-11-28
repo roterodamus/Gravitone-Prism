@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 name = "PRISM-FM1"
-id_prefix = "FM-1_8421"
+id_prefix = "FM-1_843"
 usb_manufacturer = "PRISM-FM1"
 usb_product = "PRISM-FM1"
 words = "words.tsv"
@@ -12,8 +12,9 @@ ble_pairing = true
 companion = true
 cpu2 = true
 cpu2_fallback = true
+cpu2_stack = 4096
 licence = "GPL-3.0-only"
 author = "PRISM-FM1 contributors"
 tagline = "An original synthesizer for the FM-1"
-description = "M2 polyphonic synthesizer with twenty oscillator models, sub, noise, ring modulation, unison, glide and drift."
+description = "M3 polyphonic synthesizer with three filters, stereo distortion and an audio-rate FM/XMOD matrix."
 tags = ["synth"]

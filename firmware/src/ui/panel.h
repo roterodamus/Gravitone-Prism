@@ -35,11 +35,42 @@ static char *append_number(char *out, int value, unsigned width)
     return out;
 }
 
+static int filter_page_model(unsigned index)
+{
+    if (index == PARAM_FILTER_MODE || index == PARAM_DRIVE)
+        return values[PARAM_F1_MODEL];
+    if (index == PARAM_F2_MODE || index == PARAM_F2_DRIVE)
+        return values[PARAM_F2_MODEL];
+    if (index == PARAM_F3_MODE || index == PARAM_F3_DRIVE)
+        return values[PARAM_F3_MODEL];
+    return -1;
+}
+
+static int panel_hidden(unsigned index)
+{
+    if (index == PARAM_DRIVE || index == PARAM_F2_DRIVE || index == PARAM_F3_DRIVE) {
+        int model = filter_page_model(index);
+        return model == PRISM_BIQUAD || model == PRISM_VOWEL || model == PRISM_COMB_FILTER;
+    }
+    return 0;
+}
+
 static void param_text(unsigned index, char *out)
 {
     const plat_param_t *param = &param_defs[index];
     int value = (int)values[index];
-    if (param->labels)
+    if (index == PARAM_FILTER_MODE || index == PARAM_F2_MODE || index == PARAM_F3_MODE) {
+        int model = filter_page_model(index);
+        int mode = prism_filter_mode(model, value);
+        const char *name = param->labels[mode];
+        if (model == PRISM_COMB_FILTER)
+            name = mode == 2 ? "NEG" : "POS";
+        else if (model == PRISM_VOWEL)
+            name = "VOWELS";
+        else if (mode == 0 && (model == PRISM_BIQUAD || model == PRISM_SALLEN_KEY))
+            name = "LP";
+        append_text(out, name);
+    } else if (param->labels)
         append_text(out, param->labels[value - param->min]);
     else
         append_text(append_number(out, value, 1), param->unit);
@@ -74,7 +105,7 @@ static void say_page(void)
     for (unsigned i = 0; i < 4; i++) {
         char value[16];
         unsigned index = param_knobs[prism_ui.page][i];
-        if (index == PARAM_COUNT)
+        if (index == PARAM_COUNT || panel_hidden(index))
             continue;
         param_text(index, value);
         const char *name = param_defs[index].name;
@@ -134,14 +165,24 @@ static const struct page_section page_sections[] = {
     {3, {PAGE_OSC_2, PAGE_OSC_2_SHP, PAGE_OSC_2_KEY}},
     {3, {PAGE_OSC_3, PAGE_OSC_3_SHP, PAGE_OSC_3_KEY}},
     {2, {PAGE_SUB, PAGE_OSC_WIDTH}},
-    {2, {PAGE_NOISE, PAGE_RING}},
+    {3, {PAGE_NOISE, PAGE_RING, PAGE_RING_MOD}},
     {4, {PAGE_VOICE, PAGE_VOICE_LIMIT, PAGE_GLIDE, PAGE_DRIFT}},
-    {1, {PAGE_FILTER_1}},
+    {3, {PAGE_FM_TO_OSC1, PAGE_FM1_TYPES, PAGE_FM1_AUX}},
+    {3, {PAGE_FM_TO_OSC2, PAGE_FM2_TYPES, PAGE_FM2_AUX}},
+    {3, {PAGE_FM_TO_OSC3, PAGE_FM3_TYPES, PAGE_FM3_AUX}},
+    {3, {PAGE_FILTER_1, PAGE_F1_SETUP, PAGE_F1_FM}},
+    {3, {PAGE_FILTER_2, PAGE_F2_SETUP, PAGE_F2_FM}},
+    {1, {PAGE_ROUTING}},
+    {2, {PAGE_DISTORTION, PAGE_DIST_SHAPE}},
+    {3, {PAGE_FILTER_3, PAGE_F3_SETUP, PAGE_F3_FM}},
     {1, {PAGE_AMP}},
+    {1, {PAGE_FILTER_ENV}},
+    {2, {PAGE_ENV5, PAGE_ENV5_GATE}},
     {1, {PAGE_LFO}},
 };
 
-enum { FIRST_SEL_SECTION = 1, LAST_SEL_SECTION = 6, SECTION_COUNT = sizeof page_sections / sizeof *page_sections };
+enum { FIRST_SEL_SECTION = 1, LAST_SEL_SECTION = 9, FIRST_SEQ_SECTION = 10, LAST_SEQ_SECTION = 14,
+       FIRST_ENV_SECTION = 15, LAST_ENV_SECTION = 17, SECTION_COUNT = sizeof page_sections / sizeof *page_sections };
 
 static unsigned find_section(unsigned *position)
 {
@@ -156,6 +197,14 @@ static unsigned find_section(unsigned *position)
     }
     *position = 0;
     return sizeof page_sections / sizeof *page_sections;
+}
+
+static void next_bookmark(unsigned first, unsigned last)
+{
+    unsigned position;
+    unsigned group = find_section(&position);
+    unsigned next = !prism_ui.ble_page && group >= first && group < last ? group + 1u : first;
+    open_page(page_sections[next].pages[0]);
 }
 
 static unsigned global_count(void)
@@ -194,7 +243,22 @@ static void change_param(unsigned index, int32_t turn, int step)
     char value[16];
     prism_ui.status = 0;
     prism_ui.redraw = 1;
-    app_param_set(index, values[index] + step * clamp(turn, -32768, 32767));
+    int value_at = values[index];
+    if (index == PARAM_FILTER_MODE || index == PARAM_F2_MODE || index == PARAM_F3_MODE) {
+        int model = filter_page_model(index);
+        value_at = prism_filter_mode(model, value_at);
+        int direction = turn > 0 ? 1 : -1;
+        unsigned moves = (unsigned)(turn > 0 ? clamp(turn, 0, 9) : -clamp(turn, -9, 0));
+        for (int next = value_at + direction; moves && next >= 0 && next < 9; next += direction) {
+            if (prism_filter_mode(model, next) == next) {
+                value_at = next;
+                moves--;
+            }
+        }
+    } else {
+        value_at += step * clamp(turn, -32768, 32767);
+    }
+    app_param_set(index, value_at);
     param_text(index, value);
     app_say(param_defs[index].name, value);
 }
@@ -218,17 +282,12 @@ void app_input_only(void)
     }
     if (pressed & (1u << B_HOME))
         open_page(PAGE_MACROS);
-    if (pressed & (1u << B_SEL)) {
-        unsigned position;
-        unsigned group = find_section(&position);
-        unsigned next = !prism_ui.ble_page && group >= FIRST_SEL_SECTION && group < LAST_SEL_SECTION
-            ? group + 1u : FIRST_SEL_SECTION;
-        open_page(page_sections[next].pages[0]);
-    }
+    if (pressed & (1u << B_SEL))
+        next_bookmark(FIRST_SEL_SECTION, LAST_SEL_SECTION);
     if (pressed & (1u << B_SEQ))
-        open_page(PAGE_FILTER_1);
+        next_bookmark(FIRST_SEQ_SECTION, LAST_SEQ_SECTION);
     if (pressed & (1u << B_ENV))
-        open_page(PAGE_AMP);
+        next_bookmark(FIRST_ENV_SECTION, LAST_ENV_SECTION);
     if (pressed & (1u << B_LFO))
         open_page(PAGE_LFO);
     if (pressed & (1u << B_OCTUP))
@@ -252,6 +311,16 @@ void app_input_only(void)
                 change_param(param_knobs[page_sections[group].pages[0]][0], turn, 1);
                 continue;
             }
+            unsigned model = group == FIRST_SEQ_SECTION ? PARAM_F1_MODEL
+                : group == FIRST_SEQ_SECTION + 1 ? PARAM_F2_MODEL
+                : group == LAST_SEQ_SECTION ? PARAM_F3_MODEL
+                : group == LAST_SEQ_SECTION - 1 ? PARAM_DIST_TYPE : PARAM_COUNT;
+            if (model != PARAM_COUNT) {
+                change_param(model, turn, 1);
+                if (prism_ui.page == page_sections[group].pages[0] && model != PARAM_DIST_TYPE)
+                    open_page(page_sections[group].pages[1]);
+                continue;
+            }
             for (unsigned k = 0; k < 4; k++) {
                 unsigned index = param_knobs[prism_ui.page][k];
                 if (index < PARAM_COUNT && param_defs[index].labels) {
@@ -261,7 +330,7 @@ void app_input_only(void)
             }
         } else if (!prism_ui.ble_page && i >= EN_K1) {
             unsigned index = param_knobs[prism_ui.page][i - EN_K1];
-            if (index == PARAM_COUNT)
+            if (index == PARAM_COUNT || panel_hidden(index))
                 continue;
             const plat_param_t *param = &param_defs[index];
             int fine = (buttons & (1u << B_OCTUP)) != 0;
@@ -344,8 +413,11 @@ static void draw_page(void)
             centered(x, 56, 82, &FONT_XS, text, accent);
             if (index < PARAM_COUNT) {
                 centered(x, 56, 108, &FONT_XS, param_defs[index].name, C_WHITE);
-                param_text(index, text);
-                centered(x, 56, 132, &FONT_XS, text, C_WHITE);
+                if (panel_hidden(index))
+                    append_text(text, "-");
+                else
+                    param_text(index, text);
+                centered(x, 56, 132, text_w(&FONT_XS, text) > 54 ? &FONT_T : &FONT_XS, text, C_WHITE);
             }
         }
         if (prism_ui.page >= PAGE_VOICE && prism_ui.page <= PAGE_DRIFT) {

@@ -1,0 +1,198 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#pragma once
+
+static void filter_tune(struct prism_filter *f, float position)
+{
+    f->position = bounded(position, 0.0f, 1.0f);
+    float hz = 20.0f * fm_exp2f(f->position * 9.813781f);
+    if (f->model == PRISM_COMB_FILTER) {
+        f->delay = bounded((float)PRISM_RATE / hz, 2.0f, PRISM_COMB - 2.0f);
+        return;
+    }
+    if (f->model == PRISM_VOWEL) {
+        /* Three original band centers, morphed between five vowel regions. */
+        static const float centers[5][3] = {
+            {750.0f, 1180.0f, 2510.0f}, {470.0f, 1890.0f, 2600.0f}, {280.0f, 2250.0f, 2950.0f},
+            {500.0f, 830.0f, 2420.0f}, {300.0f, 680.0f, 2180.0f},
+        };
+        float vowel = f->shape * 3.9999f;
+        unsigned at = (unsigned)vowel;
+        float scale = pitch_ratio(3.0f * (f->position - 0.5f) + 2.0f * f->shift);
+        for (unsigned i = 0; i < 3; i++) {
+            float center = centers[at][i] + (vowel - (float)at) * (centers[at + 1u][i] - centers[at][i]);
+            float g = fm_tanf((FM_PI / (float)PRISM_RATE) * bounded(center * scale, 35.0f, 14000.0f));
+            f->g[i] = g;
+            f->inv[i] = 1.0f / (1.0f + g * (g + f->q));
+        }
+        return;
+    }
+    float g = fm_tanf((FM_PI / (float)PRISM_RATE) * hz);
+    if (f->model == PRISM_BIQUAD || f->model == PRISM_SALLEN_KEY) {
+        f->g[0] = g;
+        f->pole = 1.0f / (1.0f + g * (g + f->q));
+        return;
+    }
+    f->g[0] = g / (1.0f + g);
+    f->pole = 1.0f - f->g[0];
+    if (f->model == PRISM_DIODE) {
+        /* The later sections are intentionally slower than the input pole. */
+        for (unsigned i = 1; i < 4; i++) {
+            float scaled = g * (0.77f - (float)i * 0.055f);
+            f->g[i] = scaled / (1.0f + scaled);
+        }
+        f->feedback_gain = f->feedback * f->g[0] * f->g[1] * f->g[2] * f->g[3];
+    } else {
+        float g2 = f->g[0] * f->g[0];
+        f->feedback_gain = f->feedback * g2 * g2;
+    }
+}
+
+int prism_filter_mode(int model, int mode)
+{
+    static const unsigned supported[] = {0x0f, 0x1f, 0x0d, 0x1e7, 0x07, 0x01, 0x05};
+    return supported[model] & (1u << mode) ? mode : 0;
+}
+
+static void filter_prepare(struct prism_filter *f, const struct prism_filter_control *c)
+{
+    *f = (struct prism_filter){
+        .model = c->model, .mode = prism_filter_mode(c->model, c->mode), .fm_src = c->fm_amt ? c->fm_src : 0,
+        .resonance = (float)c->resonance * 0.01f, .drive = 1.0f + (float)c->drive * 0.03f,
+        .env_amt = (float)c->env_amt * 0.006f, .key = (float)c->key / 11800.0f,
+        .fm_amt = (float)c->fm_amt * 0.003f, .shape = (float)c->shape * 0.01f, .shift = (float)c->shift * 0.01f,
+    };
+    f->feedback = f->resonance * (f->model == PRISM_DIODE ? 3.35f : f->model == PRISM_POLYVOX ? 3.80f : 3.70f);
+    f->q = f->model == PRISM_VOWEL ? 0.62f - 0.54f * f->resonance : 1.42f - 1.29f * f->resonance;
+    filter_tune(f, (float)c->cutoff * 0.01f);
+}
+
+static inline float ladder_input(float x, float feedback_gain, float clip)
+{
+    float q = fm_fabsf(x) * clip;
+    float a = feedback_gain;
+    float diff = 1.0f + q - a;
+    /* Smaller root of the nonlinear feedback equation, expressed as a quotient. */
+    return a == 0.0f ? x / (1.0f + q)
+        : x * 2.0f / (1.0f + q + a + fm_sqrtf(diff * diff + 4.0f * a));
+}
+
+static inline float ladder_step(float input, float state[4], const struct prism_filter *p)
+{
+    float g = p->g[0];
+    float rest = p->pole * (state[3] + g * (state[2] + g * (state[1] + g * state[0])));
+    float x = p->drive * input - p->feedback * rest;
+    float clip = p->model == PRISM_POLYVOX ? (x >= 0.0f ? 0.42f : 0.29f) : 0.25f;
+    float u = ladder_input(x, p->feedback_gain, clip);
+    float tap[4], y = u;
+    for (unsigned i = 0; i < 4; i++) {
+        float correction = g * (y - state[i]);
+        y = state[i] + correction;
+        state[i] = fm_flush(y + correction);
+        tap[i] = y;
+    }
+    switch (p->mode) {
+    case 1: return 4.0f * (tap[1] - 2.0f * tap[2] + tap[3]);
+    case 2: return u - 4.0f * tap[0] + 6.0f * tap[1] - 4.0f * tap[2] + tap[3];
+    case 3: return tap[1];
+    case 4: return tap[0];
+    default: return tap[3];
+    }
+}
+
+static inline float diode_step(float input, float state[4], const struct prism_filter *p)
+{
+    float rest = 0.0f;
+    for (unsigned i = 0; i < 4; i++)
+        rest = (1.0f - p->g[i]) * state[i] + p->g[i] * rest;
+    float x = p->drive * (1.0f + 0.45f * p->resonance) * input - p->feedback * rest;
+    float u = ladder_input(x, p->feedback_gain, 0.16f);
+    float tap[4], y = u;
+    for (unsigned i = 0; i < 4; i++) {
+        float correction = p->g[i] * (y - state[i]);
+        y = state[i] + correction;
+        state[i] = fm_flush(y + correction);
+        tap[i] = y;
+    }
+    if (p->mode == 2)
+        return u - 3.0f * tap[0] + 3.0f * tap[1] - tap[2];
+    return p->mode == 3 ? tap[1] : tap[3];
+}
+
+static inline float svf_step(float input, float z[2], float g, float q, float inv, float *low)
+{
+    float band = (z[0] + g * (input - z[1])) * inv;
+    *low = z[1] + g * band;
+    z[0] = fm_flush(2.0f * band - z[0]);
+    z[1] = fm_flush(2.0f * *low - z[1]);
+    return q * band;
+}
+
+static void filter_reset(struct prism_filter_state *s, const struct prism_filter *p)
+{
+    unsigned tag = (unsigned)p->model + 1u;
+    if (s->model_tag != tag)
+        *s = (struct prism_filter_state){.delay = s->delay, .model_tag = tag, .position = p->position};
+}
+
+static inline float filter_sample(struct prism_filter_state *s, const struct prism_filter *p, float input)
+{
+    if (p->model <= PRISM_POLYVOX)
+        return ladder_step(input, s->z, p);
+    if (p->model == PRISM_DIODE)
+        return diode_step(input, s->z, p);
+    if (p->model == PRISM_COMB_FILTER) {
+        if (!s->delay)
+            return input;
+        unsigned n = (unsigned)p->delay;
+        float delayed = 0.0f;
+        if (s->fill > n) {
+            unsigned i = (s->head - n) & (PRISM_COMB - 1u);
+            float a = (float)s->delay[i], b = (float)s->delay[(i - 1u) & (PRISM_COMB - 1u)];
+            delayed = (a + (p->delay - (float)n) * (b - a)) * (2.0f / 32768.0f);
+        }
+        s->z[0] = fm_flush(s->z[0] + (0.65f - 0.60f * p->shape) * (delayed - s->z[0]));
+        float wet = s->z[0] * (p->mode == 2 ? -1.0f : 1.0f);
+        float write = bounded(input + p->resonance * 0.95f * wet, -1.999f, 1.999f);
+        s->delay[s->head] = (int16_t)(write * 16384.0f);
+        s->head = (s->head + 1u) & (PRISM_COMB - 1u);
+        if (s->fill < PRISM_COMB)
+            s->fill++;
+        return 0.62f * (input + wet);
+    }
+    if (p->model == PRISM_VOWEL) {
+        float result = 0.0f;
+        for (unsigned i = 0; i < 3; i++) {
+            float low, g = p->g[i];
+            result += svf_step(input, s->z + 2u * i, g, p->q, p->inv[i], &low)
+                * (1.0f - 0.22f * (float)i);
+        }
+        return result;
+    }
+    if (p->model == PRISM_SALLEN_KEY) {
+        float x = p->drive * input;
+        float feedback = 0.32f * p->resonance * s->z[0];
+        x += feedback / (1.0f + 2.0f * fm_fabsf(feedback));
+        input = x / (1.0f + 0.45f * fm_fabsf(x));
+    }
+    float low;
+    float band = svf_step(input, s->z, p->g[0], p->q, p->pole, &low);
+    float high = input - low - band;
+    switch (p->mode) {
+    case 1: return band;
+    case 2: return high;
+    case 5: return low + high;
+    case 6: return input + band;
+    case 7: return input + low;
+    case 8: return input + high;
+    default: return low;
+    }
+}
+
+static void filter_update(struct prism_filter *f, struct prism_filter_state *s,
+                          const struct prism_filter *base, float note, float env, float source)
+{
+    float target = bounded(base->position + base->key * (note - 60.0f) + base->env_amt * env
+                           + base->fm_amt * bounded(source, -1.0f, 1.0f), 0.0f, 1.0f);
+    s->position += 0.55f * (target - s->position);
+    filter_tune(f, s->position);
+}

@@ -9,3 +9,12 @@ OSC 2	oscillator two
 OSC 3	oscillator three
 LP24	twenty four decibel low pass
 LP12	twelve decibel low pass
+F1	filter one
+F2	filter two
+F3	filter three
+FM	frequency modulation
+XMOD	cross modulation
+ENV5	envelope five
+POLYVOX	poly vox
+BIQUAD	bi quad
+SALLEN-KEY	Sallen Key

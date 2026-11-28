@@ -62,3 +62,17 @@ Use [the M2.1 offline installer](../build/prism-fm1-m2.1-offline.zip) with m-boo
 - [x] Hold notes with three Supersaw oscillators active. Report EFFECTIVE VOICES and CPU.
 - [x] Repeat with three Formant oscillators active.
 - [x] Repeat with three String oscillators active and send **Report a problem** from the installer after the run.
+
+## M3
+
+Use [the M3 offline installer](../build/prism-fm1-m3-offline.zip) with **Also install m-bootloader** unchecked. Start with MASTER low when trying new routes and distortion. Send **Report a problem** from the installer after the CPU checks.
+
+- [ ] Flash M3, check that saved M2.1 settings return, and play a familiar patch in SINGLE with distortion and F3 off.
+- [ ] Press SEQ through F1, F2, ROUTING, DISTORTION and F3. Check that SELECT reaches their setup and FM pages, with section and global page counters.
+- [ ] Hold a note and try the seven filter models on F1. Change cutoff and resonance, morph the FORMANT shape, and compare POS and NEG on COMB.
+- [ ] Compare SERIAL4, SERIAL6, PARALLEL and SPLIT. In headphones, try STEREO with low F1 cutoff and high F2 cutoff. Turn LINK and confirm F2 changes.
+- [ ] On FM TO OSC1, raise the OSC2 send with OSC2 LEVEL at zero. Compare FM and XMOD, try negative amounts and add a filter FM source.
+- [ ] Set HARD distortion, raise INTENSITY and compare dry and wet using MIX. Enable F3, lower its cutoff and confirm it filters the distorted sound.
+- [ ] Give F3 a positive ENV AMT and set a slow ENV5 attack. Try EVERY NOTE, FIRST NOTE and LEGATO ONLY using isolated and overlapping notes, then try LAST and HIGH key priority.
+- [ ] With VOICES at 8, compare an uncoupled three-oscillator patch against FM/XMOD plus F2, F3 and distortion. Report EFFECTIVE VOICES, CPU and any XRUN warning for both.
+- [ ] Save a changed route and matrix amount, power-cycle, and confirm both values return.

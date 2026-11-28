@@ -3,6 +3,7 @@
 
 struct model_frame {
     float phase, dt, inv, width, p1, p2, p3;
+    float offset, speed;
     float formant_h[2], formant_weight[2], formant_neighbor[2];
     float saw_dt[6], saw_inv[6];
     float fm_step, fm_amount, sync_ratio, sync_step, sync_inv, sync_part, sync_sine, sync_dc;
@@ -86,7 +87,18 @@ static float string_sample(struct prism_model_state *osc, const struct model_fra
     } else {
         unsigned read = (osc->string_head - length) & (PRISM_STRING - 1u);
         float sample = (float)osc->string[read] * (1.0f / 32768.0f);
-        if (f->string_ap < 1.0f) {
+        if (f->offset != 0.0f) {
+            /* A string's phase offset is a moving read tap. Keep one write per sample for rollback. */
+            float delay = bounded((float)length * (1.0f - f->offset), 2.0f, PRISM_STRING - 2.0f);
+            unsigned tap = (unsigned)delay;
+            if (osc->string_fill > tap) {
+                unsigned pos = (osc->string_head - tap) & (PRISM_STRING - 1u);
+                float a = (float)osc->string[pos], b = (float)osc->string[(pos - 1u) & (PRISM_STRING - 1u)];
+                current = (a + (delay - (float)tap) * (b - a)) * (1.0f / 32768.0f);
+            } else {
+                current = sample;
+            }
+        } else if (f->string_ap < 1.0f) {
             current = f->string_ap * (sample - osc->string_ap) + osc->string_last;
         } else {
             current = sample;
@@ -189,8 +201,13 @@ static float model_sample(struct prism_model_state *osc, enum prism_wave wave, c
         if (f->p2 == 0.0f)
             return center;
         for (unsigned i = 0; i < 6; i++) {
-            float saw = osc->saw_phase[i], step = f->saw_dt[i];
-            detuned += 2.0f * saw - 1.0f - blep(saw, step, f->saw_inv[i]);
+            float saw = osc->saw_phase[i], step = f->saw_dt[i], inv = f->saw_inv[i];
+            if (f->speed != 0.0f) {
+                step = bounded(step * f->speed, 0.000001f, 0.45f);
+                inv = 1.0f / step;
+            }
+            float at = f->offset == 0.0f ? saw : wrap_turn(saw + f->offset);
+            detuned += 2.0f * at - 1.0f - blep(at, step, inv);
             float next = saw + step;
             osc->saw_phase[i] = next >= 1.0f ? next - 1.0f : next;
         }
@@ -199,7 +216,8 @@ static float model_sample(struct prism_model_state *osc, enum prism_wave wave, c
     case PRISM_FORMANT: {
         float result = 0.36f * formant_lookup(phase);
         for (unsigned i = 0; i < 2; i++) {
-            if (f->formant_weight[i] > 0.0f || f->formant_neighbor[i] > 0.0f) {
+            if ((f->formant_weight[i] > 0.0f || f->formant_neighbor[i] > 0.0f) &&
+                (f->speed == 0.0f || (f->formant_h[i] + 1.0f) * dt < 0.46f)) {
                 float position = f->formant_h[i] * phase;
                 result += f->formant_weight[i] * formant_lookup(position);
                 result += f->formant_neighbor[i] * formant_lookup(position + phase);

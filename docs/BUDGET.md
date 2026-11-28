@@ -213,3 +213,72 @@ The owner tested `FM-1_842100` on the B36014 FM-1 with eight voices requested. T
 | 3 String | 4 | 45% |
 
 The session's highest recorded block took 126,688 ticks at 24 MHz with five active voices, about 5.28 ms of the 5.80 ms deadline or 7,423 elapsed cycles per stereo frame at 360 MHz. The diagnostic groups peaks by active voice count and includes release tails and worker synchronization. The CPU readings above were observed on the panel for each patch.
+
+## M3 device image
+
+Measured from the build for `FM-1_84300` with second-core fallback enabled.
+
+| Resource | Bytes used | Build limit |
+| --- | ---: | ---: |
+| App image | 189,548 | 581,564 |
+| RAM code | 4,052 | 32,768 |
+| Static data and BSS | 64,716 | 98,304 |
+| Pool | 299,096 | 344,064 |
+
+The Comb delays use 73,728 pool bytes for 18 × 2,048 int16 samples, two filters per voice and two F3 channels. Scaling and interpolating the delay gives a 21.6 Hz lower tuning bound. Comb rollback adds 4,096 bytes to the existing six-KiB worker journal. Each comb and string can write at most one ring sample per audio frame. The build reserves a 4,096-byte second-core stack and reports its high-water mark in `M3 … STACK`. Pool headroom is 44,968 bytes.
+
+## M3 native DSP measurements
+
+Intel Core i5-4590, median of three 131,072-frame runs. Measurements include stereo rendering and the limiter. Host reference cycles are elapsed x86 TSC ticks per stereo frame. The FM-1 scheduling cost and sustained voice counts require the device run.
+
+The F1 column measures one three-oscillator voice in SINGLE with the selected model. The F3 column adds the selected stereo model and cutoff envelope to one Moog F1 voice. Distortion and route rows also use one voice.
+
+| Filter model | F1 ns/frame | F1 host cycles/frame | F3 ns/frame | F3 host cycles/frame |
+| --- | ---: | ---: | ---: | ---: |
+| Moog | 85.6 | 281.7 | 182.3 | 600.3 |
+| Polyvox | 85.8 | 282.4 | 188.7 | 621.4 |
+| Diode | 88.5 | 291.4 | 189.4 | 623.6 |
+| Biquad | 51.6 | 169.8 | 116.1 | 382.4 |
+| Sallen-Key | 57.2 | 188.3 | 135.4 | 445.7 |
+| Vowel | 57.4 | 188.9 | 127.9 | 421.2 |
+| Comb | 54.9 | 180.9 | 127.3 | 419.1 |
+
+| Distortion | ns/frame | Host cycles/frame |
+| --- | ---: | ---: |
+| Off | 86.5 | 284.7 |
+| Light | 101.4 | 333.7 |
+| Soft | 99.1 | 326.4 |
+| Middle | 108.9 | 358.7 |
+| Hard | 107.1 | 352.5 |
+| Digital | 113.7 | 374.3 |
+| Shaper | 110.2 | 362.7 |
+| Rectify | 104.8 | 345.0 |
+| Bit reduction | 107.9 | 355.1 |
+| Rate reduction | 93.5 | 307.8 |
+| Low pass | 109.6 | 360.8 |
+| High pass | 109.3 | 360.0 |
+
+| Route | ns/frame | Host cycles/frame |
+| --- | ---: | ---: |
+| Single | 89.9 | 296.0 |
+| Serial4 | 129.7 | 427.1 |
+| Serial6 | 136.4 | 449.2 |
+| Serial | 137.7 | 453.4 |
+| Parallel | 132.2 | 435.4 |
+| Blend | 128.3 | 422.4 |
+| Split | 129.8 | 427.4 |
+| Stereo | 125.9 | 414.5 |
+| LP/HP | 131.6 | 433.3 |
+
+The matrix fixtures render at their two-core allocator caps on one host CPU. One-core caps are the corresponding limits computed with the 56-point fallback budget. These are allocator caps before the on-device 78% audio block guard.
+
+| Matrix fixture | Two-core cap | One-core cap | Host ns/frame at two-core cap | Host cycles/frame at two-core cap |
+| --- | ---: | ---: | ---: | ---: |
+| Uncoupled | 8 | 4 | 657.8 | 2165.9 |
+| One FM send | 4 | 2 | 369.0 | 1214.7 |
+| XMOD and feedback | 3 | 2 | 303.3 | 998.7 |
+| Coupled with F2, F3, distortion | 2 | 1 | 321.7 | 1059.3 |
+
+Matrix sends use the previous sample. The last fixture uses XMOD, feedback and noise sends, driven Moog F1 and Biquad F2 in parallel blend, stereo Hard distortion, and stereo Sallen-Key F3 with ring-driven cutoff. Muted auxiliary sources render on demand. There is no oscillator oversampling in this build. F3 and distortion skip processing when bypassed. The fallback budget and 78% timing guard remain enabled.
+
+Use `M3 T24` for peaks by active voice count, `M3 CORE2` for worker failures and xruns, and `M3 ROUTE` for the current routing, global stages, coupling flag, and worker stack high-water mark. A 256-frame block at 44.1 kHz has a deadline of about 139,320 ticks. Multiply by 15 for elapsed device cycles at 360 MHz. The measured M3 device headroom is pending the owner’s run.
