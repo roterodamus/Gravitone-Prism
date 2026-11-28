@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 wait 700
 expect page 1
+expect global_page 1
 listen
 wait 100
 said PLAY LEVEL 25%, OCTAVE 0, TUNE 0ct, PAN 0%
@@ -29,6 +30,7 @@ expect store_writes 1
 reboot
 wait 700
 expect page 1
+expect global_page 1
 listen
 tap ENV
 wait 100
@@ -54,6 +56,13 @@ wait 30
 expect voices 0
 tap SEL
 expect page 6
+expect global_page 3
+turn SELECT 17
+expect page 3
+expect global_page 20
+turn SELECT -17
+expect page 6
+expect global_page 3
 said OSC 1 MODEL SINE, LEVEL 100%, COARSE 0st, FINE 0ct
 turn ALGO 2
 said MODEL SAW
@@ -106,6 +115,7 @@ said FILTER 1 CUTOFF 100%, RESO 0%, DRIVE 0%, MODE LP24
 tap GLO
 wait 950
 expect ble_page 1
+expect global_page 0
 tap SAVE
 wait 500
 expect ble_dev 4
@@ -113,6 +123,10 @@ tap HOME
 wait 50
 expect ble_page 0
 expect page 5
+turn SELECT -2
+expect page 4
+expect global_page 22
 turn SELECT 1
 expect page 1
+expect global_page 1
 said PLAY LEVEL 25%, OCTAVE 0, TUNE 0ct, PAN 0%

@@ -89,6 +89,8 @@ if __name__ == "__main__":
     probe.probe_model.restype = None
     performance = probe.probe_performance()
     assert performance == 0, performance
+    checkpoint = probe.probe_string_checkpoint()
+    assert checkpoint == 0, checkpoint
     evaluate(probe)
     noise_and_string(probe)
     cost(probe)

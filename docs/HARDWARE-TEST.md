@@ -36,14 +36,27 @@ Flash [the M1 package](../firmware/build/prism-fm1.fwsc) with m-bootloader unche
 
 ## M2
 
+The owner confirmed all M2 checks. With eight requested voices, triple Supersaw gave 2 effective voices at 40%, triple Formant gave 3 at 66%, and triple String gave 1 at 26%. The diagnostic showed core 2 available, zero core failures and zero xruns.
+
 Use [the M2 offline installer](../build/prism-fm1-m2-offline.zip) with m-bootloader unchecked. Start with MASTER low when enabling new model mixes.
 
-- [ ] Flash M2 and confirm saved M1 settings and waveform choices carry forward.
-- [ ] On OSC 1, sweep through the twenty model choices while holding a note. Try P1–P3 on the SHP page and change key tracking and reset on the KEY page.
-- [ ] Try STRING on bass and high notes, and FORMANT, SUPERSAW and the three EVO models on sustained notes.
-- [ ] Play SUB by itself at −1 and −2 octaves, try both shapes, and sweep NOISE COLOR from brown through white to blue.
-- [ ] Enable RING with OSC 1 and OSC 2 at different pitches. Change PAIR and sweep MIX from dry to wet.
-- [ ] On VOICE, try unison 3 with stereo headphones, and confirm last, low, high and legato mono priorities with overlapping notes.
-- [ ] Try all four GLIDE types. Compare ALWAYS and LEGATO with both separated and overlapping notes. Turn up DRIFT and per-oscillator depth on a held note.
-- [ ] Compare CPU with eight requested voices on the M1-style patch and then three active SUPERSAW, FORMANT or STRING oscillators. Check EFFECTIVE VOICES, XRUN and the installer’s **Report a problem**.
-- [ ] Save a new oscillator model, sub level and voice setup, power-cycle, and confirm the values return.
+- [x] Flash M2 and confirm saved M1 settings and waveform choices carry forward.
+- [x] On OSC 1, sweep through the twenty model choices while holding a note. Try P1–P3 on the SHP page and change key tracking and reset on the KEY page.
+- [x] Try STRING on bass and high notes, and FORMANT, SUPERSAW and the three EVO models on sustained notes.
+- [x] Play SUB by itself at −1 and −2 octaves, try both shapes, and sweep NOISE COLOR from brown through white to blue.
+- [x] Enable RING with OSC 1 and OSC 2 at different pitches. Change PAIR and sweep MIX from dry to wet.
+- [x] On VOICE, try unison 3 with stereo headphones, and confirm last, low, high and legato mono priorities with overlapping notes.
+- [x] Try all four GLIDE types. Compare ALWAYS and LEGATO with both separated and overlapping notes. Turn up DRIFT and per-oscillator depth on a held note.
+- [x] Compare CPU with eight requested voices on the M1-style patch and then three active SUPERSAW, FORMANT or STRING oscillators. Check EFFECTIVE VOICES, XRUN and the installer’s **Report a problem**.
+- [x] Save a new oscillator model, sub level and voice setup, power-cycle, and confirm the values return.
+
+## M2.1
+
+Use [the M2.1 offline installer](../build/prism-fm1-m2.1-offline.zip) with m-bootloader unchecked. Set VOICES to 8 for the three audio checks.
+
+- [ ] Flash M2.1 and confirm it boots with your saved settings.
+- [ ] From OSC 1, turn SELECT through FILTER 1 and back. Check that the top counter tracks the full list, the counter beneath each page name tracks its section, and the list wraps.
+- [ ] Press SEL repeatedly to confirm the oscillator bookmarks still work. Open GLO and confirm the global counter is absent and GLO is skipped when turning SELECT through parameter pages.
+- [ ] Hold notes with three Supersaw oscillators active. Report EFFECTIVE VOICES and CPU.
+- [ ] Repeat with three Formant oscillators active.
+- [ ] Repeat with three String oscillators active and send **Report a problem** from the installer after the run.

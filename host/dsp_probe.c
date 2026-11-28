@@ -211,17 +211,60 @@ int probe_performance(void)
     if (s.voice[0].stage != PRISM_RELEASE)
         return 7;
     c.limit = 8;
+    c.glide_ms = 0;
     for (unsigned i = 0; i < PRISM_OSCS; i++) {
         c.osc[i].wave = PRISM_SUPERSAW;
         c.osc[i].level = 100;
     }
     prism_prepare(&c, &p);
-    if (p.limit >= 8 || p.single_core)
+    if (p.limit != 5)
         return 8;
-    c.osc[2].wave = PRISM_KS;
+    for (unsigned i = 0; i < PRISM_OSCS; i++)
+        c.osc[i].wave = PRISM_KS;
     prism_prepare(&c, &p);
-    if (p.limit >= 4 || !p.single_core)
+    if (p.limit != 4)
         return 9;
+    return 0;
+}
+
+int probe_string_checkpoint(void)
+{
+    struct prism_controls c = {.sustain = 100, .cutoff = 80,
+        .osc = {{.wave = PRISM_KS, .level = 100, .p1 = 90, .p2 = 60}}};
+    struct prism_render_params p;
+    struct prism_synth synth = {0};
+    static int16_t strings[PRISM_VOICES][PRISM_OSCS][PRISM_STRING];
+    prism_attach_strings(&synth, strings);
+    prism_note_on(&synth, 0, 48, 120, 8);
+    prism_prepare(&c, &p);
+    struct prism_voice *v = &synth.voice[0];
+    enum { COUNT = 256 };
+    float audio[COUNT], replay[COUNT];
+    int16_t saved[COUNT], before[PRISM_STRING];
+    struct prism_string_window window = prism_string_window(v, &p, 0);
+    if (window.ring != strings[0][0] || window.head != 0)
+        return 1;
+    for (unsigned i = 0; i < 7; i++)
+        prism_render_voices(v, 1, &p, audio, COUNT);
+    prism_render_voices(v, 1, &p, audio, 231);
+    window = prism_string_window(v, &p, 0);
+    if (window.head != 2023)
+        return 2;
+    for (unsigned i = 0; i < PRISM_STRING; i++)
+        before[i] = window.ring[i];
+    for (unsigned i = 0; i < COUNT; i++)
+        saved[i] = window.ring[(window.head + i) & (PRISM_STRING - 1u)];
+    struct prism_voice trial = *v;
+    prism_render_voices(&trial, 1, &p, audio, COUNT);
+    for (unsigned i = 0; i < COUNT; i++)
+        window.ring[(window.head + i) & (PRISM_STRING - 1u)] = saved[i];
+    for (unsigned i = 0; i < PRISM_STRING; i++)
+        if (before[i] != window.ring[i])
+            return 3;
+    prism_render_voices(v, 1, &p, replay, COUNT);
+    for (unsigned i = 0; i < COUNT; i++)
+        if (audio[i] != replay[i])
+            return 4;
     return 0;
 }
 

@@ -127,17 +127,21 @@ struct page_section {
     uint8_t count, pages[4];
 };
 
+/* Only synth parameter pages enter this order. Global and performance menus keep their own navigation. */
 static const struct page_section page_sections[] = {
+    {2, {PAGE_PLAY, PAGE_MACROS}},
     {3, {PAGE_OSC_1, PAGE_OSC_1_SHP, PAGE_OSC_1_KEY}},
     {3, {PAGE_OSC_2, PAGE_OSC_2_SHP, PAGE_OSC_2_KEY}},
     {3, {PAGE_OSC_3, PAGE_OSC_3_SHP, PAGE_OSC_3_KEY}},
     {2, {PAGE_SUB, PAGE_OSC_WIDTH}},
     {2, {PAGE_NOISE, PAGE_RING}},
     {4, {PAGE_VOICE, PAGE_VOICE_LIMIT, PAGE_GLIDE, PAGE_DRIFT}},
-    {2, {PAGE_PLAY, PAGE_MACROS}},
+    {1, {PAGE_FILTER_1}},
+    {1, {PAGE_AMP}},
+    {1, {PAGE_LFO}},
 };
 
-enum { SEL_SECTIONS = 6 };
+enum { FIRST_SEL_SECTION = 1, LAST_SEL_SECTION = 6, SECTION_COUNT = sizeof page_sections / sizeof *page_sections };
 
 static unsigned find_section(unsigned *position)
 {
@@ -154,17 +158,37 @@ static unsigned find_section(unsigned *position)
     return sizeof page_sections / sizeof *page_sections;
 }
 
+static unsigned global_count(void)
+{
+    unsigned count = 0;
+    for (unsigned i = 0; i < SECTION_COUNT; i++)
+        count += page_sections[i].count;
+    return count;
+}
+
+static unsigned global_index(unsigned group, unsigned position)
+{
+    for (unsigned i = 0; i < group; i++)
+        position += page_sections[i].count;
+    return position;
+}
+
 static unsigned select_page(int32_t turn)
 {
     unsigned position;
     unsigned group = find_section(&position);
-    if (group >= sizeof page_sections / sizeof *page_sections)
+    if (group == SECTION_COUNT)
         return prism_ui.page;
-    const struct page_section *section = &page_sections[group];
-    int count = section->count;
-    int next = ((int)position + turn % count + count) % count;
-    return section->pages[next];
+    int count = (int)global_count();
+    unsigned next = (unsigned)(((int)global_index(group, position) + turn % count + count) % count);
+    for (unsigned i = 0; i < SECTION_COUNT; i++) {
+        if (next < page_sections[i].count)
+            return page_sections[i].pages[next];
+        next -= page_sections[i].count;
+    }
+    return prism_ui.page;
 }
+
 static void change_param(unsigned index, int32_t turn, int step)
 {
     char value[16];
@@ -197,7 +221,9 @@ void app_input_only(void)
     if (pressed & (1u << B_SEL)) {
         unsigned position;
         unsigned group = find_section(&position);
-        open_page(page_sections[!prism_ui.ble_page && group < SEL_SECTIONS ? (group + 1u) % SEL_SECTIONS : 0].pages[0]);
+        unsigned next = !prism_ui.ble_page && group >= FIRST_SEL_SECTION && group < LAST_SEL_SECTION
+            ? group + 1u : FIRST_SEL_SECTION;
+        open_page(page_sections[next].pages[0]);
     }
     if (pressed & (1u << B_SEQ))
         open_page(PAGE_FILTER_1);
@@ -222,7 +248,7 @@ void app_input_only(void)
         } else if (!prism_ui.ble_page && i == EN_ALGO) {
             unsigned position;
             unsigned group = find_section(&position);
-            if (group < 3) {
+            if (group >= FIRST_SEL_SECTION && group < FIRST_SEL_SECTION + PRISM_OSCS) {
                 change_param(param_knobs[page_sections[group].pages[0]][0], turn, 1);
                 continue;
             }
@@ -279,6 +305,11 @@ static void draw_page(void)
         char *counter = append_number(text, (int)position + 1, 1);
         append_number(append_text(counter, "/"), (int)count, 1);
         cv_text(12, 36, &FONT_XS, text, C_GRAY);
+        if (group < SECTION_COUNT) {
+            counter = append_number(text, (int)global_index(group, position) + 1, 1);
+            append_number(append_text(counter, "/"), (int)global_count(), 1);
+            centered(0, 240, 10, &FONT_XS, text, accent);
+        }
     }
     if (prism_ui.battery == 4)
         append_text(text, prism_ui.charging == 2 ? "USB+" : "USB");
@@ -379,7 +410,11 @@ int app_expect(const char *what, int *got)
             *got += synth.voice[i].stage != PRISM_IDLE && synth.voice[i].stage != PRISM_RELEASE;
     } else if (!strcmp(what, "effective"))
         *got = (int)effective_voices;
-    else if (!strcmp(what, "page"))
+    else if (!strcmp(what, "global_page")) {
+        unsigned position;
+        unsigned group = find_section(&position);
+        *got = prism_ui.ble_page || group == SECTION_COUNT ? 0 : (int)global_index(group, position) + 1;
+    } else if (!strcmp(what, "page"))
         *got = (int)prism_ui.page + 1;
     else if (!strcmp(what, "ble_page"))
         *got = prism_ui.ble_page;

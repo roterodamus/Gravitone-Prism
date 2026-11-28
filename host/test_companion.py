@@ -44,6 +44,17 @@ def main(executable):
         assert raw[:4] == b"PRS0"
         assert dict(struct.iter_unpack("<Hh", raw[4:]))[pid] == level["min"]
         print(f"Companion: {len(schema)} schema entries, defaults, clamping and saved settings readback")
+        fields = {p["key"]: p for p in schema}
+        device.set(fields["POLY"]["id"], 8)
+        for osc in range(1, 4):
+            device.set(fields[f"OSC{osc}_LEVEL"]["id"], 100)
+        for name, expected in (("SUPERSAW", 5), ("FORMANT", 5), ("STRING", 4)):
+            for osc in range(1, 4):
+                model = fields[f"OSC{osc}_MODEL"]
+                device.set(model["id"], model["enum"].index(name) + model["min"])
+            link.run(100)
+            assert any(f"effective == {expected}" in line for line in link.cmd(f"expect effective {expected}"))
+        print("Companion edits apply the raised Supersaw, Formant and String caps")
     finally:
         link.close()
 

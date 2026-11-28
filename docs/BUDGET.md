@@ -148,7 +148,7 @@ The cap cases use three copies of the named oscillator in every voice, driven la
 
 M2 keeps four requested voices by default. The allocator charges nine points for the per-voice base plus each active model's weight of one to eight. Sub, colored noise, glide and drift add charges when enabled. There are 104 points for two render lanes, or 56 on one core. String selects the one-core lane so a second-core fallback can never replay partially written string state. A render block that crosses 78% of the interval also lowers the effective cap for subsequent blocks. The cap resets when the patch cost falls or the unit restarts.
 
-For the hardware run, record the meter and diagnostic fields `M2 T24`, `M2 CORE2`, `M2 LIMIT` and `M2 CLK KHZ`. CORE2 reports availability, including during a one-core String patch. T24 has the same units as M1. M2 device headroom is pending. Intra-oscillator FM is included in the host FM row. The cross-oscillator FM matrix follows in M3.
+For the hardware run, record the meter and diagnostic fields `M2 T24`, `M2 CORE2`, `M2 LIMIT` and `M2 CLK KHZ`. CORE2 reports availability, including during a one-core String patch. T24 has the same units as M1. M2 hardware results are below. Intra-oscillator FM is included in the host FM row. The cross-oscillator FM matrix follows in M3.
 
 ### M2 spectral and stress checks
 
@@ -168,3 +168,36 @@ The M1 coherent-bin method still covers the five base models. For the new pitche
 | Evo feedback | −61.8 dB | −13 dB |
 
 The ten-second stress run covers changing oscillator models, modulation, sub, noise and ring routing while voices start and release. Outputs and filter state stayed finite and bounded. Walker, Table and Feedback are the initial evolving candidates. Their sound-quality comparison and the Spectral Drift prototype are scoped to M5.
+
+## M2 hardware results
+
+The owner used the B36014 FM-1 at 360 MHz with eight voices requested. The diagnostic reported core 2 available, zero failures and zero xruns.
+
+| Active oscillators per voice | Effective voices | CPU meter |
+| --- | ---: | ---: |
+| 3 Supersaw | 2 | 40% |
+| 3 Formant | 3 | 66% |
+| 3 String | 1 | 26% |
+
+## M2.1 costs and voice limits
+
+Measured from the device build for `FM-1_842100`.
+
+| Resource | M2.1 | Build limit |
+| --- | ---: | ---: |
+| App image | 170,368 B | 581,564 B |
+| RAM code | 4,052 B | 32,768 B |
+| Static data and BSS | 58,348 B | 98,304 B |
+| Pool | 220,888 B | 344,064 B |
+
+The Formant sine table uses 2,048 B of static RAM. The String rollback journal uses 6,144 B of pool memory for up to 256 samples per worker oscillator. The delay rings are unchanged.
+
+The host rows use the same fixture and processor as the M2 table.
+
+| Model | One oscillator in one voice, ns/frame | Three oscillators per voice at cap, ns/frame | Host reference cycles/frame at cap | Two-core cap before timing guard |
+| --- | ---: | ---: | ---: | ---: |
+| Supersaw | 79.6 | 577.8 | 1902.4 | 5 |
+| Formant | 83.0 | 637.3 | 2098.4 | 5 |
+| String | 72.6 | 389.8 | 1283.4 | 4 |
+
+The Formant spectral residual was −96.9 dB or better across the five pitches, within the −65 dB threshold. Supersaw stayed at −19.3 dB against its −16 dB threshold. The allocator retains the 78% audio block guard and single-core budget. The host fixture measures the engine and excludes device scheduling and the rollback journal's memory copies. Sustained voice counts and timing on the FM-1 are pending the M2.1 hardware run.

@@ -47,6 +47,11 @@ struct prism_osc {
     struct prism_model_state state, incoming;
 };
 
+struct prism_string_window {
+    int16_t *ring;
+    unsigned head;
+};
+
 struct prism_voice {
     int note, source;
     uint32_t age;
@@ -78,7 +83,7 @@ struct prism_render_params {
     int sub_model, ring_pair;
     float drift, drift_rate, age;
     unsigned limit, enabled;
-    int single_core, complexity, glide_type;
+    int complexity, glide_type;
     float glide_curve;
     enum prism_wave waves[PRISM_OSCS];
     float tune, attack, decay, sustain, release;
@@ -96,6 +101,8 @@ void prism_render_voices(struct prism_voice *voices, unsigned count, const struc
 void prism_output(struct prism_synth *synth, int32_t *stereo, const float *left, const float *right,
                   unsigned frames, unsigned master, int level, int pan);
 
+struct prism_string_window prism_string_window(const struct prism_voice *voice,
+                                                const struct prism_render_params *params, unsigned osc);
 void prism_init_models(void);
 void prism_attach_strings(struct prism_synth *synth, int16_t storage[PRISM_VOICES][PRISM_OSCS][PRISM_STRING]);
 void prism_play(struct prism_synth *synth, const struct prism_controls *controls, unsigned limit,

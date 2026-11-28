@@ -374,7 +374,7 @@ static float env_rate(int percent, float base_ms, float range_ms)
 
 void prism_prepare(const struct prism_controls *c, struct prism_render_params *p)
 {
-    static const uint8_t cost[] = {0, 1, 2, 1, 3, 2, 2, 5, 3, 5, 5, 1, 3, 2, 2, 6, 8, 7, 4, 5, 4};
+    static const uint8_t cost[] = {0, 1, 2, 1, 3, 2, 2, 5, 3, 5, 5, 1, 3, 2, 2, 5, 3, 3, 4, 5, 4};
     static const unsigned pairs[][2] = {{0, 1}, {1, 2}, {0, 2}, {3, 0}};
     float total = 0.0f;
     p->ring_pair = c->ring_pair;
@@ -393,7 +393,6 @@ void prism_prepare(const struct prism_controls *c, struct prism_render_params *p
     total = p->sub_level + p->noise_level + p->ring_level * p->ring_mix;
     p->complexity = 9 + ((p->enabled & 8u) ? 2 : 0) + (c->noise_level > 0 ? 1 : 0)
         + (c->glide_ms > 0 ? 1 : 0) + (c->drift > 0 ? 1 : 0);
-    p->single_core = 0;
     for (unsigned i = 0; i < PRISM_OSCS; i++) {
         p->steps[i] = pitch_ratio(((float)c->osc[i].coarse + 0.01f * (float)c->osc[i].fine) / 12.0f);
         p->widths[i] = (float)c->osc[i].width * 0.01f;
@@ -410,11 +409,9 @@ void prism_prepare(const struct prism_controls *c, struct prism_render_params *p
         if (p->enabled & (1u << i)) {
             unsigned wav = (unsigned)p->waves[i];
             p->complexity += wav < sizeof cost ? cost[wav] : 1;
-            p->single_core |= wav == PRISM_KS;
         }
     }
-    unsigned budget = p->single_core ? 56u : 104u;
-    unsigned limit = budget / (unsigned)p->complexity;
+    unsigned limit = 104u / (unsigned)p->complexity;
     unsigned requested = c->limit > 0 ? (unsigned)c->limit : PRISM_VOICES;
     p->limit = voice_limit(limit < requested ? limit : requested);
     if (total > 1.0f) {
@@ -546,6 +543,21 @@ static inline float model_oscillator(struct prism_osc *osc, struct model_frame *
     return sample;
 }
 
+struct prism_string_window prism_string_window(const struct prism_voice *voice,
+                                                const struct prism_render_params *p, unsigned k)
+{
+    if (voice->stage == PRISM_IDLE || !(p->enabled & (1u << k)))
+        return (struct prism_string_window){0};
+    const struct prism_osc *osc = &voice->osc[k];
+    if (osc->wave == PRISM_KS)
+        return (struct prism_string_window){osc->state.string, osc->state.string_head};
+    if (osc->fade && osc->next == PRISM_KS)
+        return (struct prism_string_window){osc->incoming.string, osc->incoming.string_head};
+    if (!osc->fade && p->waves[k] == PRISM_KS)
+        return (struct prism_string_window){osc->state.string, 0};
+    return (struct prism_string_window){0};
+}
+
 static int uses_model(const struct prism_voice *voice, const struct prism_render_params *p,
                       unsigned k, enum prism_wave wave)
 {
@@ -580,10 +592,26 @@ static void voice_pitch(struct model_frame *f, const struct prism_voice *v, cons
         f->sync_sine = sine_turn(f->sync_part);
         f->sync_dc = (1.0f - fm_cosf(f->sync_part * FM_TWO_PI)) / (FM_TWO_PI * f->sync_ratio);
     }
-    if (uses_model(v, p, k, PRISM_FORMANT)) {
-        f->harmonics[0] = bounded((270.0f + 680.0f * f->p1) * f->inv / PRISM_RATE, 1.0f, 128.0f);
-        f->harmonics[1] = bounded((850.0f + 2050.0f * f->p2) * f->inv / PRISM_RATE, 1.0f, 128.0f);
+    if (uses_model(v, p, k, PRISM_SUPERSAW)) {
+        static const float spread[] = {-0.083f, -0.049f, -0.021f, 0.025f, 0.052f, 0.089f};
+        for (unsigned i = 0; i < 6; i++) {
+            f->saw_dt[i] = bounded(dt * (1.0f + f->p1 * spread[i]), 0.000001f, 0.45f);
+            f->saw_inv[i] = 1.0f / f->saw_dt[i];
+        }
     }
+    if (uses_model(v, p, k, PRISM_FORMANT)) {
+        float harmonics[] = {(270.0f + 680.0f * f->p1) * f->inv / PRISM_RATE,
+                             (850.0f + 2050.0f * f->p2) * f->inv / PRISM_RATE};
+        for (unsigned i = 0; i < 2; i++) {
+            float h = bounded(harmonics[i], 1.0f, 128.0f);
+            float k0 = fm_floorf(h);
+            float gain = (h + 1.0f) * dt < 0.46f ? 0.32f : 0.0f;
+            f->formant_h[i] = k0;
+            f->formant_weight[i] = gain * (1.0f - (h - k0));
+            f->formant_neighbor[i] = gain * (h - k0);
+        }
+    }
+
 }
 
 static void begin_model(struct prism_osc *osc, enum prism_wave wave)

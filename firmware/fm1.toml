@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 name = "PRISM-FM1"
-id_prefix = "FM-1_842"
+id_prefix = "FM-1_8421"
 usb_manufacturer = "PRISM-FM1"
 usb_product = "PRISM-FM1"
 words = "words.tsv"

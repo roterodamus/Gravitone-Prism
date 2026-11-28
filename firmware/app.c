@@ -17,6 +17,8 @@ static unsigned effective_voices, load_cap, last_complexity;
 static int16_t string_memory[PRISM_VOICES][PRISM_OSCS][PRISM_STRING] PLAT_POOL;
 _Static_assert(PARAM_COUNT <= APP_PARAM_MAX, "companion capacity");
 static struct prism_voice worker_voices[HALF_VOICES];
+static struct prism_string_window worker_windows[HALF_VOICES][PRISM_OSCS];
+static int16_t worker_strings[HALF_VOICES][PRISM_OSCS][APP_BLOCK] PLAT_POOL;
 static float mix_a[2][APP_BLOCK], mix_b[2][APP_BLOCK];
 static uint32_t peak_ticks[PRISM_VOICES + 1];
 static struct {
@@ -104,8 +106,13 @@ static void prepare_patch(void)
         c.osc[i].phase = values[params[10]];
         c.osc[i].reset = values[params[11]];
     }
+    int changed_models = 0;
+    for (unsigned i = 0; i < PRISM_OSCS; i++)
+        changed_models |= c.osc[i].wave != controls.osc[i].wave;
     controls = c;
     prism_prepare(&controls, &render_params);
+    if (changed_models)
+        load_cap = PRISM_VOICES;
 }
 
 static void render_worker(uint32_t frames)
@@ -113,18 +120,37 @@ static void render_worker(uint32_t frames)
     prism_render_bus(worker_voices, HALF_VOICES, &render_params, mix_b[0], mix_b[1], frames);
 }
 
+static void worker_string_checkpoint(unsigned frames, int restore)
+{
+    for (unsigned v = 0; v < HALF_VOICES; v++) {
+        for (unsigned k = 0; k < PRISM_OSCS; k++) {
+            struct prism_string_window *window = &worker_windows[v][k];
+            if (!restore)
+                *window = prism_string_window(&worker_voices[v], &render_params, k);
+            if (!window->ring)
+                continue;
+            /* At most one write per sample to this oscillator's ring. The other render lane has its own rings. */
+            unsigned head = window->head;
+            unsigned first = PRISM_STRING - head < frames ? PRISM_STRING - head : frames;
+            int16_t *saved = worker_strings[v][k];
+            if (restore) {
+                memcpy(window->ring + head, saved, first * sizeof *saved);
+                if (first < frames)
+                    memcpy(window->ring, saved + first, (frames - first) * sizeof *saved);
+            } else {
+                memcpy(saved, window->ring + head, first * sizeof *saved);
+                if (first < frames)
+                    memcpy(saved + first, window->ring, (frames - first) * sizeof *saved);
+            }
+        }
+    }
+}
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t start = plat_ticks24();
     prepare_patch();
-    int single_core = render_params.single_core || !FM1B_CPU2 || !plat_cpu2_on();
-    for (unsigned i = 0; !single_core && i < PRISM_VOICES; i++) {
-        const struct prism_voice *v = &synth.voice[i];
-        if (v->stage != PRISM_IDLE)
-            for (unsigned k = 0; k < PRISM_OSCS; k++)
-                if (v->osc[k].wave == PRISM_KS || (v->osc[k].fade && v->osc[k].next == PRISM_KS))
-                    single_core = 1;
-    }
+    int single_core = !FM1B_CPU2 || !plat_cpu2_on();
     unsigned complexity = (unsigned)render_params.complexity;
     if (complexity < last_complexity)
         load_cap = PRISM_VOICES;
@@ -152,13 +178,17 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     int offloaded = 0;
     if (worker_active && worker_active < active && !single_core && FM1B_CPU2) {
         memcpy(worker_voices, synth.voice + HALF_VOICES, sizeof worker_voices);
+        worker_string_checkpoint(n, 0);
         offloaded = plat_cpu2_run(render_worker, n);
     }
     prism_render_bus(synth.voice, HALF_VOICES, &render_params, mix_a[0], mix_a[1], n);
     if (FM1B_CPU2 && offloaded && plat_cpu2_wait() == 0)
         memcpy(synth.voice + HALF_VOICES, worker_voices, sizeof worker_voices);
-    else
+    else {
+        if (offloaded)
+            worker_string_checkpoint(n, 1);
         prism_render_bus(synth.voice + HALF_VOICES, HALF_VOICES, &render_params, mix_b[0], mix_b[1], n);
+    }
     prism_output_bus(&synth, lr, mix_a[0], mix_a[1], mix_b[0], mix_b[1], n, master_q12, values[PARAM_LEVEL], values[PARAM_PAN]);
     uint32_t ticks = plat_ticks24() - start;
     if (ticks > peak_ticks[active])

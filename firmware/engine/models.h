@@ -3,12 +3,16 @@
 
 struct model_frame {
     float phase, dt, inv, width, p1, p2, p3;
-    float harmonics[2], fm_step, fm_amount, sync_ratio, sync_step, sync_inv, sync_part, sync_sine, sync_dc;
+    float formant_h[2], formant_weight[2], formant_neighbor[2];
+    float saw_dt[6], saw_inv[6];
+    float fm_step, fm_amount, sync_ratio, sync_step, sync_inv, sync_part, sync_sine, sync_dc;
     float string_ap, string_damp;
     unsigned string_delay;
 };
 
 static int8_t morph_tables[2][8][128];
+enum { FORMANT_SINE_SIZE = 1024 };
+static int16_t formant_sine[FORMANT_SINE_SIZE];
 
 static inline float wrap_turn(float phase)
 {
@@ -20,8 +24,20 @@ static inline float sine_turn(float phase)
     return fm_sin_turns(phase);
 }
 
+static inline float formant_lookup(float phase)
+{
+    /* Formant harmonics are positive. Masking the table index wraps each whole turn. */
+    float position = phase * (float)FORMANT_SINE_SIZE;
+    unsigned i = (unsigned)position;
+    float a = (float)formant_sine[i & (FORMANT_SINE_SIZE - 1u)];
+    float b = (float)formant_sine[(i + 1u) & (FORMANT_SINE_SIZE - 1u)];
+    return (a + (b - a) * (position - (float)i)) * (1.0f / 32767.0f);
+}
+
 void prism_init_models(void)
 {
+    for (unsigned i = 0; i < FORMANT_SINE_SIZE; i++)
+        formant_sine[i] = (int16_t)bounded(32767.0f * sine_turn((float)i / FORMANT_SINE_SIZE), -32767.0f, 32767.0f);
     /* Original tables use five harmonics and fit in 2 KiB. Generate before starting either render lane. */
     for (unsigned bank = 0; bank < 2; bank++) {
         for (unsigned frame = 0; frame < 8; frame++) {
@@ -170,22 +186,23 @@ static float model_sample(struct prism_model_state *osc, enum prism_wave wave, c
         return string_sample(osc, f);
     case PRISM_SUPERSAW: {
         float center = wave_sample(PRISM_SAW, phase, dt, f->inv, f->width), detuned = 0.0f;
-        static const float spread[] = {-0.083f, -0.049f, -0.021f, 0.025f, 0.052f, 0.089f};
+        if (f->p2 == 0.0f)
+            return center;
         for (unsigned i = 0; i < 6; i++) {
-            float step = bounded(dt * (1.0f + f->p1 * spread[i]), 0.000001f, 0.45f);
-            float saw = osc->saw_phase[i];
-            detuned += wave_sample(PRISM_SAW, saw, step, 1.0f / step, f->width);
-            osc->saw_phase[i] = wrap_turn(saw + step);
+            float saw = osc->saw_phase[i], step = f->saw_dt[i];
+            detuned += 2.0f * saw - 1.0f - blep(saw, step, f->saw_inv[i]);
+            float next = saw + step;
+            osc->saw_phase[i] = next >= 1.0f ? next - 1.0f : next;
         }
         return center * (1.0f - 0.80f * f->p2) + detuned * (0.80f / 6.0f) * f->p2;
     }
     case PRISM_FORMANT: {
-        float result = 0.36f * sine_turn(phase);
+        float result = 0.36f * formant_lookup(phase);
         for (unsigned i = 0; i < 2; i++) {
-            float h = f->harmonics[i];
-            if ((h + 1.0f) * dt < 0.46f) {
-                float k = fm_floorf(h), weight = h - k;
-                result += 0.32f * ((1.0f - weight) * sine_turn(k * phase) + weight * sine_turn((k + 1.0f) * phase));
+            if (f->formant_weight[i] > 0.0f || f->formant_neighbor[i] > 0.0f) {
+                float position = f->formant_h[i] * phase;
+                result += f->formant_weight[i] * formant_lookup(position);
+                result += f->formant_neighbor[i] * formant_lookup(position + phase);
             }
         }
         return result;
