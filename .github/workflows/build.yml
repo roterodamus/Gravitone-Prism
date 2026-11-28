@@ -5,7 +5,7 @@ permissions:
   contents: read
 
 jobs:
-  m0:
+  milestone:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -36,10 +36,10 @@ jobs:
           node host/test_installer.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: prism-fm1-m0
+          name: prism-fm1-m1
           if-no-files-found: error
           path: |
             firmware/build/prism-fm1.fwsc
             firmware/build/firmware.json
-            build/prism-fm1-m0-offline.zip
+            build/prism-fm1-m1-offline.zip
             build/site

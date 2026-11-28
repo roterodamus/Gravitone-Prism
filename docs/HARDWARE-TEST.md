@@ -3,7 +3,7 @@
 
 ## M0
 
-The owner confirmed the classic PRISM-FM1 install, the panel and persistence checks, Bluetooth pairing page access, and USB and TRS MIDI input. The CPU meter showed 1–2%. Their FM-1 reports `B36014` (UC25HQ80) and already runs m-bootloader. The website’s optional bootloader write is limited to Puya flash. Stock restore is deferred on this unit to preserve the installed bootloader.
+The owner confirmed the classic PRISM-FM1 install, the panel and persistence checks, Bluetooth pairing page access, and USB and TRS MIDI input. The CPU meter showed 1–2%. Their FM-1 reports `B36014` (UC25HQ80) and already runs m-bootloader. The website’s optional bootloader write is limited to Puya flash. The owner subsequently confirmed stock restore and the remaining M0 checks, with the Puya-only installation as the exception.
 
 Back up the installed firmware's settings with its own tool. Open the extracted installer's `install/index.html` in Chrome or Edge and connect the FM-1 using USB. Keep the cable connected until the device reboots. Report each failure with what you saw or heard.
 
@@ -16,4 +16,18 @@ Back up the installed firmware's settings with its own tool. Open the extracted 
 - [x] Press GLO to open Bluetooth MIDI pairing.
 - [x] Return with HOME, change LEVEL, press SAVE and power cycle. Confirm the saved value returns.
 - [ ] Optional on Puya flash, after the first install succeeds and you have a backup. Reinstall with **Also install m-bootloader** selected and check that holding PLAY at power-on opens its recovery menu.
-- [ ] On a unit intended for stock restore, use the M-VAVE .fwsc and confirm stock boots. This also restores the M-VAVE bootloader.
+- [x] On a unit intended for stock restore, use the M-VAVE .fwsc and confirm stock boots. This also restores the M-VAVE bootloader.
+
+## M1
+
+Flash [the M1 package](../firmware/build/prism-fm1.fwsc) with m-bootloader unchecked. Keep the current bootloader by skipping stock restore. Start with MASTER low when raising resonance or drive. Report the CPU meter and any XRUN warnings.
+
+- [ ] Flash M1 and confirm the PRISM-FM1 splash and PLAY page. Confirm saved M0 LEVEL or OCTAVE values carry forward if present.
+- [ ] Play a four-note chord from the keys. Release notes individually and confirm the other notes keep sounding.
+- [ ] Try a five-note chord at the default four-voice limit. Confirm the oldest held note gives way and releasing the stolen note leaves the others playing.
+- [ ] Press SEL through OSC 1, OSC 2, OSC 3 and OSC WIDTH. Confirm four knob columns, SELECT navigation, ALGORITHM model selection and OCT+ fine adjustment.
+- [ ] Try all five oscillator shapes on OSC 1. Raise OSC 2 and OSC 3 LEVEL, tune them apart, and turn their pulse widths on OSC WIDTH.
+- [ ] Press ENV and try slow attack, low sustain and long release. Press SEQ and try the four filter modes, cutoff, resonance and drive on held notes.
+- [ ] With all three oscillators up and resonance at 75%, hold chords of one and four notes. If XRUN stays clear, try eight by setting VOICES to 8 on OSC WIDTH. Report CPU percentage for each and copy **Report a problem** from the installer after the run.
+- [ ] Check note-on and note-off from USB and TRS MIDI, and confirm GLO opens the Bluetooth MIDI page.
+- [ ] Save changed oscillator and envelope settings, power-cycle, and confirm the settings return.

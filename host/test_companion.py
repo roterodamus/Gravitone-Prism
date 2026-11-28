@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Exercise M0's firmware parameters over the platform's real SysEx protocol."""
+"""Exercise firmware parameters over the platform's real SysEx protocol."""
 import json
 import os
 from pathlib import Path
@@ -19,9 +19,9 @@ def main(executable):
         device = Client(link)
         link.run(800)
         info = device.hello()
-        assert info["name"] == "PRISM-FM1" and info["params"] == 20
-        assert info["files"] == 1
         schema = json.loads((ROOT / "web/params.json").read_text())["parameters"]
+        assert info["name"] == "PRISM-FM1" and info["params"] == len(schema)
+        assert info["files"] == 1
         params = device.params()
         assert len(params) == len(schema)
         for expected, got in zip(schema, params):
@@ -43,7 +43,7 @@ def main(executable):
         raw = device.read(settings["index"])
         assert raw[:4] == b"PRS0"
         assert dict(struct.iter_unpack("<Hh", raw[4:]))[pid] == level["min"]
-        print("Companion: 20 schema entries, defaults, clamping and saved settings readback")
+        print(f"Companion: {len(schema)} schema entries, defaults, clamping and saved settings readback")
     finally:
         link.close()
 

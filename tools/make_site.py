@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Package M0's static site and self-contained installer."""
+"""Package the milestone's static site and self-contained installer."""
 import base64
 from html import escape
 import hashlib
@@ -21,6 +21,8 @@ sys.path.insert(0, str(BASE / "tools"))
 from make_site import MBOOT_VERSION, product_of, strip_module, tool_pages
 
 BOOT_DIR = BASE / "web/m-bootloader"
+MILESTONE = "M1"
+ARCHIVE = f"prism-fm1-{MILESTONE.lower()}-offline"
 
 
 def data_url(package):
@@ -59,7 +61,7 @@ def install_page(package, boot_package, config):
         raise ValueError("expected an FM-1 m-bootloader package")
     boot_meta = {"pkg": data_url(boot_package), "version": MBOOT_VERSION,
                  "sha256": hashlib.sha256(boot_package).hexdigest()}
-    meta = {"version": "M0", "product": identity, "pkg": data_url(package),
+    meta = {"version": MILESTONE, "product": identity, "pkg": data_url(package),
             "backup": False, "res": None, "boot": boot_meta}
     repo = os.environ.get("GITHUB_REPOSITORY")
     source = f"https://github.com/{repo}" if repo else "../LICENSING.md"
@@ -129,10 +131,10 @@ def main():
         (site / "install/index.html").write_text(install_page(package.read_bytes(), boot.read_bytes(), config),
                                                 encoding="utf-8")
         (site / ".nojekyll").touch()
-        shutil.make_archive(str(OUTPUT / "prism-fm1-m0-offline"), "zip", temporary, site.name)
+        shutil.make_archive(str(OUTPUT / ARCHIVE), "zip", temporary, site.name)
         shutil.copytree(site, OUTPUT / "site", dirs_exist_ok=True)
     print(f"Site: {OUTPUT / 'site'}")
-    print(f"Offline archive: {OUTPUT / 'prism-fm1-m0-offline.zip'}")
+    print(f"Offline archive: {OUTPUT / (ARCHIVE + '.zip')}")
 
 
 if __name__ == "__main__":

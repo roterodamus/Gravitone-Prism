@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: GPL-3.0-only
+wait 700
+expect page 1
+listen
+wait 100
+said PLAY LEVEL 25%, OCTAVE 0, TUNE 0ct, PAN 0%
+key 7 down
+key 11 down
+wait 50
+expect voices 2
+expect midi_out 2
+wav m1-panel-chord.wav
+wait 100
+wavstop
+key 7 up
+wait 30
+expect voices 1
+key 11 up
+wait 30
+expect voices 0
+tap ENV
+expect page 2
+turn K1 3
+expect dirty 1
+tap SAVE
+wait 50
+expect dirty 0
+expect store_writes 1
+reboot
+wait 700
+expect page 1
+listen
+tap ENV
+wait 100
+said AMP ATTACK 15%, DECAY 50%, SUSTAIN 100%, REL 0%
+midi USB 90 45 7F
+master 4096
+wait 150
+expect voices 1
+wav m1-tone.wav
+wait 200
+wavstop
+expect peak_db_min -20
+master 0
+wait 160
+wav m1-muted.wav
+wait 200
+wavstop
+midi TRS 80 45 00
+wait 20
+expect voices 1
+midi USB 90 45 00
+wait 30
+expect voices 0
+tap SEL
+expect page 6
+said OSC 1 MODEL SINE, LEVEL 100%, COARSE 0st, FINE 0ct
+turn ALGO 2
+said MODEL SAW
+press OCT+
+turn K2 -1
+release OCT+
+said LEVEL 99%
+tap SEL
+expect page 7
+turn SELECT 2
+expect page 9
+tap SEL
+expect page 6
+tap SEQ
+expect page 3
+said FILTER 1 CUTOFF 100%, RESO 0%, DRIVE 0%, MODE LP24
+tap GLO
+wait 950
+expect ble_page 1
+tap SAVE
+wait 500
+expect ble_dev 4
+tap HOME
+wait 50
+expect ble_page 0
+expect page 5
+turn SELECT 1
+expect page 1
+said PLAY LEVEL 25%, OCTAVE 0, TUNE 0ct, PAN 0%

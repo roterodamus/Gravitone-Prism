@@ -3,3 +3,9 @@
 PRISM-FM1	prism F M one
 BT MIDI	Bluetooth MIDI
 XRUN	audio overrun
+OSC WIDTH	oscillator pulse width
+OSC 1	oscillator one
+OSC 2	oscillator two
+OSC 3	oscillator three
+LP24	twenty four decibel low pass
+LP12	twelve decibel low pass

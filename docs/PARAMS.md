@@ -1,8 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-# M0 parameters
+# Parameters
 
-Generated from `firmware/engine/params.tsv`. PLAY controls the test tone.
-Other pages exercise the UI, persistence and companion transport.
+Generated from `firmware/engine/params.tsv`. The LFO and MACROS controls are reserved for later milestones.
 
 | ID | Page | Knob | Name | Min | Max | Default | Unit | Labels | Modulatable target |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -14,10 +13,10 @@ Other pages exercise the UI, persistence and companion transport.
 | 6 | AMP | K2 | DECAY | 0 | 100 | 50 | % |  | 0 |
 | 7 | AMP | K3 | SUSTAIN | 0 | 100 | 100 | % |  | 0 |
 | 8 | AMP | K4 | REL | 0 | 100 | 0 | % |  | 0 |
-| 9 | FILTER | K1 | CUTOFF | 0 | 100 | 100 | % |  | 1 |
-| 10 | FILTER | K2 | RESO | 0 | 100 | 0 | % |  | 1 |
-| 11 | FILTER | K3 | DRIVE | 0 | 100 | 0 | % |  | 1 |
-| 12 | FILTER | K4 | MODE | 0 | 2 | 0 |  | LP, BP, HP | 0 |
+| 9 | FILTER 1 | K1 | CUTOFF | 0 | 100 | 100 | % |  | 1 |
+| 10 | FILTER 1 | K2 | RESO | 0 | 100 | 0 | % |  | 1 |
+| 11 | FILTER 1 | K3 | DRIVE | 0 | 100 | 0 | % |  | 1 |
+| 12 | FILTER 1 | K4 | MODE | 0 | 3 | 0 |  | LP24, BP, HP, LP12 | 0 |
 | 13 | LFO | K1 | RATE | 0 | 100 | 35 | % |  | 1 |
 | 14 | LFO | K2 | DEPTH | 0 | 100 | 0 | % |  | 1 |
 | 15 | LFO | K3 | SHAPE | 0 | 2 | 0 |  | SINE, TRI, SQ | 0 |
@@ -26,3 +25,19 @@ Other pages exercise the UI, persistence and companion transport.
 | 18 | MACROS | K2 | MACRO2 | 0 | 100 | 0 | % |  | 1 |
 | 19 | MACROS | K3 | MACRO3 | 0 | 100 | 0 | % |  | 1 |
 | 20 | MACROS | K4 | MACRO4 | 0 | 100 | 0 | % |  | 1 |
+| 21 | OSC 1 | K1 | MODEL | 0 | 4 | 0 |  | SINE, TRI, SAW, SQUARE, PULSE | 0 |
+| 22 | OSC 1 | K2 | LEVEL | 0 | 100 | 100 | % |  | 1 |
+| 23 | OSC 1 | K3 | COARSE | -24 | 24 | 0 | st |  | 1 |
+| 24 | OSC 1 | K4 | FINE | -100 | 100 | 0 | ct |  | 1 |
+| 25 | OSC WIDTH | K1 | OSC1 | 5 | 95 | 50 | % |  | 1 |
+| 29 | OSC 2 | K1 | MODEL | 0 | 4 | 0 |  | SINE, TRI, SAW, SQUARE, PULSE | 0 |
+| 30 | OSC 2 | K2 | LEVEL | 0 | 100 | 0 | % |  | 1 |
+| 31 | OSC 2 | K3 | COARSE | -24 | 24 | 0 | st |  | 1 |
+| 32 | OSC 2 | K4 | FINE | -100 | 100 | 0 | ct |  | 1 |
+| 33 | OSC WIDTH | K2 | OSC2 | 5 | 95 | 50 | % |  | 1 |
+| 37 | OSC 3 | K1 | MODEL | 0 | 4 | 0 |  | SINE, TRI, SAW, SQUARE, PULSE | 0 |
+| 38 | OSC 3 | K2 | LEVEL | 0 | 100 | 0 | % |  | 1 |
+| 39 | OSC 3 | K3 | COARSE | -24 | 24 | 0 | st |  | 1 |
+| 40 | OSC 3 | K4 | FINE | -100 | 100 | 0 | ct |  | 1 |
+| 41 | OSC WIDTH | K3 | OSC3 | 5 | 95 | 50 | % |  | 1 |
+| 45 | OSC WIDTH | K4 | VOICES | 1 | 8 | 4 |  |  | 0 |

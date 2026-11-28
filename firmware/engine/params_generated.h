@@ -24,12 +24,43 @@ enum {
     PARAM_MACRO2,
     PARAM_MACRO3,
     PARAM_MACRO4,
+    PARAM_OSC1_MODEL,
+    PARAM_OSC1_LEVEL,
+    PARAM_OSC1_COARSE,
+    PARAM_OSC1_FINE,
+    PARAM_OSC1_WIDTH,
+    PARAM_OSC2_MODEL,
+    PARAM_OSC2_LEVEL,
+    PARAM_OSC2_COARSE,
+    PARAM_OSC2_FINE,
+    PARAM_OSC2_WIDTH,
+    PARAM_OSC3_MODEL,
+    PARAM_OSC3_LEVEL,
+    PARAM_OSC3_COARSE,
+    PARAM_OSC3_FINE,
+    PARAM_OSC3_WIDTH,
+    PARAM_POLY,
     PARAM_COUNT
 };
-#define PARAM_PAGE_COUNT 5u
 
-static const char *const param_filter_mode_labels[] = {"LP", "BP", "HP"};
+enum {
+    PAGE_PLAY,
+    PAGE_AMP,
+    PAGE_FILTER_1,
+    PAGE_LFO,
+    PAGE_MACROS,
+    PAGE_OSC_1,
+    PAGE_OSC_2,
+    PAGE_OSC_3,
+    PAGE_OSC_WIDTH,
+    PARAM_PAGE_COUNT
+};
+
+static const char *const param_filter_mode_labels[] = {"LP24", "BP", "HP", "LP12"};
 static const char *const param_shape_labels[] = {"SINE", "TRI", "SQ"};
+static const char *const param_osc1_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE"};
+static const char *const param_osc2_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE"};
+static const char *const param_osc3_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE"};
 
 static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_LEVEL] = {1, PLAT_PT_NUMBER, 0, 0, 0, 100, 25, "LEVEL", "%", 0},
@@ -43,7 +74,7 @@ static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_CUTOFF] = {9, PLAT_PT_NUMBER, 2, 0, 0, 100, 100, "CUTOFF", "%", 0},
     [PARAM_RESONANCE] = {10, PLAT_PT_NUMBER, 2, 0, 0, 100, 0, "RESO", "%", 0},
     [PARAM_DRIVE] = {11, PLAT_PT_NUMBER, 2, 0, 0, 100, 0, "DRIVE", "%", 0},
-    [PARAM_FILTER_MODE] = {12, PLAT_PT_ENUM, 2, 0, 0, 2, 0, "MODE", "", param_filter_mode_labels},
+    [PARAM_FILTER_MODE] = {12, PLAT_PT_ENUM, 2, 0, 0, 3, 0, "MODE", "", param_filter_mode_labels},
     [PARAM_RATE] = {13, PLAT_PT_NUMBER, 3, 0, 0, 100, 35, "RATE", "%", 0},
     [PARAM_DEPTH] = {14, PLAT_PT_NUMBER, 3, 0, 0, 100, 0, "DEPTH", "%", 0},
     [PARAM_SHAPE] = {15, PLAT_PT_ENUM, 3, 0, 0, 2, 0, "SHAPE", "", param_shape_labels},
@@ -52,14 +83,34 @@ static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_MACRO2] = {18, PLAT_PT_NUMBER, 4, 0, 0, 100, 0, "MACRO2", "%", 0},
     [PARAM_MACRO3] = {19, PLAT_PT_NUMBER, 4, 0, 0, 100, 0, "MACRO3", "%", 0},
     [PARAM_MACRO4] = {20, PLAT_PT_NUMBER, 4, 0, 0, 100, 0, "MACRO4", "%", 0},
+    [PARAM_OSC1_MODEL] = {21, PLAT_PT_ENUM, 5, 0, 0, 4, 0, "MODEL", "", param_osc1_model_labels},
+    [PARAM_OSC1_LEVEL] = {22, PLAT_PT_NUMBER, 5, 0, 0, 100, 100, "LEVEL", "%", 0},
+    [PARAM_OSC1_COARSE] = {23, PLAT_PT_NUMBER, 5, 0, -24, 24, 0, "COARSE", "st", 0},
+    [PARAM_OSC1_FINE] = {24, PLAT_PT_NUMBER, 5, 0, -100, 100, 0, "FINE", "ct", 0},
+    [PARAM_OSC1_WIDTH] = {25, PLAT_PT_NUMBER, 8, 0, 5, 95, 50, "OSC1", "%", 0},
+    [PARAM_OSC2_MODEL] = {29, PLAT_PT_ENUM, 6, 0, 0, 4, 0, "MODEL", "", param_osc2_model_labels},
+    [PARAM_OSC2_LEVEL] = {30, PLAT_PT_NUMBER, 6, 0, 0, 100, 0, "LEVEL", "%", 0},
+    [PARAM_OSC2_COARSE] = {31, PLAT_PT_NUMBER, 6, 0, -24, 24, 0, "COARSE", "st", 0},
+    [PARAM_OSC2_FINE] = {32, PLAT_PT_NUMBER, 6, 0, -100, 100, 0, "FINE", "ct", 0},
+    [PARAM_OSC2_WIDTH] = {33, PLAT_PT_NUMBER, 8, 0, 5, 95, 50, "OSC2", "%", 0},
+    [PARAM_OSC3_MODEL] = {37, PLAT_PT_ENUM, 7, 0, 0, 4, 0, "MODEL", "", param_osc3_model_labels},
+    [PARAM_OSC3_LEVEL] = {38, PLAT_PT_NUMBER, 7, 0, 0, 100, 0, "LEVEL", "%", 0},
+    [PARAM_OSC3_COARSE] = {39, PLAT_PT_NUMBER, 7, 0, -24, 24, 0, "COARSE", "st", 0},
+    [PARAM_OSC3_FINE] = {40, PLAT_PT_NUMBER, 7, 0, -100, 100, 0, "FINE", "ct", 0},
+    [PARAM_OSC3_WIDTH] = {41, PLAT_PT_NUMBER, 8, 0, 5, 95, 50, "OSC3", "%", 0},
+    [PARAM_POLY] = {45, PLAT_PT_NUMBER, 8, 0, 1, 8, 4, "VOICES", "", 0},
 };
 
-static const char *const param_groups[] = {"PLAY", "AMP", "FILTER", "LFO", "MACROS"};
-static const char *const param_pages[] = {"PLAY", "AMP", "FILTER", "LFO", "MACROS"};
+static const char *const param_groups[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH"};
+static const char *const param_pages[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH"};
 static const uint8_t param_knobs[PARAM_PAGE_COUNT][4] = {
     {PARAM_LEVEL, PARAM_OCTAVE, PARAM_TUNE, PARAM_PAN},
     {PARAM_ATTACK, PARAM_DECAY, PARAM_SUSTAIN, PARAM_RELEASE},
     {PARAM_CUTOFF, PARAM_RESONANCE, PARAM_DRIVE, PARAM_FILTER_MODE},
     {PARAM_RATE, PARAM_DEPTH, PARAM_SHAPE, PARAM_PHASE},
     {PARAM_MACRO1, PARAM_MACRO2, PARAM_MACRO3, PARAM_MACRO4},
+    {PARAM_OSC1_MODEL, PARAM_OSC1_LEVEL, PARAM_OSC1_COARSE, PARAM_OSC1_FINE},
+    {PARAM_OSC2_MODEL, PARAM_OSC2_LEVEL, PARAM_OSC2_COARSE, PARAM_OSC2_FINE},
+    {PARAM_OSC3_MODEL, PARAM_OSC3_LEVEL, PARAM_OSC3_COARSE, PARAM_OSC3_FINE},
+    {PARAM_OSC1_WIDTH, PARAM_OSC2_WIDTH, PARAM_OSC3_WIDTH, PARAM_POLY},
 };

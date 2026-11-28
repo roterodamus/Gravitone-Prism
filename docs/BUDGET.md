@@ -34,3 +34,43 @@ The device runs 256-frame blocks at 44.1 kHz. The owner observed 1–2% on the d
 | Combined voices and headroom | Pending implementation | Both cores, coupled and uncoupled, worst-case patch |
 
 Record peak and median cycles, the clock, block length and build commit. Measure patch-store capacity in the standard data area before setting the bank slot count. Budget reductions, if required, follow SPEC §11.
+
+## M1 device image
+
+Measured with the pinned build tools and the own Bluetooth stack, companion and second core enabled.
+
+| Resource | M1 | Build limit |
+| --- | ---: | ---: |
+| App image | 153,728 B | 581,564 B |
+| RAM code | 4,052 B | 32,768 B |
+| Static data and BSS | 44,124 B | 98,304 B |
+| Pool | 116,312 B | 344,064 B |
+| Update loader | 13,660 B | |
+| Flashable package | 616,816 B | |
+
+## M1 DSP benchmark
+
+Run `sh tools/test.sh` to reproduce. Intel Core i5‑4590, native C at `-O2`, median of five runs of 131,072 frames each. TSC ticks here are host reference cycles. They give a baseline for regressions and differ from FM-1 cycles.
+
+| Unit | ns/frame | Host reference cycles/frame |
+| --- | ---: | ---: |
+| Sine | 5.1 | 16.8 |
+| Triangle | 4.4 | 14.6 |
+| Saw | 2.8 | 9.4 |
+| Square | 3.7 | 12.1 |
+| Pulse | 4.3 | 14.3 |
+| Ladder, resonance off | 28.3 | 93.2 |
+| Ladder, resonance at 75% | 50.0 | 164.8 |
+| Amp sustain | 5.2 | 17.0 |
+| Empty render and output limiter | 5.3 | 17.5 |
+| One voice and output | 70.9 | 233.5 |
+| Four voices and output | 266.2 | 876.6 |
+| Eight voices and output | 527.5 | 1736.7 |
+
+The combined host cases have saw, square and pulse active on each voice and the driven ladder at 75% resonance. They run on one host core. The device splits the voices into two four-voice lanes and merges them before the output limiter. M1 has four voices by default with an eight-voice test ceiling. The maximum sustainable device count remains pending. There is no coupled FM path or effects stage in M1.
+
+The installer’s **Report a problem** captures `M1 T24` peak block timings by active voice count, including releases and worker synchronization. Each line starts with its first voice count and up to three consecutive peaks. At a reported `M1 CLK KHZ 360000`, multiply the peak by 15 for device-equivalent elapsed cycles per block and divide by 256 for cycles per stereo frame. The 256-frame deadline is about 139,320 ticks at 24 MHz. Also record `M1 CORE2`, `FAIL` and `XRUN`. One-core comparison builds use `FM1B_CPU2=0` with the device builder.
+
+### Oscillator and filter checks
+
+A 4,096-point coherent FFT measures energy off the in-band harmonic bins at frequencies nearest MIDI 36, 57, 69, 96 and 120. The highest observed residual of the five notes was −140.2 dB for sine, −28.6 dB for triangle, −19.3 dB for saw, −19.0 dB for square and −28.0 dB for pulse at 32% width. The acceptance limits are −90, −25, −17, −18 and −17 dB respectively. Aliases coinciding with harmonic bins are excluded by this metric. The 10-second randomized control test also checks amplitude, finite state, and filter bounds, and the DC step test checks the HP and BP taps.

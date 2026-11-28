@@ -1,17 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-only
 name = "PRISM-FM1"
-id_prefix = "FM-1_84"
+id_prefix = "FM-1_841"
 usb_manufacturer = "PRISM-FM1"
 usb_product = "PRISM-FM1"
 words = "words.tsv"
-o2 = ["engine/tone.c"]
+o2 = ["engine/synth.c"]
 ble = true
 ble_central = true
 ble_stack = "own"
 ble_pairing = true
 companion = true
+cpu2 = true
+cpu2_fallback = true
 licence = "GPL-3.0-only"
 author = "PRISM-FM1 contributors"
 tagline = "An original synthesizer for the FM-1"
-description = "M0 brings up a sine voice, panel controls, saved settings, USB MIDI and Bluetooth MIDI keyboard connection."
+description = "M1 polyphonic synthesizer with three oscillators per voice, a ladder filter, an amplitude envelope, and USB, TRS and Bluetooth MIDI."
 tags = ["synth"]

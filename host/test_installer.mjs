@@ -14,7 +14,9 @@ const { PrismUpdater, UPGRADE } = runInNewContext(
 );
 const diagnosticRequest = [0xF0, 0x7D, 0x4C, 0x47, 0xF7];
 const line = text => [0xF0, 0x7D, 0x4C, 0x47, ...Buffer.from(text), 0xF7];
-const identity = { text: "FM-1_8400", model: "FM-1" };
+const html = read("build/site/install/index.html");
+const meta = JSON.parse(/^const meta = (.*);$/m.exec(html)[1]);
+const identity = { text: meta.product, model: "FM-1" };
 
 const device = (report) => {
   const sent = [];
@@ -77,8 +79,6 @@ assert.deepEqual(boot.link.sent, [diagnosticRequest, Array.from(UPGRADE)]);
 assert.deepEqual(bootStages, ["bootstart", "bootwrite", "bootdone"]);
 assert(boot.link.closed && back.link.closed);
 
-const html = read("build/site/install/index.html");
-const meta = JSON.parse(/^const meta = (.*);$/m.exec(html)[1]);
 const payload = Buffer.from(meta.boot.pkg.split(",")[1], "base64");
 const source = readFileSync(new URL(`../third_party/fm1-base/web/m-bootloader/fm1-uboot-${meta.boot.version}.fwsc`, import.meta.url));
 assert.deepEqual(payload, source);
