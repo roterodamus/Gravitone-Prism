@@ -200,4 +200,16 @@ The host rows use the same fixture and processor as the M2 table.
 | Formant | 83.0 | 637.3 | 2098.4 | 5 |
 | String | 72.6 | 389.8 | 1283.4 | 4 |
 
-The Formant spectral residual was −96.9 dB or better across the five pitches, within the −65 dB threshold. Supersaw stayed at −19.3 dB against its −16 dB threshold. The allocator retains the 78% audio block guard and single-core budget. The host fixture measures the engine and excludes device scheduling and the rollback journal's memory copies. Sustained voice counts and timing on the FM-1 are pending the M2.1 hardware run.
+The Formant spectral residual was −96.9 dB or better across the five pitches, within the −65 dB threshold. Supersaw stayed at −19.3 dB against its −16 dB threshold. The allocator retains the 78% audio block guard and single-core budget. The host fixture measures the engine and excludes device scheduling and the rollback journal's memory copies.
+
+### M2.1 device render measurements
+
+The owner tested `FM-1_842100` on the B36014 FM-1 with eight voices requested. The diagnostic reported 360 MHz, core 2 active, zero core failures, zero xruns, and no crash recorded.
+
+| Active oscillators per voice | Effective voices | CPU meter |
+| --- | ---: | ---: |
+| 3 Supersaw | 4 | 61% |
+| 3 Formant | 5 | 76% |
+| 3 String | 4 | 45% |
+
+The session's highest recorded block took 126,688 ticks at 24 MHz with five active voices, about 5.28 ms of the 5.80 ms deadline or 7,423 elapsed cycles per stereo frame at 360 MHz. The diagnostic groups peaks by active voice count and includes release tails and worker synchronization. The CPU readings above were observed on the panel for each patch.

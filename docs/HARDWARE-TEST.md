@@ -52,11 +52,13 @@ Use [the M2 offline installer](../build/prism-fm1-m2-offline.zip) with m-bootloa
 
 ## M2.1
 
+The owner confirmed all six checks on the B36014 FM-1. With eight voices requested, triple Supersaw held 4 effective voices at 61% CPU, triple Formant held 5 at 76%, and triple String held 4 at 45%. The diagnostic recorded no crash, core failures or xruns. See [device render measurements](BUDGET.md#m21-device-render-measurements).
+
 Use [the M2.1 offline installer](../build/prism-fm1-m2.1-offline.zip) with m-bootloader unchecked. Set VOICES to 8 for the three audio checks.
 
-- [ ] Flash M2.1 and confirm it boots with your saved settings.
-- [ ] From OSC 1, turn SELECT through FILTER 1 and back. Check that the top counter tracks the full list, the counter beneath each page name tracks its section, and the list wraps.
-- [ ] Press SEL repeatedly to confirm the oscillator bookmarks still work. Open GLO and confirm the global counter is absent and GLO is skipped when turning SELECT through parameter pages.
-- [ ] Hold notes with three Supersaw oscillators active. Report EFFECTIVE VOICES and CPU.
-- [ ] Repeat with three Formant oscillators active.
-- [ ] Repeat with three String oscillators active and send **Report a problem** from the installer after the run.
+- [x] Flash M2.1 and confirm it boots with your saved settings.
+- [x] From OSC 1, turn SELECT through FILTER 1 and back. Check that the top counter tracks the full list, the counter beneath each page name tracks its section, and the list wraps.
+- [x] Press SEL repeatedly to confirm the oscillator bookmarks still work. Open GLO and confirm the global counter is absent and GLO is skipped when turning SELECT through parameter pages.
+- [x] Hold notes with three Supersaw oscillators active. Report EFFECTIVE VOICES and CPU.
+- [x] Repeat with three Formant oscillators active.
+- [x] Repeat with three String oscillators active and send **Report a problem** from the installer after the run.
