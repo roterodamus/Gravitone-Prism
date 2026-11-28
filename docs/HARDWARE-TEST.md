@@ -20,14 +20,16 @@ Back up the installed firmware's settings with its own tool. Open the extracted 
 
 ## M1
 
+Passed on the owner's `B36014` FM-1. The CPU meter showed 11–44% from one to eight notes. The diagnostic reported core 2 active, zero core failures and zero xruns. See [device measurements](BUDGET.md#m1-device-render-measurements).
+
 Flash [the M1 package](../firmware/build/prism-fm1.fwsc) with m-bootloader unchecked. Keep the current bootloader by skipping stock restore. Start with MASTER low when raising resonance or drive. Report the CPU meter and any XRUN warnings.
 
-- [ ] Flash M1 and confirm the PRISM-FM1 splash and PLAY page. Confirm saved M0 LEVEL or OCTAVE values carry forward if present.
-- [ ] Play a four-note chord from the keys. Release notes individually and confirm the other notes keep sounding.
-- [ ] Try a five-note chord at the default four-voice limit. Confirm the oldest held note gives way and releasing the stolen note leaves the others playing.
-- [ ] Press SEL through OSC 1, OSC 2, OSC 3 and OSC WIDTH. Confirm four knob columns, SELECT navigation, ALGORITHM model selection and OCT+ fine adjustment.
-- [ ] Try all five oscillator shapes on OSC 1. Raise OSC 2 and OSC 3 LEVEL, tune them apart, and turn their pulse widths on OSC WIDTH.
-- [ ] Press ENV and try slow attack, low sustain and long release. Press SEQ and try the four filter modes, cutoff, resonance and drive on held notes.
-- [ ] With all three oscillators up and resonance at 75%, hold chords of one and four notes. If XRUN stays clear, try eight by setting VOICES to 8 on OSC WIDTH. Report CPU percentage for each and copy **Report a problem** from the installer after the run.
-- [ ] Check note-on and note-off from USB and TRS MIDI, and confirm GLO opens the Bluetooth MIDI page.
-- [ ] Save changed oscillator and envelope settings, power-cycle, and confirm the settings return.
+- [x] Flash M1 and confirm the PRISM-FM1 splash and PLAY page. Confirm saved M0 LEVEL or OCTAVE values carry forward if present.
+- [x] Play a four-note chord from the keys. Release notes individually and confirm the other notes keep sounding.
+- [x] Try a five-note chord at the default four-voice limit. Confirm the oldest held note gives way and releasing the stolen note leaves the others playing.
+- [x] Press SEL through OSC 1, OSC 2, OSC 3 and OSC WIDTH. Confirm four knob columns, SELECT navigation, ALGORITHM model selection and OCT+ fine adjustment.
+- [x] Try all five oscillator shapes on OSC 1. Raise OSC 2 and OSC 3 LEVEL, tune them apart, and turn their pulse widths on OSC WIDTH.
+- [x] Press ENV and try slow attack, low sustain and long release. Press SEQ and try the four filter modes, cutoff, resonance and drive on held notes.
+- [x] With all three oscillators up and resonance at 75%, hold chords of one and four notes. If XRUN stays clear, try eight by setting VOICES to 8 on OSC WIDTH. Report CPU percentage for each and copy **Report a problem** from the installer after the run.
+- [x] Check note-on and note-off from USB and TRS MIDI, and confirm GLO opens the Bluetooth MIDI page.
+- [x] Save changed oscillator and envelope settings, power-cycle, and confirm the settings return.

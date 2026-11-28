@@ -20,3 +20,4 @@
 - M1 / Retain the M0 stored IDs, ranges and defaults. Add oscillator and voice-limit IDs, with the new controls starting from defaults on an M0 record. Keep explicit SAVE and read-only settings export.
 - M1 / Reuse SEL for the oscillator bookmarks, SEQ for FILTER 1, ENV for AMP, and HOME for MACROS with PLAY one SELECT turn away. Place the three pulse widths and voice limit together so each oscillator's first page keeps model, level and tuning.
 - M1 / Give the M1 development package its own identity `FM-1_84100` in PRISM-FM1’s 84 family so the installer can distinguish a successful M1 boot from M0.
+- M1 hardware follow-up / Accept the eight-voice ceiling for the tested M1 configuration after the owner confirmed the checklist. The eight-note meter showed 44% and the diagnostic logged zero xruns and zero second-core failures. Use this as the baseline for later DSP features.
