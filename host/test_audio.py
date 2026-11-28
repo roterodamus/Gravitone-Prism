@@ -36,13 +36,13 @@ def fft(data):
 
 
 def test_wav_files(build):
-    samples = read_wave(build / "m1-tone.wav")
+    samples = read_wave(build / "m2-tone.wav")
     voiced = sum(a <= 0 < b for a, b in zip(samples, samples[1:]))
     hz = voiced * RATE / len(samples)
     assert abs(hz - 440) < 6, hz
     assert 5200 < max(samples) < 7500
-    assert max(map(abs, read_wave(build / "m1-muted.wav"))) <= 1
-    demo = read_wave(build / "m1-chord.wav")
+    assert max(map(abs, read_wave(build / "m2-muted.wav"))) <= 1
+    demo = read_wave(build / "m2-chord.wav")
     assert len(demo) == 2 * RATE
     assert 1000 < max(map(abs, demo)) < 32767
     assert max(map(abs, demo[-4000:])) == 0

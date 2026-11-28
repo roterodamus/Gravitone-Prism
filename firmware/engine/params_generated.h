@@ -40,6 +40,49 @@ enum {
     PARAM_OSC3_FINE,
     PARAM_OSC3_WIDTH,
     PARAM_POLY,
+    PARAM_OSC1_P1,
+    PARAM_OSC1_P2,
+    PARAM_OSC1_P3,
+    PARAM_OSC1_DRIFT,
+    PARAM_OSC2_P1,
+    PARAM_OSC2_P2,
+    PARAM_OSC2_P3,
+    PARAM_OSC2_DRIFT,
+    PARAM_OSC3_P1,
+    PARAM_OSC3_P2,
+    PARAM_OSC3_P3,
+    PARAM_OSC3_DRIFT,
+    PARAM_SUB_MODEL,
+    PARAM_SUB_OCTAVE,
+    PARAM_SUB_LEVEL,
+    PARAM_SUB_WIDTH,
+    PARAM_NOISE_LEVEL,
+    PARAM_NOISE_COLOR,
+    PARAM_RING_PAIR,
+    PARAM_RING_LEVEL,
+    PARAM_RING_MIX,
+    PARAM_VOICE_MODE,
+    PARAM_UNISON,
+    PARAM_DETUNE,
+    PARAM_SPREAD,
+    PARAM_STEAL,
+    PARAM_GLIDE_MS,
+    PARAM_GLIDE_MODE,
+    PARAM_GLIDE_TYPE,
+    PARAM_GLIDE_CURVE,
+    PARAM_DRIFT,
+    PARAM_DRIFT_RATE,
+    PARAM_AGE,
+    PARAM_UNI_PHASE,
+    PARAM_OSC1_KEYFOLLOW,
+    PARAM_OSC1_PHASE,
+    PARAM_OSC1_RESET,
+    PARAM_OSC2_KEYFOLLOW,
+    PARAM_OSC2_PHASE,
+    PARAM_OSC2_RESET,
+    PARAM_OSC3_KEYFOLLOW,
+    PARAM_OSC3_PHASE,
+    PARAM_OSC3_RESET,
     PARAM_COUNT
 };
 
@@ -53,14 +96,37 @@ enum {
     PAGE_OSC_2,
     PAGE_OSC_3,
     PAGE_OSC_WIDTH,
+    PAGE_OSC_1_SHP,
+    PAGE_OSC_2_SHP,
+    PAGE_OSC_3_SHP,
+    PAGE_SUB,
+    PAGE_NOISE,
+    PAGE_RING,
+    PAGE_VOICE,
+    PAGE_VOICE_LIMIT,
+    PAGE_GLIDE,
+    PAGE_DRIFT,
+    PAGE_OSC_1_KEY,
+    PAGE_OSC_2_KEY,
+    PAGE_OSC_3_KEY,
     PARAM_PAGE_COUNT
 };
 
 static const char *const param_filter_mode_labels[] = {"LP24", "BP", "HP", "LP12"};
 static const char *const param_shape_labels[] = {"SINE", "TRI", "SQ"};
-static const char *const param_osc1_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE"};
-static const char *const param_osc2_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE"};
-static const char *const param_osc3_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE"};
+static const char *const param_osc1_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE", "SAW BLEND", "FM 2OP", "PHASE DIST", "FOLD", "HARD SYNC", "WHITE", "PINK", "PINK FAST", "BROWN", "STRING", "SUPERSAW", "FORMANT", "EVO WALKER", "EVO TABLE", "EVO FB"};
+static const char *const param_osc2_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE", "SAW BLEND", "FM 2OP", "PHASE DIST", "FOLD", "HARD SYNC", "WHITE", "PINK", "PINK FAST", "BROWN", "STRING", "SUPERSAW", "FORMANT", "EVO WALKER", "EVO TABLE", "EVO FB"};
+static const char *const param_osc3_model_labels[] = {"SINE", "TRI", "SAW", "SQUARE", "PULSE", "SAW BLEND", "FM 2OP", "PHASE DIST", "FOLD", "HARD SYNC", "WHITE", "PINK", "PINK FAST", "BROWN", "STRING", "SUPERSAW", "FORMANT", "EVO WALKER", "EVO TABLE", "EVO FB"};
+static const char *const param_sub_model_labels[] = {"SINE", "PULSE"};
+static const char *const param_sub_octave_labels[] = {"-1", "-2"};
+static const char *const param_ring_pair_labels[] = {"1 X 2", "2 X 3", "1 X 3", "SUB X 1"};
+static const char *const param_voice_mode_labels[] = {"POLY", "MONO LAST", "MONO LOW", "MONO HIGH", "LEGATO", "UNI MONO"};
+static const char *const param_steal_labels[] = {"RELEASE", "OLDEST", "QUIETEST"};
+static const char *const param_glide_mode_labels[] = {"ALWAYS", "LEGATO"};
+static const char *const param_glide_type_labels[] = {"TIME", "RATE", "EXP", "STEP"};
+static const char *const param_osc1_reset_labels[] = {"FIXED", "RANDOM", "FREE"};
+static const char *const param_osc2_reset_labels[] = {"FIXED", "RANDOM", "FREE"};
+static const char *const param_osc3_reset_labels[] = {"FIXED", "RANDOM", "FREE"};
 
 static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_LEVEL] = {1, PLAT_PT_NUMBER, 0, 0, 0, 100, 25, "LEVEL", "%", 0},
@@ -83,26 +149,69 @@ static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_MACRO2] = {18, PLAT_PT_NUMBER, 4, 0, 0, 100, 0, "MACRO2", "%", 0},
     [PARAM_MACRO3] = {19, PLAT_PT_NUMBER, 4, 0, 0, 100, 0, "MACRO3", "%", 0},
     [PARAM_MACRO4] = {20, PLAT_PT_NUMBER, 4, 0, 0, 100, 0, "MACRO4", "%", 0},
-    [PARAM_OSC1_MODEL] = {21, PLAT_PT_ENUM, 5, 0, 0, 4, 0, "MODEL", "", param_osc1_model_labels},
+    [PARAM_OSC1_MODEL] = {21, PLAT_PT_ENUM, 5, 0, 0, 19, 0, "MODEL", "", param_osc1_model_labels},
     [PARAM_OSC1_LEVEL] = {22, PLAT_PT_NUMBER, 5, 0, 0, 100, 100, "LEVEL", "%", 0},
     [PARAM_OSC1_COARSE] = {23, PLAT_PT_NUMBER, 5, 0, -24, 24, 0, "COARSE", "st", 0},
     [PARAM_OSC1_FINE] = {24, PLAT_PT_NUMBER, 5, 0, -100, 100, 0, "FINE", "ct", 0},
     [PARAM_OSC1_WIDTH] = {25, PLAT_PT_NUMBER, 8, 0, 5, 95, 50, "OSC1", "%", 0},
-    [PARAM_OSC2_MODEL] = {29, PLAT_PT_ENUM, 6, 0, 0, 4, 0, "MODEL", "", param_osc2_model_labels},
+    [PARAM_OSC2_MODEL] = {29, PLAT_PT_ENUM, 6, 0, 0, 19, 0, "MODEL", "", param_osc2_model_labels},
     [PARAM_OSC2_LEVEL] = {30, PLAT_PT_NUMBER, 6, 0, 0, 100, 0, "LEVEL", "%", 0},
     [PARAM_OSC2_COARSE] = {31, PLAT_PT_NUMBER, 6, 0, -24, 24, 0, "COARSE", "st", 0},
     [PARAM_OSC2_FINE] = {32, PLAT_PT_NUMBER, 6, 0, -100, 100, 0, "FINE", "ct", 0},
     [PARAM_OSC2_WIDTH] = {33, PLAT_PT_NUMBER, 8, 0, 5, 95, 50, "OSC2", "%", 0},
-    [PARAM_OSC3_MODEL] = {37, PLAT_PT_ENUM, 7, 0, 0, 4, 0, "MODEL", "", param_osc3_model_labels},
+    [PARAM_OSC3_MODEL] = {37, PLAT_PT_ENUM, 7, 0, 0, 19, 0, "MODEL", "", param_osc3_model_labels},
     [PARAM_OSC3_LEVEL] = {38, PLAT_PT_NUMBER, 7, 0, 0, 100, 0, "LEVEL", "%", 0},
     [PARAM_OSC3_COARSE] = {39, PLAT_PT_NUMBER, 7, 0, -24, 24, 0, "COARSE", "st", 0},
     [PARAM_OSC3_FINE] = {40, PLAT_PT_NUMBER, 7, 0, -100, 100, 0, "FINE", "ct", 0},
     [PARAM_OSC3_WIDTH] = {41, PLAT_PT_NUMBER, 8, 0, 5, 95, 50, "OSC3", "%", 0},
-    [PARAM_POLY] = {45, PLAT_PT_NUMBER, 8, 0, 1, 8, 4, "VOICES", "", 0},
+    [PARAM_POLY] = {45, PLAT_PT_NUMBER, 16, 0, 1, 8, 4, "VOICES", "", 0},
+    [PARAM_OSC1_P1] = {51, PLAT_PT_NUMBER, 9, 0, 0, 100, 50, "P1", "%", 0},
+    [PARAM_OSC1_P2] = {52, PLAT_PT_NUMBER, 9, 0, 0, 100, 50, "P2", "%", 0},
+    [PARAM_OSC1_P3] = {53, PLAT_PT_NUMBER, 9, 0, 0, 100, 0, "P3", "%", 0},
+    [PARAM_OSC1_DRIFT] = {54, PLAT_PT_NUMBER, 9, 0, 0, 100, 0, "DRIFT", "%", 0},
+    [PARAM_OSC2_P1] = {55, PLAT_PT_NUMBER, 10, 0, 0, 100, 50, "P1", "%", 0},
+    [PARAM_OSC2_P2] = {56, PLAT_PT_NUMBER, 10, 0, 0, 100, 50, "P2", "%", 0},
+    [PARAM_OSC2_P3] = {57, PLAT_PT_NUMBER, 10, 0, 0, 100, 0, "P3", "%", 0},
+    [PARAM_OSC2_DRIFT] = {58, PLAT_PT_NUMBER, 10, 0, 0, 100, 0, "DRIFT", "%", 0},
+    [PARAM_OSC3_P1] = {59, PLAT_PT_NUMBER, 11, 0, 0, 100, 50, "P1", "%", 0},
+    [PARAM_OSC3_P2] = {60, PLAT_PT_NUMBER, 11, 0, 0, 100, 50, "P2", "%", 0},
+    [PARAM_OSC3_P3] = {61, PLAT_PT_NUMBER, 11, 0, 0, 100, 0, "P3", "%", 0},
+    [PARAM_OSC3_DRIFT] = {62, PLAT_PT_NUMBER, 11, 0, 0, 100, 0, "DRIFT", "%", 0},
+    [PARAM_SUB_MODEL] = {65, PLAT_PT_ENUM, 12, 0, 0, 1, 0, "MODEL", "", param_sub_model_labels},
+    [PARAM_SUB_OCTAVE] = {66, PLAT_PT_ENUM, 12, 0, 0, 1, 0, "OCT", "", param_sub_octave_labels},
+    [PARAM_SUB_LEVEL] = {67, PLAT_PT_NUMBER, 12, 0, 0, 100, 0, "LEVEL", "%", 0},
+    [PARAM_SUB_WIDTH] = {68, PLAT_PT_NUMBER, 12, 0, 5, 95, 50, "WIDTH", "%", 0},
+    [PARAM_NOISE_LEVEL] = {70, PLAT_PT_NUMBER, 13, 0, 0, 100, 0, "LEVEL", "%", 0},
+    [PARAM_NOISE_COLOR] = {71, PLAT_PT_NUMBER, 13, 0, -100, 100, 0, "COLOR", "%", 0},
+    [PARAM_RING_PAIR] = {72, PLAT_PT_ENUM, 14, 0, 0, 3, 0, "PAIR", "", param_ring_pair_labels},
+    [PARAM_RING_LEVEL] = {73, PLAT_PT_NUMBER, 14, 0, 0, 100, 0, "LEVEL", "%", 0},
+    [PARAM_RING_MIX] = {74, PLAT_PT_NUMBER, 14, 0, 0, 100, 100, "MIX", "%", 0},
+    [PARAM_VOICE_MODE] = {76, PLAT_PT_ENUM, 15, 0, 0, 5, 0, "TYPE", "", param_voice_mode_labels},
+    [PARAM_UNISON] = {77, PLAT_PT_NUMBER, 15, 0, 1, 7, 1, "UNISON", "", 0},
+    [PARAM_DETUNE] = {78, PLAT_PT_NUMBER, 15, 0, 0, 100, 18, "DETUNE", "%", 0},
+    [PARAM_SPREAD] = {79, PLAT_PT_NUMBER, 15, 0, 0, 100, 60, "SPREAD", "%", 0},
+    [PARAM_STEAL] = {80, PLAT_PT_ENUM, 16, 0, 0, 2, 0, "STEAL", "", param_steal_labels},
+    [PARAM_GLIDE_MS] = {81, PLAT_PT_NUMBER, 17, 0, 0, 2000, 0, "TIME", "ms", 0},
+    [PARAM_GLIDE_MODE] = {82, PLAT_PT_ENUM, 17, 0, 0, 1, 0, "MODE", "", param_glide_mode_labels},
+    [PARAM_GLIDE_TYPE] = {83, PLAT_PT_ENUM, 17, 0, 0, 3, 0, "TYPE", "", param_glide_type_labels},
+    [PARAM_GLIDE_CURVE] = {84, PLAT_PT_NUMBER, 17, 0, -100, 100, 0, "CURVE", "%", 0},
+    [PARAM_DRIFT] = {85, PLAT_PT_NUMBER, 18, 0, 0, 100, 0, "AMOUNT", "%", 0},
+    [PARAM_DRIFT_RATE] = {86, PLAT_PT_NUMBER, 18, 0, 0, 100, 45, "RATE", "%", 0},
+    [PARAM_AGE] = {87, PLAT_PT_NUMBER, 18, 0, 0, 100, 0, "AGE", "%", 0},
+    [PARAM_UNI_PHASE] = {88, PLAT_PT_NUMBER, 16, 0, 0, 100, 100, "PHASE", "%", 0},
+    [PARAM_OSC1_KEYFOLLOW] = {101, PLAT_PT_NUMBER, 19, 0, 0, 100, 100, "KEY", "%", 0},
+    [PARAM_OSC1_PHASE] = {102, PLAT_PT_NUMBER, 19, 0, 0, 359, 0, "PHASE", "deg", 0},
+    [PARAM_OSC1_RESET] = {103, PLAT_PT_ENUM, 19, 0, 0, 2, 0, "RESET", "", param_osc1_reset_labels},
+    [PARAM_OSC2_KEYFOLLOW] = {104, PLAT_PT_NUMBER, 20, 0, 0, 100, 100, "KEY", "%", 0},
+    [PARAM_OSC2_PHASE] = {105, PLAT_PT_NUMBER, 20, 0, 0, 359, 0, "PHASE", "deg", 0},
+    [PARAM_OSC2_RESET] = {106, PLAT_PT_ENUM, 20, 0, 0, 2, 0, "RESET", "", param_osc2_reset_labels},
+    [PARAM_OSC3_KEYFOLLOW] = {107, PLAT_PT_NUMBER, 21, 0, 0, 100, 100, "KEY", "%", 0},
+    [PARAM_OSC3_PHASE] = {108, PLAT_PT_NUMBER, 21, 0, 0, 359, 0, "PHASE", "deg", 0},
+    [PARAM_OSC3_RESET] = {109, PLAT_PT_ENUM, 21, 0, 0, 2, 0, "RESET", "", param_osc3_reset_labels},
 };
 
-static const char *const param_groups[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH"};
-static const char *const param_pages[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH"};
+static const char *const param_groups[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY"};
+static const char *const param_pages[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY"};
 static const uint8_t param_knobs[PARAM_PAGE_COUNT][4] = {
     {PARAM_LEVEL, PARAM_OCTAVE, PARAM_TUNE, PARAM_PAN},
     {PARAM_ATTACK, PARAM_DECAY, PARAM_SUSTAIN, PARAM_RELEASE},
@@ -112,5 +221,18 @@ static const uint8_t param_knobs[PARAM_PAGE_COUNT][4] = {
     {PARAM_OSC1_MODEL, PARAM_OSC1_LEVEL, PARAM_OSC1_COARSE, PARAM_OSC1_FINE},
     {PARAM_OSC2_MODEL, PARAM_OSC2_LEVEL, PARAM_OSC2_COARSE, PARAM_OSC2_FINE},
     {PARAM_OSC3_MODEL, PARAM_OSC3_LEVEL, PARAM_OSC3_COARSE, PARAM_OSC3_FINE},
-    {PARAM_OSC1_WIDTH, PARAM_OSC2_WIDTH, PARAM_OSC3_WIDTH, PARAM_POLY},
+    {PARAM_OSC1_WIDTH, PARAM_OSC2_WIDTH, PARAM_OSC3_WIDTH, PARAM_COUNT},
+    {PARAM_OSC1_P1, PARAM_OSC1_P2, PARAM_OSC1_P3, PARAM_OSC1_DRIFT},
+    {PARAM_OSC2_P1, PARAM_OSC2_P2, PARAM_OSC2_P3, PARAM_OSC2_DRIFT},
+    {PARAM_OSC3_P1, PARAM_OSC3_P2, PARAM_OSC3_P3, PARAM_OSC3_DRIFT},
+    {PARAM_SUB_MODEL, PARAM_SUB_OCTAVE, PARAM_SUB_LEVEL, PARAM_SUB_WIDTH},
+    {PARAM_NOISE_LEVEL, PARAM_NOISE_COLOR, PARAM_COUNT, PARAM_COUNT},
+    {PARAM_RING_PAIR, PARAM_RING_LEVEL, PARAM_RING_MIX, PARAM_COUNT},
+    {PARAM_VOICE_MODE, PARAM_UNISON, PARAM_DETUNE, PARAM_SPREAD},
+    {PARAM_POLY, PARAM_STEAL, PARAM_UNI_PHASE, PARAM_COUNT},
+    {PARAM_GLIDE_MS, PARAM_GLIDE_MODE, PARAM_GLIDE_TYPE, PARAM_GLIDE_CURVE},
+    {PARAM_DRIFT, PARAM_DRIFT_RATE, PARAM_AGE, PARAM_COUNT},
+    {PARAM_OSC1_KEYFOLLOW, PARAM_OSC1_PHASE, PARAM_OSC1_RESET, PARAM_COUNT},
+    {PARAM_OSC2_KEYFOLLOW, PARAM_OSC2_PHASE, PARAM_OSC2_RESET, PARAM_COUNT},
+    {PARAM_OSC3_KEYFOLLOW, PARAM_OSC3_PHASE, PARAM_OSC3_RESET, PARAM_COUNT},
 };

@@ -9,7 +9,7 @@ key 11 down
 wait 50
 expect voices 2
 expect midi_out 2
-wav m1-panel-chord.wav
+wav m2-panel-chord.wav
 wait 100
 wavstop
 key 7 up
@@ -37,13 +37,13 @@ midi USB 90 45 7F
 master 4096
 wait 150
 expect voices 1
-wav m1-tone.wav
+wav m2-tone.wav
 wait 200
 wavstop
 expect peak_db_min -20
 master 0
 wait 160
-wav m1-muted.wav
+wav m2-muted.wav
 wait 200
 wavstop
 midi TRS 80 45 00
@@ -61,12 +61,45 @@ press OCT+
 turn K2 -1
 release OCT+
 said LEVEL 99%
+turn SELECT 1
+expect page 10
+said OSC 1 SHP P1 50%, P2 50%, P3 0%, DRIFT 0%
 tap SEL
 expect page 7
-turn SELECT 2
+tap SEL
+expect page 8
+tap SEL
+expect page 13
+turn SELECT 1
 expect page 9
 tap SEL
+expect page 14
+turn K4 3
+expect page 14
+turn SELECT 1
+expect page 15
+tap SEL
+expect page 16
+turn K2 2
+key 7 down
+wait 30
+expect voices 3
+key 7 up
+wait 30
+expect voices 0
+turn SELECT 1
+expect page 17
+expect effective 4
+turn K1 4
+expect effective 8
+turn SELECT 1
+expect page 18
+turn SELECT 1
+expect page 19
+tap SEL
 expect page 6
+turn ALGO 13
+said MODEL SUPERSAW
 tap SEQ
 expect page 3
 said FILTER 1 CUTOFF 100%, RESO 0%, DRIVE 0%, MODE LP24

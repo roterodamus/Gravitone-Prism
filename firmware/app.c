@@ -9,9 +9,15 @@ static int32_t values[PARAM_COUNT];
 static uint32_t flash_jedec;
 static struct prism_synth synth;
 enum { HALF_VOICES = PRISM_VOICES / 2 };
+static struct prism_controls controls;
 static struct prism_render_params render_params;
+static unsigned effective_voices, load_cap, last_complexity;
+/* 78% of 256 samples at 44.1 kHz, measured by the always-on 24 MHz timer. */
+#define LOAD_FLOOR_TICKS (((APP_BLOCK * PLAT_TICKS_PER_US * 10000u / PRISM_RATE) * 78u))
+static int16_t string_memory[PRISM_VOICES][PRISM_OSCS][PRISM_STRING] PLAT_POOL;
+_Static_assert(PARAM_COUNT <= APP_PARAM_MAX, "companion capacity");
 static struct prism_voice worker_voices[HALF_VOICES];
-static float mix_a[APP_BLOCK], mix_b[APP_BLOCK];
+static float mix_a[2][APP_BLOCK], mix_b[2][APP_BLOCK];
 static uint32_t peak_ticks[PRISM_VOICES + 1];
 static struct {
     uint32_t keys, buttons, meter_at, cpu, xruns;
@@ -32,10 +38,7 @@ int prism_flash_supported(uint32_t jedec)
 
 static void play_note(int note, int source, unsigned velocity)
 {
-    if (velocity)
-        prism_note_on(&synth, source, note, velocity, (unsigned)values[PARAM_POLY]);
-    else
-        prism_note_off(&synth, source, note);
+    prism_play(&synth, &controls, effective_voices, source, note, velocity);
 }
 
 static void take_midi(void)
@@ -51,23 +54,40 @@ static void take_midi(void)
         else if ((status & 0xF0u) == 0x80u)
             play_note(note, source, 0);
         else if ((status & 0xF0u) == 0xB0u && (note == 120 || note == 123))
-            prism_all_notes_off(&synth, source, note == 120);
+            prism_stop_source(&synth, &controls, effective_voices, source, note == 120);
     }
 }
 
 static void prepare_patch(void)
 {
-    static const enum prism_wave models[] = {PRISM_SINE, PRISM_TRI, PRISM_SAW, PRISM_SQUARE, PRISM_PULSE};
-    static const uint8_t osc_params[PRISM_OSCS][5] = {
-        {PARAM_OSC1_MODEL, PARAM_OSC1_COARSE, PARAM_OSC1_FINE, PARAM_OSC1_LEVEL, PARAM_OSC1_WIDTH},
-        {PARAM_OSC2_MODEL, PARAM_OSC2_COARSE, PARAM_OSC2_FINE, PARAM_OSC2_LEVEL, PARAM_OSC2_WIDTH},
-        {PARAM_OSC3_MODEL, PARAM_OSC3_COARSE, PARAM_OSC3_FINE, PARAM_OSC3_LEVEL, PARAM_OSC3_WIDTH},
+    static const enum prism_wave models[] = {PRISM_SINE, PRISM_TRI, PRISM_SAW, PRISM_SQUARE, PRISM_PULSE,
+        PRISM_HYBRID, PRISM_FM, PRISM_PD, PRISM_FOLD, PRISM_SYNC, PRISM_WHITE, PRISM_PINK, PRISM_PINK_FAST,
+        PRISM_BROWN, PRISM_KS, PRISM_SUPERSAW, PRISM_FORMANT, PRISM_WALKER, PRISM_MORPH, PRISM_FEEDBACK};
+    static const uint8_t osc_params[PRISM_OSCS][12] = {
+        {PARAM_OSC1_MODEL, PARAM_OSC1_COARSE, PARAM_OSC1_FINE, PARAM_OSC1_LEVEL, PARAM_OSC1_WIDTH,
+            PARAM_OSC1_P1, PARAM_OSC1_P2, PARAM_OSC1_P3, PARAM_OSC1_DRIFT,
+            PARAM_OSC1_KEYFOLLOW, PARAM_OSC1_PHASE, PARAM_OSC1_RESET},
+        {PARAM_OSC2_MODEL, PARAM_OSC2_COARSE, PARAM_OSC2_FINE, PARAM_OSC2_LEVEL, PARAM_OSC2_WIDTH,
+            PARAM_OSC2_P1, PARAM_OSC2_P2, PARAM_OSC2_P3, PARAM_OSC2_DRIFT,
+            PARAM_OSC2_KEYFOLLOW, PARAM_OSC2_PHASE, PARAM_OSC2_RESET},
+        {PARAM_OSC3_MODEL, PARAM_OSC3_COARSE, PARAM_OSC3_FINE, PARAM_OSC3_LEVEL, PARAM_OSC3_WIDTH,
+            PARAM_OSC3_P1, PARAM_OSC3_P2, PARAM_OSC3_P3, PARAM_OSC3_DRIFT,
+            PARAM_OSC3_KEYFOLLOW, PARAM_OSC3_PHASE, PARAM_OSC3_RESET},
     };
     struct prism_controls c = {
         .tune = values[PARAM_TUNE], .attack = values[PARAM_ATTACK], .decay = values[PARAM_DECAY],
         .sustain = values[PARAM_SUSTAIN], .release = values[PARAM_RELEASE],
         .cutoff = values[PARAM_CUTOFF], .resonance = values[PARAM_RESONANCE],
         .drive = values[PARAM_DRIVE], .filter_mode = values[PARAM_FILTER_MODE],
+        .sub_model = values[PARAM_SUB_MODEL], .sub_octave = values[PARAM_SUB_OCTAVE],
+        .sub_level = values[PARAM_SUB_LEVEL], .sub_width = values[PARAM_SUB_WIDTH],
+        .noise_level = values[PARAM_NOISE_LEVEL], .noise_color = values[PARAM_NOISE_COLOR],
+        .ring_pair = values[PARAM_RING_PAIR], .ring_level = values[PARAM_RING_LEVEL], .ring_mix = values[PARAM_RING_MIX],
+        .unison = values[PARAM_UNISON], .detune = values[PARAM_DETUNE], .spread = values[PARAM_SPREAD], .uni_phase = values[PARAM_UNI_PHASE],
+        .glide_ms = values[PARAM_GLIDE_MS], .glide_mode = values[PARAM_GLIDE_MODE],
+        .glide_type = values[PARAM_GLIDE_TYPE], .glide_curve = values[PARAM_GLIDE_CURVE],
+        .drift = values[PARAM_DRIFT], .drift_rate = values[PARAM_DRIFT_RATE], .age = values[PARAM_AGE],
+        .voice_mode = values[PARAM_VOICE_MODE], .steal = values[PARAM_STEAL], .limit = values[PARAM_POLY],
     };
     for (unsigned i = 0; i < PRISM_OSCS; i++) {
         const uint8_t *params = osc_params[i];
@@ -76,20 +96,51 @@ static void prepare_patch(void)
         c.osc[i].fine = values[params[2]];
         c.osc[i].level = values[params[3]];
         c.osc[i].width = values[params[4]];
+        c.osc[i].p1 = values[params[5]];
+        c.osc[i].p2 = values[params[6]];
+        c.osc[i].p3 = values[params[7]];
+        c.osc[i].drift = values[params[8]];
+        c.osc[i].key_loss = 100 - values[params[9]];
+        c.osc[i].phase = values[params[10]];
+        c.osc[i].reset = values[params[11]];
     }
-    prism_prepare(&c, &render_params);
+    controls = c;
+    prism_prepare(&controls, &render_params);
 }
 
 static void render_worker(uint32_t frames)
 {
-    prism_render_voices(worker_voices, HALF_VOICES, &render_params, mix_b, frames);
+    prism_render_bus(worker_voices, HALF_VOICES, &render_params, mix_b[0], mix_b[1], frames);
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t start = plat_ticks24();
-    take_midi();
     prepare_patch();
+    int single_core = render_params.single_core || !FM1B_CPU2 || !plat_cpu2_on();
+    for (unsigned i = 0; !single_core && i < PRISM_VOICES; i++) {
+        const struct prism_voice *v = &synth.voice[i];
+        if (v->stage != PRISM_IDLE)
+            for (unsigned k = 0; k < PRISM_OSCS; k++)
+                if (v->osc[k].wave == PRISM_KS || (v->osc[k].fade && v->osc[k].next == PRISM_KS))
+                    single_core = 1;
+    }
+    unsigned complexity = (unsigned)render_params.complexity;
+    if (complexity < last_complexity)
+        load_cap = PRISM_VOICES;
+    last_complexity = complexity;
+    unsigned limit = single_core ? (unsigned)(56 / render_params.complexity) : render_params.limit;
+    if (limit > render_params.limit)
+        limit = render_params.limit;
+    if (limit > load_cap)
+        limit = load_cap;
+    if (!limit)
+        limit = 1;
+    if (limit != effective_voices) {
+        effective_voices = limit;
+        prism_set_voice_limit(&synth, limit);
+    }
+    take_midi();
     unsigned active = 0, worker_active = 0;
     for (unsigned i = 0; i < PRISM_VOICES; i++) {
         if (synth.voice[i].stage != PRISM_IDLE || synth.voice[i].tail != 0.0f) {
@@ -99,25 +150,28 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     }
     /* Keep the committed lane intact so a failed worker can be rerun from its original state. */
     int offloaded = 0;
-    if (worker_active && worker_active < active && FM1B_CPU2 && plat_cpu2_on()) {
+    if (worker_active && worker_active < active && !single_core && FM1B_CPU2) {
         memcpy(worker_voices, synth.voice + HALF_VOICES, sizeof worker_voices);
         offloaded = plat_cpu2_run(render_worker, n);
     }
-    prism_render_voices(synth.voice, HALF_VOICES, &render_params, mix_a, n);
+    prism_render_bus(synth.voice, HALF_VOICES, &render_params, mix_a[0], mix_a[1], n);
     if (FM1B_CPU2 && offloaded && plat_cpu2_wait() == 0)
         memcpy(synth.voice + HALF_VOICES, worker_voices, sizeof worker_voices);
     else
-        prism_render_voices(synth.voice + HALF_VOICES, HALF_VOICES, &render_params, mix_b, n);
-    prism_output(&synth, lr, mix_a, mix_b, n, master_q12, values[PARAM_LEVEL], values[PARAM_PAN]);
+        prism_render_bus(synth.voice + HALF_VOICES, HALF_VOICES, &render_params, mix_b[0], mix_b[1], n);
+    prism_output_bus(&synth, lr, mix_a[0], mix_a[1], mix_b[0], mix_b[1], n, master_q12, values[PARAM_LEVEL], values[PARAM_PAN]);
     uint32_t ticks = plat_ticks24() - start;
     if (ticks > peak_ticks[active])
         peak_ticks[active] = ticks;
+    if (ticks > LOAD_FLOOR_TICKS && active > 1 && load_cap >= active)
+        load_cap = active - 1u;
 }
 
 void app_panic(void)
 {
     uint32_t lock = plat_lock();
     memset(&synth, 0, sizeof synth);
+    prism_attach_strings(&synth, string_memory);
     plat_unlock(lock);
 }
 
@@ -209,12 +263,18 @@ void app_init(void)
 {
     memset(&prism_ui, 0, sizeof prism_ui);
     memset(&synth, 0, sizeof synth);
+    prism_attach_strings(&synth, string_memory);
     memset(peak_ticks, 0, sizeof peak_ticks);
+    load_cap = PRISM_VOICES;
+    last_complexity = 0;
+    prism_init_models();
     if (FM1B_CPU2)
         plat_cpu2_set(1);
     for (unsigned i = 0; i < PARAM_COUNT; i++)
         values[i] = param_defs[i].def;
     restore_settings();
+    prepare_patch();
+    effective_voices = render_params.limit;
 }
 
 #include "src/ui/panel.h"
@@ -228,17 +288,21 @@ void app_log(void (*line)(const char *text))
     line(text);
     for (unsigned i = 0; i <= PRISM_VOICES; i += 3) {
         char profile[40];
-        char *out = append_number(append_text(profile, "M1 T24 "), (int)i, 1);
+        char *out = append_number(append_text(profile, "M2 T24 "), (int)i, 1);
         for (unsigned j = i; j < i + 3 && j <= PRISM_VOICES; j++)
             out = append_number(append_text(out, " "), (int)peak_ticks[j], 1);
         line(profile);
     }
     char core[40];
-    char *out = append_number(append_text(core, "M1 CORE2 "), FM1B_CPU2 ? plat_cpu2_on() : 0, 1);
+    char *out = append_number(append_text(core, "M2 CORE2 "), FM1B_CPU2 ? plat_cpu2_on() : 0, 1);
     out = append_number(append_text(out, " FAIL "), FM1B_CPU2 ? plat_cpu2_gave_up() : 0, 1);
     append_number(append_text(out, " XRUN "), (int)plat_xruns(), 1);
     line(core);
+    char capacity[40];
+    out = append_number(append_text(capacity, "M2 LIMIT "), (int)effective_voices, 1);
+    append_number(append_text(out, " LOAD CAP "), (int)load_cap, 1);
+    line(capacity);
     char clock[32];
-    append_number(append_text(clock, "M1 CLK KHZ "), (int)plat_cpu_khz(), 1);
+    append_number(append_text(clock, "M2 CLK KHZ "), (int)plat_cpu_khz(), 1);
     line(clock);
 }

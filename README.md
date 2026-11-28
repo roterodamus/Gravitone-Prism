@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # PRISM-FM1
 
-PRISM-FM1 is an original synthesizer firmware for the M-VAVE FM-1. M1 adds polyphony, three oscillators per voice, a ladder filter, and an amplitude envelope. See [SPEC](docs/SPEC.md) for the full target and [HARDWARE-TEST](docs/HARDWARE-TEST.md) for the device checklist.
+PRISM-FM1 is an original synthesizer firmware for the M-VAVE FM-1. M2 adds twenty oscillator models, sub, noise, ring modulation, unison, portamento and drift. See [SPEC](docs/SPEC.md) for the full target and [HARDWARE-TEST](docs/HARDWARE-TEST.md) for the device checklist.
 
-## Build M1
+## Build M2
 
 From the repository root on Linux x86-64, with Python 3.12+, a C compiler, Pillow, Node, and Emscripten 6.0.10 on PATH:
 
@@ -19,9 +19,9 @@ python3 tools/make_site.py
 
 If you already have the reference SDK, use `--only jieli` for setup and set `AC79_SDK` to its checkout before building the device package.
 
-The device package is `firmware/build/prism-fm1.fwsc`. Open `build/site/install/index.html` in Chrome or Edge, or extract `build/prism-fm1-m1-offline.zip` and open the installer inside it. The site also includes the guide, emulator, and generic companion tools. Serve the site on localhost to run its emulator or companion page.
+The device package is `firmware/build/prism-fm1.fwsc`. Open `build/site/install/index.html` in Chrome or Edge, or extract `build/prism-fm1-m2-offline.zip` and open the installer inside it. The site also includes the guide, emulator, and generic companion tools. Serve the site on localhost to run its emulator or companion page.
 
-The host tests also build a standalone WAV renderer. For example, run `firmware/build/host/prism-render chord.wav saw 48 55 60 64`. It accepts one to eight MIDI notes and the waveform names `sine`, `tri`, `saw`, `square`, and `pulse`.
+The host tests also build a standalone WAV renderer. For example, run `firmware/build/host/prism-render chord.wav saw 48 55 60 64`. It accepts one to eight MIDI notes and any of the twenty models. Use `fm`, `string`, `supersaw`, or `formant` to audition the expanded paths.
 
 Edit `firmware/engine/params.tsv` and run `python3 tools/gen_params.py` to regenerate the C parameter and knob mapping, website data, and [parameter documentation](docs/PARAMS.md).
 

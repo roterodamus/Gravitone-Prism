@@ -91,3 +91,80 @@ Owner test on the `B36014` FM-1 running `FM-1_84100`. The hardware checklist use
 | 8 | 44% | 61,237 | 3,588 |
 
 The panel readings are the owner's observations. The diagnostic peaks accumulate by active voice count over the session, including releases and worker synchronization. The eight-voice peak was 2.55 ms out of the 5.80 ms block, leaving about 56% of the deadline in this test. Eight is the highest selectable count in M1.
+
+## M2 device image
+
+Measured from the device build for `FM-1_84200`.
+
+| Resource | M2 | Build limit |
+| --- | ---: | ---: |
+| App image | 170,224 B | 581,564 B |
+| RAM code | 4,052 B | 32,768 B |
+| Static data and BSS | 56,204 B | 98,304 B |
+| Pool | 214,744 B | 344,064 B |
+
+The strings use 98,304 B of pool memory, or 24 independent 2,048-sample int16 rings. The delay supports fundamentals down to about 21.6 Hz. Lower targets use the maximum delay. The two generated evolving tables total 2,048 B of static RAM. Other state is fixed-size, including the held-note stack and stereo lane buffers.
+
+## M2 oscillator, mixer and voice costs
+
+Native Intel Core i5‑4590, median of three runs of 131,072 frames. The model rows contain one active oscillator and one complete voice with the driven ladder, envelope and output limiter. TSC ticks are host reference cycles. They do not describe instruction timing on the FM-1.
+
+| Case | ns/frame | Host reference cycles/frame |
+| --- | ---: | ---: |
+| Sine | 70.1 | 230.9 |
+| Triangle | 67.6 | 222.7 |
+| Saw | 62.6 | 206.2 |
+| Saw blend | 72.3 | 238.1 |
+| Square | 65.0 | 214.0 |
+| Pulse | 66.4 | 218.7 |
+| FM 2OP | 108.1 | 355.7 |
+| Phase distortion | 95.2 | 313.4 |
+| Fold | 90.8 | 298.9 |
+| Hard sync | 89.0 | 293.1 |
+| White | 65.1 | 214.3 |
+| Pink | 68.9 | 226.9 |
+| Pink fast | 67.3 | 221.7 |
+| Brown | 65.9 | 216.9 |
+| String | 75.1 | 247.3 |
+| Supersaw | 94.6 | 311.6 |
+| Formant | 108.1 | 356.0 |
+| Evo walker | 94.1 | 309.8 |
+| Evo table | 90.4 | 297.7 |
+| Evo feedback | 85.1 | 280.2 |
+| Sine at cap | 665.8 | 2192.0 |
+| FM 2OP at cap | 674.6 | 2221.0 |
+| String at cap | 199.0 | 655.3 |
+| Supersaw at cap | 483.3 | 1591.3 |
+| Formant at cap | 562.9 | 1853.3 |
+| Stereo baseline | 85.5 | 281.4 |
+| Sub pulse | 90.6 | 298.3 |
+| Colored noise | 90.5 | 298.0 |
+| Ring | 87.0 | 286.3 |
+| Glide | 90.7 | 298.7 |
+| Drift | 83.6 | 275.3 |
+| Unison x3 | 240.3 | 791.2 |
+
+The cap cases use three copies of the named oscillator in every voice, driven ladder at 75% resonance, and the model-based voice limit. This gave eight sine, four FM, two String, three Supersaw and three Formant voices on the host. The stereo cases use one voice and three active M1 oscillators, except Unison x3, which renders three voice copies. Glide recomputes the playing pitch every 16 samples and drift updates once per block.
+
+M2 keeps four requested voices by default. The allocator charges nine points for the per-voice base plus each active model's weight of one to eight. Sub, colored noise, glide and drift add charges when enabled. There are 104 points for two render lanes, or 56 on one core. String selects the one-core lane so a second-core fallback can never replay partially written string state. A render block that crosses 78% of the interval also lowers the effective cap for subsequent blocks. The cap resets when the patch cost falls or the unit restarts.
+
+For the hardware run, record the meter and diagnostic fields `M2 T24`, `M2 CORE2`, `M2 LIMIT` and `M2 CLK KHZ`. CORE2 reports availability, including during a one-core String patch. T24 has the same units as M1. M2 device headroom is pending. Intra-oscillator FM is included in the host FM row. The cross-oscillator FM matrix follows in M3.
+
+### M2 spectral and stress checks
+
+The M1 coherent-bin method still covers the five base models. For the new pitched models, the table shows the maximum off-harmonic energy over five pitches nearest MIDI 36, 57, 69, 96 and 120. The stationary test uses an integer 2:1 FM ratio and zero Supersaw detune. Detuned and time-varying combinations have intentional off-harmonic energy. String tuning is checked by fractional autocorrelation at the same five notes. The noise types are checked for color and DC instead of harmonic leakage.
+
+| Model | Worst measured residual | Threshold |
+| --- | ---: | ---: |
+| Saw blend | −21.5 dB | −17 dB |
+| FM 2OP | −48.9 dB | −20 dB |
+| Phase distortion | −51.9 dB | −18 dB |
+| Fold | −15.8 dB | −10 dB |
+| Hard sync | −17.3 dB | −13 dB |
+| Supersaw | −19.3 dB | −16 dB |
+| Formant | −139.0 dB | −65 dB |
+| Evo walker | −57.8 dB | −20 dB |
+| Evo table | −42.3 dB | −32 dB |
+| Evo feedback | −61.8 dB | −13 dB |
+
+The ten-second stress run covers changing oscillator models, modulation, sub, noise and ring routing while voices start and release. Outputs and filter state stayed finite and bounded. Walker, Table and Feedback are the initial evolving candidates. Their sound-quality comparison and the Spectral Drift prototype are scoped to M5.

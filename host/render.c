@@ -28,7 +28,11 @@ static enum prism_wave parse_wave(const char *name)
 {
     static const struct { const char *name; enum prism_wave wave; } names[] = {
         {"sine", PRISM_SINE}, {"tri", PRISM_TRI}, {"saw", PRISM_SAW},
-        {"square", PRISM_SQUARE}, {"pulse", PRISM_PULSE},
+        {"square", PRISM_SQUARE}, {"pulse", PRISM_PULSE}, {"blend", PRISM_HYBRID},
+        {"fm", PRISM_FM}, {"pd", PRISM_PD}, {"fold", PRISM_FOLD}, {"sync", PRISM_SYNC},
+        {"white", PRISM_WHITE}, {"pink", PRISM_PINK}, {"pink-fast", PRISM_PINK_FAST},
+        {"brown", PRISM_BROWN}, {"string", PRISM_KS}, {"supersaw", PRISM_SUPERSAW},
+        {"formant", PRISM_FORMANT}, {"walker", PRISM_WALKER}, {"table", PRISM_MORPH}, {"feedback", PRISM_FEEDBACK},
     };
     for (unsigned i = 0; i < sizeof names / sizeof *names; i++) {
         if (!strcmp(names[i].name, name))
@@ -41,7 +45,7 @@ int main(int argc, char **argv)
 {
     enum { BLOCK = 256, HOLD = PRISM_RATE, FRAMES = 2 * PRISM_RATE };
     if (argc < 4 || argc > 3 + (int)PRISM_VOICES) {
-        fprintf(stderr, "Usage: %s FILE.wav sine|tri|saw|square|pulse NOTE [NOTE ...]\n", argv[0]);
+        fprintf(stderr, "Usage: %s FILE.wav MODEL NOTE [NOTE ...]\n", argv[0]);
         return 2;
     }
     enum prism_wave wave = parse_wave(argv[2]);
@@ -67,9 +71,14 @@ int main(int argc, char **argv)
         return 1;
     }
     struct prism_synth synth = {0};
+    static int16_t strings[PRISM_VOICES][PRISM_OSCS][PRISM_STRING];
+    prism_init_models();
+    prism_attach_strings(&synth, strings);
     struct prism_controls patch = {
         .cutoff = 87, .resonance = 24, .sustain = 75, .decay = 31, .release = 40,
-        .osc = {{wave, 0, 0, 65, 40}, {PRISM_SINE, -12, 0, 20, 50}, {PRISM_TRI, 7, 5, 15, 50}},
+        .osc = {{.wave = wave, .level = 65, .width = 40, .p1 = 65, .p2 = 45},
+                {.wave = PRISM_SINE, .coarse = -12, .level = 20, .width = 50},
+                {.wave = PRISM_TRI, .coarse = 7, .fine = 5, .level = 15, .width = 50}},
     };
     struct prism_render_params params;
     prism_prepare(&patch, &params);

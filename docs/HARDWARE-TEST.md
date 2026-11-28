@@ -33,3 +33,17 @@ Flash [the M1 package](../firmware/build/prism-fm1.fwsc) with m-bootloader unche
 - [x] With all three oscillators up and resonance at 75%, hold chords of one and four notes. If XRUN stays clear, try eight by setting VOICES to 8 on OSC WIDTH. Report CPU percentage for each and copy **Report a problem** from the installer after the run.
 - [x] Check note-on and note-off from USB and TRS MIDI, and confirm GLO opens the Bluetooth MIDI page.
 - [x] Save changed oscillator and envelope settings, power-cycle, and confirm the settings return.
+
+## M2
+
+Use [the M2 offline installer](../build/prism-fm1-m2-offline.zip) with m-bootloader unchecked. Start with MASTER low when enabling new model mixes.
+
+- [ ] Flash M2 and confirm saved M1 settings and waveform choices carry forward.
+- [ ] On OSC 1, sweep through the twenty model choices while holding a note. Try P1–P3 on the SHP page and change key tracking and reset on the KEY page.
+- [ ] Try STRING on bass and high notes, and FORMANT, SUPERSAW and the three EVO models on sustained notes.
+- [ ] Play SUB by itself at −1 and −2 octaves, try both shapes, and sweep NOISE COLOR from brown through white to blue.
+- [ ] Enable RING with OSC 1 and OSC 2 at different pitches. Change PAIR and sweep MIX from dry to wet.
+- [ ] On VOICE, try unison 3 with stereo headphones, and confirm last, low, high and legato mono priorities with overlapping notes.
+- [ ] Try all four GLIDE types. Compare ALWAYS and LEGATO with both separated and overlapping notes. Turn up DRIFT and per-oscillator depth on a held note.
+- [ ] Compare CPU with eight requested voices on the M1-style patch and then three active SUPERSAW, FORMANT or STRING oscillators. Check EFFECTIVE VOICES, XRUN and the installer’s **Report a problem**.
+- [ ] Save a new oscillator model, sub level and voice setup, power-cycle, and confirm the values return.
