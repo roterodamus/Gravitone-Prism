@@ -33,6 +33,24 @@ def replace_once(template, old, new):
     return template.replace(old, new, 1)
 
 
+def stock_restore_notice(template):
+    warnings = {
+        "ja": "純正ファームウェアを書き込むと、ブートローダーも M-VAVE 純正に戻り、m-bootloader は上書きされます。",
+        "en": "Flashing the stock firmware also restores the M-VAVE bootloader, replacing m-bootloader if it is installed.",
+    }
+    for lang, warning in warnings.items():
+        section = f"\n  {lang}: {{\n"
+        template = replace_once(template, section, section + f"    stockboot: {json.dumps(warning, ensure_ascii=False)},\n")
+    intro = '<p class="small" data-t="stockwhy"></p>'
+    template = replace_once(template, intro, intro + '\n  <p><strong data-t="stockboot"></strong></p>')
+    confirm = '<p id="confirmboot" data-t="confirmboot"></p>'
+    template = replace_once(template, confirm, confirm + '\n    <p id="confirmstock" hidden><strong data-t="stockboot"></strong></p>')
+    template = replace_once(template, "function confirmed(withBoot)", "function confirmed(withBoot, isStock)")
+    template = replace_once(template, '$("confirmboot").hidden = !withBoot;',
+                            '$("confirmboot").hidden = !withBoot;\n  $("confirmstock").hidden = !isStock;')
+    return replace_once(template, "await confirmed(withBoot)", "await confirmed(withBoot, isStock)")
+
+
 def install_page(package, boot_package, config):
     identity = product_of(package)
     if not identity.startswith(config["id_prefix"]) or b"FELUCCA-LOADER-1" not in package:
@@ -57,7 +75,7 @@ def install_page(package, boot_package, config):
             (ROOT / "web/installer-updater.js").read_text(encoding="utf-8"),
         ]),
     }
-    template = (BASE / "web/installer.html").read_text(encoding="utf-8")
+    template = stock_restore_notice((BASE / "web/installer.html").read_text(encoding="utf-8"))
     template = replace_once(template, "new Updater(midi, lg)", "new PrismUpdater(midi, lg)")
     template = replace_once(template, 'mboot: "Also install m-bootloader:',
                             f'mboot: "Also install m-bootloader {MBOOT_VERSION} (Puya flash only):')

@@ -24,11 +24,11 @@ At MIDI notes 36, 57, 69, 96 and 120, the residual energy outside five bins on e
 
 ## Hardware and later milestones
 
-The device runs 256-frame blocks at 44.1 kHz. The meter shows device CPU load and reports XRUN after an overrun. Measure device load and xruns during the hardware pass. Host timing gives a baseline for regression checks.
+The device runs 256-frame blocks at 44.1 kHz. The owner observed 1–2% on the device CPU meter during M0 testing on an FM-1 with `B36014` flash. This is a panel reading. A cycle-counter measurement remains pending. Host timing gives a baseline for regression checks.
 
 | Feature | Device cycles per sample | Measurement case |
 | --- | --- | --- |
-| M0 sine | Pending device pass | A4, sustained, max MASTER |
+| M0 sine | Pending cycle measurement | A4, sustained, max MASTER |
 | M1 oscillator and filter models | Pending M1 | Per voice, with and without coupling as available |
 | Effects | Pending implementation | Each effect enabled alone at representative settings |
 | Combined voices and headroom | Pending implementation | Both cores, coupled and uncoupled, worst-case patch |

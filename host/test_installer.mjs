@@ -86,4 +86,16 @@ assert.equal(meta.boot.sha256, createHash("sha256").update(source).digest("hex")
 assert.equal(read("build/site/licences/MIT-m-bootloader.txt"), read("third_party/fm1-base/web/m-bootloader/LICENSE"));
 assert.match(html, /new PrismUpdater\(midi, lg\)/);
 assert.match(html, /type="checkbox" id="mboot">/);
-console.log("Installer: classic transfer, Puya-only boot step, exact return identity, offline package and MIT notice passed");
+assert.equal((html.match(/data-t="stockboot"/g) ?? []).length, 2);
+assert.match(html, /Flashing the stock firmware also restores the M-VAVE bootloader/);
+assert.match(html, /await confirmed\(withBoot, isStock\)/);
+const confirmation = /^function confirmed\([\s\S]+?^}/m.exec(html)[0];
+const controls = { confirm: { showModal() {}, addEventListener() {} } };
+const confirmInstall = runInNewContext(confirmation + "\nconfirmed", {
+  $: id => controls[id] ??= {},
+});
+void confirmInstall(false, true);
+assert.equal(controls.confirmstock.hidden, false);
+void confirmInstall(false, false);
+assert.equal(controls.confirmstock.hidden, true);
+console.log("Installer: classic transfer, Puya-only boot step, offline package, MIT notice and stock restore warning passed");
