@@ -7,7 +7,7 @@ Measured from fm1-base's linker and image checks with the pinned JieLi compiler 
 
 | Resource | Measured | Build limit |
 | --- | ---: | ---: |
-| App image | 145,116 B | 581,564 B |
+| App image | 145,220 B | 581,564 B |
 | RAM code | 3,752 B | 32,768 B |
 | Static data and BSS | 37,512 B | 98,304 B |
 | Pool | 116,312 B | 344,064 B |

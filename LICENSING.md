@@ -7,4 +7,6 @@ PRISM-FM1's original code, website and generated parameter metadata are GPL-3.0-
 
 Barlow and Terminus fonts in the firmware and Barlow's website fonts are SIL OFL 1.1. The three AC79 SDK packaging files come from JieLi's Apache-2.0 SDK and are fetched at build time. The own Bluetooth stack leaves JieLi's Bluetooth libraries out of the linked image. The offline archive includes the applicable licence texts.
 
-The stock restore uses a package obtained separately from M-VAVE. The project uses [CoralFlower](https://github.com/FicusFicusov/CoralFlower) and [InfeKt-FM1](https://github.com/j0kerpack/InfeKt-FM1) as design references. See [Copied code](docs/COPIED-CODE.md) for their reuse record.
+The installer-specific adapter in `web/installer-updater.js` is MPL-2.0. The optional [m-bootloader 2.4](https://github.com/jvitkauskas/m-bootloader/releases/tag/v2.4) package by Julius Vitkauskas is MIT. The site ships fm1-base's unmodified copy as a separate package and embeds it for offline use. Its copyright and MIT licence text accompany both forms in `licences/MIT-m-bootloader.txt`.
+
+The stock restore uses a package obtained separately from M-VAVE. The project uses [CoralFlower](https://github.com/FicusFicusov/CoralFlower) and [InfeKt-FM1](https://github.com/j0kerpack/InfeKt-FM1), including the owner's local fork, as design references. See [Copied code](docs/COPIED-CODE.md) for their reuse record.

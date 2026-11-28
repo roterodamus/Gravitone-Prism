@@ -6,6 +6,7 @@
 enum { PANEL_SOURCE = -1, MIDI_PER_BLOCK = 32 };
 static const uint32_t settings_magic = 0x30535250u;
 static int32_t values[PARAM_COUNT];
+static uint32_t flash_jedec;
 static struct prism_tone tone;
 static struct {
     int note, source;
@@ -19,6 +20,22 @@ static struct {
     int ble_page, ble_count, ble_status, dirty, redraw;
     const char *status;
 } prism_ui;
+
+int prism_flash_supported(uint32_t jedec)
+{
+    /* The platform reads the chip at boot. Keep that reading for the USB report. */
+    flash_jedec = jedec;
+    return jedec == 0x856014u || jedec == 0xB36014u;
+}
+
+void app_log(void (*line)(const char *text))
+{
+    static const char digits[] = "0123456789ABCDEF";
+    char text[] = "PRISM FLASH 000000";
+    for (unsigned i = 0; i < 6; i++)
+        text[12 + i] = digits[(flash_jedec >> (20 - 4 * i)) & 15u];
+    line(text);
+}
 
 static void play_note(int note, int source, unsigned velocity)
 {

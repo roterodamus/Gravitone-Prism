@@ -8,6 +8,7 @@
 #define APP_CANVAS_PX (240u * 240u)
 #define APP_BTDEV
 #define APP_BATTERY_RAW
+#define APP_LOG
 #define APP_PARAMS
 #define APP_HOST_EXPECT
 
@@ -23,6 +24,9 @@ void app_ui_init(void);
 void app_frame(void);
 void app_input_only(void);
 void app_say(const char *title, const char *value);
+int prism_flash_supported(uint32_t jedec);
+void app_log(void (*line)(const char *text));
+#define FM1B_FLASH_JEDEC_OK(id) prism_flash_supported(id)
 int app_file_busy(void);
 void app_file_changed(uint32_t object);
 int app_param(uint32_t i, plat_param_t *param);

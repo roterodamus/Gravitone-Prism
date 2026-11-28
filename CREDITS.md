@@ -6,6 +6,8 @@
 - Henri David and Optimist contributors for the own Bluetooth stack.
 - FicusFicusov and CoralFlower contributors for the chord-mode design reference.
 - J0KERPACK and InfeKt-FM1 contributors for the patch-management interaction reference.
+- The owner's InfeKt-FM1 fork for the classic installer and optional bootloader workflow reference.
+- Julius Vitkauskas for [m-bootloader](https://github.com/jvitkauskas/m-bootloader), distributed under MIT.
 - The Barlow Project Authors and Dimitar Toshkov Zhekov for the platform fonts.
 
 See [Copied code](docs/COPIED-CODE.md) for the M0 reference reuse record.

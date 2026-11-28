@@ -1,7 +1,7 @@
 # AGENTS.md: PRISM-FM1 (working name)
 
 An original polyphonic synthesizer firmware for the M-VAVE FM-1, plus a website to install it and manage patches.
-Licence: **GPL-3.0-only** (every file carries `SPDX-License-Identifier`). Full design is in `docs/SPEC.md`; read it before coding.
+Licence: **GPL-3.0-only** for original firmware and project code. Keep third-party components under their per-file licences. Source files carry an `SPDX-License-Identifier`. Full design is in `docs/SPEC.md`; read it before coding.
 
 ## Roles
 - **Human (owner):** the only one with an FM-1. Tests on hardware, reports "works / broken + what I saw". Gives little input.
@@ -13,11 +13,13 @@ Licence: **GPL-3.0-only** (every file carries `SPDX-License-Identifier`). Full d
 | --- | --- | --- |
 | charlesvestal/fm1-base (+ submodule felucca-bsp) | **The platform we build on.** `plat.h`, `template/`, `tools/build.py`, `fm1.toml`, web emulator, companion services, installer pages | MPL-2.0, file by file. Keep its files MPL; our own files GPL-3.0-only. Do not edit fm1-base files; if you must, keep the change MPL and list it in `docs/FM1BASE-CHANGES.md` |
 | j0kerpack/InfeKt-FM1 | Inspiration **and reusable code** (patch/bank handling, web patch manager, arpeggiator, BLE keyboard, MIDI learn, DSP, UI) | GPL-3.0-only + extra permission. **Code may be copied only under the rules below. Wavetables and patches (factory banks, drum/hat tables, presets, any data tables that are musical content) must never be copied.** No "Virus compatible" claims. |
+| Owner's fork at `/home/afro/InfeKt-FM1` | Read-only reference for the working installer, recovery flow and other relevant source | Apply the same per-file rules as upstream. Record the commit and any worktree changes consulted when reuse depends on them. |
+| Julius Vitkauskas's m-bootloader | Optional FM-1 recovery bootloader, taken from the pinned fm1-base distribution | MIT. Keep the upstream package and copyright and licence text together. Link the source release and the MIT notice from the installer. |
 | FicusFicusov/CoralFlower | Chord mode (`docs/SPEC.md`, firmware/src) and its key-LED behaviour | Read `LICENSING.md` first. Reuse code only if compatible with GPL-3.0-only; otherwise reimplement from its SPEC |
 | hugelton/felucca-bsp | Chip/board layer, via fm1-base | MPL-2.0 |
 
 ## Copying code from InfeKt-FM1 (allowed only when all of these hold)
-1. **Per-file licence check.** Read the file's `SPDX-License-Identifier` and `LICENSE`, `LICENSE-ADDITIONAL-PERMISSION.md`, `README-SOURCE.md`, `PROVENANCE.md`. Copy a file or function only if it is GPL-3.0-only (our licence). Files marked otherwise keep their own licence: its web installer page is MPL-2.0 (keep that header and keep the file MPL), the emulator patch is MIT (do not copy). Anything with no clear licence or provenance: do not copy.
+1. **Per-file licence check.** Read the file's `SPDX-License-Identifier` and `LICENSE`, `LICENSE-ADDITIONAL-PERMISSION.md`, `README-SOURCE.md`, `PROVENANCE.md`. Reuse eligible GPL-3.0-only app code under its existing terms. Keep installer files or adaptations derived from the fm1-base or InfeKt installer under MPL-2.0 with their original notices. Keep the separately packaged optional m-bootloader under MIT. Anything with unclear licensing or provenance, including code mixed with embedded content, requires independent provenance before reuse. The MIT emulator patch stays excluded.
 2. **Code only, no content.** Never copy wavetables, patches, factory banks, hi-hat/drum tables, fitted lookup tables that encode the sound of a commercial instrument, or sample/preset data. If a code file embeds such data, copy the logic and generate our own data. Read `PROVENANCE.md` for the engine parts that were measured or fitted from a reference instrument; skip those, do not reuse their fitted numbers.
 3. **Keep notices.** Keep the original copyright line and SPDX header in every copied file, add ours beside it. Record each copied file or function in `docs/COPIED-CODE.md` (source path, commit hash, what changed) and in `CREDITS.md` and `LICENSING.md`.
 4. **Section 7 permission.** InfeKt's extra permission (linking JieLi's binary libraries) stays on the copied files; we use the own Bluetooth stack, so it is not needed, and we do not extend it to our own files. Ask the human before removing or changing any licence text.
@@ -57,7 +59,9 @@ Never hand-write a parameter in two places.
    web emulator build (`tools/build.py --web`). The human's time is only for sound quality, feel, Bluetooth, flashing and CPU headroom.
 4. Safety first on the device: a watchdog-safe audio loop, output limiter before the DAC, parameter clamping, NaN/denormal guards,
    and a **rescue path** (installer can always reflash the stock or fm1-base template; document it in the guide). Never write to
-   flash areas other than the app slot and the store/data area fm1-base provides.
+   flash areas other than the app slot and the store/data area fm1-base provides during normal firmware operation.
+   The installer may offer a separate, unchecked m-bootloader option after a verified PRISM-FM1 install. Write that package
+   only after explicit selection and verification of the Puya P25Q80 flash chip (`856014`) on the device about to receive it.
 5. Commit small, one topic per commit. Keep `docs/DECISIONS.md` current. Do not leave TODOs without an entry in `docs/BACKLOG.md`.
 
 ## Definition of done for any DSP unit
@@ -79,6 +83,6 @@ Website: no framework unless justified in DECISIONS.md; must work offline from a
 Chrome/Edge (WebMIDI + SysEx). Respect fm1-base's installer protocol; reuse `web/fm1ota.js`/`fm1pkg.js` (MPL) unmodified.
 
 ## Release
-GPL-3.0-only `LICENSE`, `LICENSING.md` (list MPL fm1-base files, fonts OFL, JieLi SDK Apache-2.0 fetched not committed),
+GPL-3.0-only `LICENSE`, `LICENSING.md` (list MPL fm1-base files and installer adaptations, optional MIT m-bootloader, fonts OFL, JieLi SDK Apache-2.0 fetched not committed),
 `CREDITS.md` (fm1-base, felucca-bsp, CoralFlower and InfeKt-FM1, including every copied file listed in `COPIED-CODE.md`), firmware identity `id_prefix`
 distinct from other firmwares, `firmware.json` per `fm1-base/docs/FIRMWARE-JSON.md`, GitHub Pages site, tagged releases with `.fwsc`.
