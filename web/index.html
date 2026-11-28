@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRISM-FM1</title>
+<style>
+:root { color-scheme: dark; background: #10161a; color: #eef3f1; font: 100%/1.6 system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 48rem; margin: auto; padding: clamp(1.5rem, 6vw, 5rem) 1.5rem; }
+h1 { font-size: clamp(2.8rem, 9vw, 5rem); line-height: 1; letter-spacing: -.065em; margin: 0 0 1rem; }
+h2 { margin-top: 2.5rem; font-size: 1.25rem; }
+p, li { max-width: 58ch; }
+a { color: #99ecdc; text-underline-offset: .22em; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; margin: 1.6rem 0 2rem; }
+.primary { background: #99ecdc; color: #10161a; padding: .55rem 1.1rem; font-weight: 700; border-radius: .25rem; }
+:focus-visible { outline: 3px solid #eec276; outline-offset: .25rem; }
+hr { border: 0; border-top: 1px solid #3f5157; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PRISM-FM1</h1>
+  <p>M0 firmware for the M-VAVE FM-1. Play a sine voice from the panel, USB MIDI, or a Bluetooth MIDI keyboard.</p>
+  <nav aria-label="Firmware and tools">
+    <a class="primary" href="install/index.html">Install firmware</a>
+    <a href="emu/index.html">Open emulator</a>
+    <a href="companion/index.html">Open companion</a>
+    <a href="firmware/prism-fm1.fwsc" download>Download .fwsc</a>
+  </nav>
+  <hr>
+  <h2>Panel controls</h2>
+  <p>PLAY is the first parameter page. K1–K4 control level, octave, tuning and pan. SELECT moves through the five pages. Turn a knob while holding OCT+ for single steps. HOME returns to PLAY.</p>
+  <p>Press SAVE on a parameter page to keep your settings. Press GLO to scan for Bluetooth MIDI keyboards. Turn SELECT to choose a device, then press SAVE to connect or disconnect. Press HOME to return.</p>
+  <p>The companion page can edit all <a href="params.json">20 parameters</a> over USB. The AMP, FILTER, LFO and MACROS pages store test values for M0.</p>
+  <h2>Installation and recovery</h2>
+  <p>Back up the currently installed firmware’s data with its own companion or backup tool. Connect the FM-1 via USB and open the installer in Chrome or Edge. Keep the cable connected until the unit restarts.</p>
+  <p>To restore the original firmware, use the installer’s <strong>Back to the stock firmware</strong> section. Download M-VAVE’s FM-1 package and select it there. Keep a copy of that package beside the offline installer. The same page links to recovery tools for a unit that fails to start.</p>
+  <p>The installer works directly from the extracted archive. To use the emulator and companion offline, serve the folder locally with <code>python3 -m http.server --bind 127.0.0.1</code> and open <code>http://127.0.0.1:8000/</code>.</p>
+  <p><a href="LICENSING.md">Licensing</a> · <a href="CREDITS.md">Credits</a></p>
+</main>
+</body>
+</html>

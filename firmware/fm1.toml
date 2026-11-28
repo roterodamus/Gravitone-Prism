@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name = "PRISM-FM1"
+id_prefix = "FM-1_84"
+usb_manufacturer = "PRISM-FM1"
+usb_product = "PRISM-FM1"
+words = "words.tsv"
+o2 = ["engine/tone.c"]
+ble = true
+ble_central = true
+ble_stack = "own"
+ble_pairing = true
+companion = true
+licence = "GPL-3.0-only"
+author = "PRISM-FM1 contributors"
+tagline = "An original synthesizer for the FM-1"
+description = "M0 brings up a sine voice, panel controls, saved settings, USB MIDI and Bluetooth MIDI keyboard connection."
+tags = ["synth"]

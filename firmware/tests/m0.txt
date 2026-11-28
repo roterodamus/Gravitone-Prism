@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: GPL-3.0-only
+wait 700
+expect page 1
+shot m0-play.png
+listen
+wait 100
+said PLAY LEVEL 25%, OCTAVE 0, TUNE 0ct, PAN 0%
+key 7 down
+wait 50
+expect note 60
+expect midi_out 1
+key 7 up
+wait 30
+expect note -1
+turn SELECT 1
+expect page 2
+turn K1 3
+expect dirty 1
+tap SAVE
+wait 50
+expect dirty 0
+expect store_writes 1
+reboot
+wait 700
+expect page 1
+listen
+turn SELECT 1
+wait 100
+said AMP ATTACK 15%, DECAY 50%, SUSTAIN 100%, REL 0%
+midi USB 90 45 7F
+master 4096
+wait 150
+expect note 69
+wav m0-tone.wav
+wait 200
+wavstop
+expect peak_db_min -18
+master 0
+wait 160
+wav m0-muted.wav
+wait 200
+wavstop
+midi USB 90 45 00
+wait 30
+expect note -1
+tap GLO
+wait 950
+expect ble_page 1
+shot m0-ble.png
+tap SAVE
+wait 500
+expect ble_dev 4
+tap HOME
+wait 50
+expect ble_page 0
+expect page 1

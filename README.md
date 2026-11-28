@@ -1,0 +1,26 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+# PRISM-FM1
+
+PRISM-FM1 is an original synthesizer firmware for the M-VAVE FM-1. M0 brings up one sine voice, four-knob pages, USB MIDI, Bluetooth MIDI keyboard connection, and saved settings. See [SPEC](docs/SPEC.md) for the polyphonic target and [HARDWARE-TEST](docs/HARDWARE-TEST.md) for the M0 device checklist.
+
+## Build M0
+
+From the repository root on Linux x86-64, with Python 3.12+, a C compiler, Pillow, Node, and Emscripten 6.0.10 on PATH:
+
+```sh
+git submodule update --init --recursive
+sh third_party/fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
+sh tools/test.sh
+python3 third_party/fm1-base/tools/build.py firmware
+python3 third_party/fm1-base/tools/build.py firmware --web
+node host/test_web.mjs
+python3 tools/make_site.py
+```
+
+If you already have the reference SDK, use `--only jieli` for setup and set `AC79_SDK` to its checkout before building the device package.
+
+The device package is `firmware/build/prism-fm1.fwsc`. Open `build/site/install/index.html` in Chrome or Edge, or extract `build/prism-fm1-m0-offline.zip` and open the installer inside it. The site also includes the guide, emulator, and generic companion tools. Serve the site on localhost to run its emulator or companion page.
+
+Edit `firmware/engine/params.tsv` and run `python3 tools/gen_params.py` to regenerate the C parameter and knob mapping, website data, and [parameter documentation](docs/PARAMS.md).
+
+See [Licensing](LICENSING.md) and [Credits](CREDITS.md).

@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: Build and test PRISM-FM1
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  m0:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up the pinned device compiler and SDK
+        run: sh third_party/fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
+      - name: Install Python build dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/prism-venv"
+          "$RUNNER_TEMP/prism-venv/bin/pip" install Pillow==13.0.0
+          echo "$RUNNER_TEMP/prism-venv/bin" >> "$GITHUB_PATH"
+      - name: Set up Emscripten
+        run: |
+          git clone https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/prism-emsdk"
+          git -C "$RUNNER_TEMP/prism-emsdk" checkout --detach a2b92777574c2feda07994cd4f1079a3dfc151f8
+          "$RUNNER_TEMP/prism-emsdk/emsdk" install 6.0.10
+          "$RUNNER_TEMP/prism-emsdk/emsdk" activate 6.0.10
+          echo "$RUNNER_TEMP/prism-emsdk/upstream/emscripten" >> "$GITHUB_PATH"
+      - name: Test host simulator and companion
+        run: sh tools/test.sh
+      - name: Build the app package and web emulator
+        run: |
+          python3 third_party/fm1-base/tools/build.py firmware
+          python3 third_party/fm1-base/tools/build.py firmware --web
+          node host/test_web.mjs
+          python3 tools/make_site.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prism-fm1-m0
+          if-no-files-found: error
+          path: |
+            firmware/build/prism-fm1.fwsc
+            firmware/build/firmware.json
+            build/prism-fm1-m0-offline.zip
+            build/site

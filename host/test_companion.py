@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Exercise M0's firmware parameters over the platform's real SysEx protocol."""
+import json
+import os
+from pathlib import Path
+import struct
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "third_party/fm1-base/tools"))
+from fm1_companion import Client, ServeLink
+
+
+def main(executable):
+    os.chdir(executable.parent)
+    link = ServeLink([str(executable), "--serve"])
+    try:
+        device = Client(link)
+        link.run(800)
+        info = device.hello()
+        assert info["name"] == "PRISM-FM1" and info["params"] == 20
+        assert info["files"] == 1
+        schema = json.loads((ROOT / "web/params.json").read_text())["parameters"]
+        params = device.params()
+        assert len(params) == len(schema)
+        for expected, got in zip(schema, params):
+            for key in ("id", "name", "min", "max", "default", "group", "unit"):
+                assert expected[key] == got[key], (key, expected, got)
+            assert expected["enum"] == got["labels"]
+        values = device.get([p["id"] for p in schema])
+        assert values == {p["id"]: p["default"] for p in schema}
+        level = next(p for p in schema if p["key"] == "LEVEL")
+        pid = level["id"]
+        assert device.set(pid, 5000) == level["max"]
+        assert device.set(pid, -5000) == level["min"]
+        link.cmd("buttons 128")
+        link.run(100)
+        link.cmd("buttons 0")
+        link.run(100)
+        settings = device.files()[0]
+        assert settings["flags"] == 1 and settings["name"] == "settings"
+        raw = device.read(settings["index"])
+        assert raw[:4] == b"PRS0"
+        assert dict(struct.iter_unpack("<Hh", raw[4:]))[pid] == level["min"]
+        print("Companion: 20 schema entries, defaults, clamping and saved settings readback")
+    finally:
+        link.close()
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]).resolve())

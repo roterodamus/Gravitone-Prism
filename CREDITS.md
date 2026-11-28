@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+# Credits
+
+- Charles Vestal and [fm1-base contributors](third_party/fm1-base/CREDITS.md) for the template, platform, test harness, emulator, companion services and installer. The installer libraries carry notices for Chris Farrell, Leo Kuroshita, Charles Vestal, and other contributors as marked upstream.
+- Leo Kuroshita and felucca-bsp contributors for the board and chip layer and package format.
+- Henri David and Optimist contributors for the own Bluetooth stack.
+- FicusFicusov and CoralFlower contributors for the chord-mode design reference.
+- J0KERPACK and InfeKt-FM1 contributors for the patch-management interaction reference.
+- The Barlow Project Authors and Dimitar Toshkov Zhekov for the platform fonts.
+
+See [Copied code](docs/COPIED-CODE.md) for the M0 reference reuse record.
