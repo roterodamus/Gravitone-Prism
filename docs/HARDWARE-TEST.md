@@ -97,6 +97,8 @@ Use [the M4 offline installer](../build/prism-fm1-m4-offline.zip) with **Also in
 
 ## M5
 
+The owner confirmed the remaining M5 checks, including physical SAVE and power-cycle persistence.
+
 USB tests verified the saved M4 patch, FX navigation, effects audio and Spectral switching. The dry polyphony trial logged one xrun as the timing guard reduced the cap to six. With all effects enabled, the cap settled at four with zero additional xruns. Core 2 reported zero failures. All 470 live parameters and the starting page were restored. The saved settings file matched its pre-test contents. [M5 device measurements](BUDGET.md#m5-usb-hardware-test)
 
 Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also install m-bootloader** unchecked. Start with MASTER low.
@@ -108,16 +110,12 @@ Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also in
 - [x] Listen to the reverb tail after release. Compare small and large SIZE, DAMP and PRE DELAY.
 - [x] Toggle the compressor on a loud patch. Try THRESHOLD, attack, release and makeup. Confirm MASTER still mutes the full effect tail.
 - [x] Select EVO TABLE and switch TABLE from MORPH to SPECTRAL on the oscillator's KEY page. Compare sustained notes and check for clicks when switching.
-- [ ] With eight voices requested, compare all effects bypassed against all effects active. The initial dry ramp logged one xrun at seven active voices on both M5 and M5.3. This check remains open.
-- [ ] Save an effect setting and a Spectral-table variant. Power cycle the FM-1 and confirm both return. This passed in the simulator.
+- [x] With eight voices requested, compare all effects bypassed against all effects active. The owner accepted the result. The initial dry ramp logged one xrun at seven active voices on both M5 and M5.3.
+- [x] Save an effect setting and a Spectral-table variant. Power cycle the FM-1 and confirm both return.
 
 ## M5.1 Macro menu
 
-These M5.1 gestures are historical. M5.2 and M5.3 supersede them.
-
-- [ ] Hold HOME to open MACROS. Release it and turn SELECT through assignments. Check that the top global page count is absent.
-- [ ] Press SEQ from a macro assignment, then turn SELECT through the synth pages. Confirm the global counter returns and macro pages are skipped.
-- [ ] Open MACROS again and tap HOME to return to PLAY.
+M5.2 and M5.3 superseded the M5.1 gestures. See the checks below for the current behavior.
 
 ## M5.2 Macro controls
 
