@@ -6,7 +6,8 @@ from pathlib import Path
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
-with Image.open(root / "img/gravitonelogo.png") as source:
+splash = Path("img/gravitonelogocolor.png")
+with Image.open(root / splash) as source:
     if source.size != (240, 240):
         raise SystemExit("Gravitone splash must be 240 × 240")
     pixels = iter(source.convert("RGB").tobytes())
@@ -16,7 +17,7 @@ if len(colors) > 256:
     raise SystemExit("Splash requires more than 256 RGB565 colors")
 lookup = {value: key for key, value in enumerate(colors)}
 indices = [lookup[pixel] for pixel in packed]
-lines = ["/* SPDX-License-Identifier: GPL-3.0-only */", "/* Generated from img/gravitonelogo.png. */",
+lines = ["/* SPDX-License-Identifier: GPL-3.0-only */", f"/* Generated from {splash.as_posix()}. */",
          "static const uint16_t splash_palette[] = {"]
 for i in range(0, len(colors), 12):
     lines.append("    " + ", ".join(f"0x{p:04x}" for p in colors[i:i + 12]) + ",")
