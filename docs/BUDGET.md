@@ -441,7 +441,7 @@ The `FM-1_847100` build uses 305,728 bytes of app flash, 5,256 bytes of RAM code
 
 ## M8 performance pass
 
-The profiling baseline is M7.1 at `2c0d6cb` with the same stage probes added. The runs used the Intel Core i5-4590 host simulator, requested eight voices, played the same notes by USB MIDI and took the median of five runs. The simulator calls the second render lane synchronously. Times in both lane columns identify the work assigned to each core. Actual FM-1 overlap, wait time and XIP cache gains need the device run.
+The profiling baseline is M7.1 at `2c0d6cb` with the same stage probes added. The runs used the Intel Core i5-4590 host simulator, requested eight voices, played the same notes by USB MIDI and took the median of five runs. The simulator calls the second render lane synchronously. Times in both lane columns identify the work assigned to each core. The USB hardware follow-up records actual M8 lane timing. A matched M7.1 device profile is still unavailable.
 
 | Patch | Voices with two lanes, before → after | Voices in one-core fallback, before → after | Host ticks/block with two lanes, before → after |
 | --- | ---: | ---: | ---: |
@@ -484,3 +484,23 @@ Re-run with `python3 host/profile_m8.py firmware/build/host/gravitone_host` and 
 | Packed SRAM free | 39,416 |
 
 The two checked RAM kernels account for 1,368 bytes. The application pack remains 616,816 bytes. The device builder verified single-precision code, register access through the BSP, and the own Bluetooth stack.
+
+### M8 USB hardware follow-up
+
+The B36014 FM-1 reported `FM-1_84800` at 360 MHz. The test requested eight voices for every patch. Core 2 was active with zero core failures and zero xruns throughout. The lane figures are mean ticks at 24 MHz, calculated from two diagnostic snapshots with a steady chord between them.
+
+| Patch | Effective voices | CPU | Primary ticks/block | Worker ticks/block |
+| --- | ---: | ---: | ---: | ---: |
+| Sine, single Moog | 8 | 19% | 22,672 | 20,451 |
+| Triple Supersaw | 2 | 44% | 58,402 | 54,434 |
+| Triple Formant | 4 | 63% | 85,420 | 79,581 |
+| Triple String | 4 | 54% | 72,462 | 67,464 |
+| Three saws, two FM sends, stereo F1/F2 | 3 | 56% | 75,586 | 35,542 |
+| Same coupled patch with F3, hard distortion and reverb | 2 | 49% | 38,823 | 36,128 |
+| Return to sine after Supersaw | 8 | 19% | 22,713 | 20,451 |
+
+Supersaw reached the runtime load cap of two in two runs. Formant reached a load cap of four. These are M8 measurements for the current test patches. The earlier hardware reports used other patches and settings. At eight sine voices, the combined sine kernel averaged about 21.0 timer ticks per voice-frame on the primary and 18.9 on the worker.
+
+The installed build writes all seven average stage fields onto one USB diagnostic line. The transport truncates each line at 43 characters, which cut off the output and total fields under load. The per-lane counters fit. [Sine diagnostic](../build/gravitone-m8-usb-sine-repeat.txt) · [Supersaw diagnostic](../build/gravitone-m8-usb-supersaw-repeat.txt) · [Coupled FX diagnostic](../build/gravitone-m8-usb-coupled-fx.txt)
+
+USB audio verified opposite-channel pan attenuation, the expected level change and digital silence with MASTER muted. The largest adjacent 16-bit sample change in a held-sine control sweep was 41 counts, compared with 36 on the steady tone. New short notes sounded over release tails, which settled to silence. The arp chord recording contained gated sound and clean silence after release. [Control sweep WAV](../build/gravitone-m8-usb-control-sweep.wav)

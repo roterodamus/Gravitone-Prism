@@ -185,10 +185,12 @@ Use [the M7.1 offline installer](../build/gravitone-m7.1-offline.zip) with **Als
 
 Use [the M8 offline installer](../build/gravitone-m8-offline.zip) with **Also install m-bootloader** unchecked.
 
-- [ ] Flash M8. Confirm splash, saved patch, banks, learned CC and Bluetooth keyboard pairing carry forward.
-- [ ] On a single sine, request eight voices and hold eight notes. Check effective voices, CPU and xruns under GLO → CPU. Capture **Report a problem** while playing for both lane timings.
-- [ ] Repeat with three Supersaw, three Formant and three String oscillators. Report effective voices, CPU, xruns and the diagnostics.
-- [ ] Repeat with two FM sends and F1/F2 in stereo. Open F3, distortion and reverb, then capture the output-stage profile.
-- [ ] Sweep MASTER, LEVEL, PAN and cutoff on a held note. Listen for stepping or clicks and confirm stereo pan, filter response and MASTER mute.
-- [ ] Overlap sustained notes and long releases with new notes. Confirm release tails fade and short-note chords stay responsive, including arp chord mode.
-- [ ] Switch between heavy and light patches, then repeat a chord. Check that moving to a light patch restores headroom and that core failures and xruns stay at zero.
+USB verified M8 on the B36014 unit. The tests restored all 512 live parameters and the original MACROS page. Saved settings and banks A–D matched their pre-test bytes. See [device measurements](BUDGET.md#m8-usb-hardware-follow-up).
+
+- [ ] Confirm the splash and Bluetooth keyboard pairing on M8. USB verified the installed build, bank contents, the carried-forward learned CC and all 498 patch parameters recalled from A001 SATCH.
+- [x] Request eight voices on a single sine. The FM-1 held eight voices at 19% CPU with zero xruns. Both render lanes were active.
+- [x] Repeat with triple Supersaw, Formant and String. The unit settled at 2, 4 and 4 effective voices respectively, with zero xruns. Supersaw repeated at 2.
+- [ ] Run two FM sends and stereo F1/F2 with F3, distortion and reverb. USB confirmed the signal path settings, both cores and zero xruns. The installed firmware truncates the output-stage timing field.
+- [x] Sweep MASTER, LEVEL, PAN and cutoff on a held note. USB audio verified stereo pan, filter response and mute. The sine sweep produced no abrupt jumps above the test bound.
+- [x] Overlap releases with new notes and play arp chords. USB audio verified decaying tails, short note response, arp gates and silence after release.
+- [x] Switch between heavy and light patch settings and repeat a chord. The sine fixture returned to eight voices at 19% CPU with zero core failures and xruns.
