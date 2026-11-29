@@ -1,8 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import {execFileSync} from "node:child_process";
 import assert from "node:assert/strict";
 import { startEmu } from "../third_party/fm1-base/tests/emu_harness.mjs";
 
 const emu = await startEmu("firmware/build/emu");
+if (process.argv.includes("--performance")) {
+  emu.run(700);
+  emu.send({type:"buttons", mask:1 << 5});
+  emu.run(40);
+  emu.send({type:"buttons", mask:0});
+  emu.run(40);
+  for (const [role, n] of [[0,4], [4,1], [5,1]]) {
+    emu.send({type:"enc", role, n});
+    emu.run(50);
+  }
+  emu.send({type:"keys", mask:1 << 7});
+  const halfPeak = emu.run(150);
+  assert(halfPeak > 0.1 && halfPeak < 0.3, "Global Performance half-rate renders a bounded note");
+  emu.send({type:"keys", mask:0});
+  emu.run(250);
+  assert.equal(emu.run(50), 0);
+  console.log("WebAssembly worklet: half-rate voice playback and release passed");
+  process.exit(0);
+}
 assert.equal(emu.run(700), 0);
 const framebuffer = new Uint16Array(emu.ex.memory.buffer, emu.ex.web_fb(), 240 * 240);
 assert(framebuffer.some(pixel => pixel !== 0), "panel rendered");
@@ -38,6 +58,7 @@ const tap = (button) => {
   emu.send({ type: "buttons", mask: 0 });
   emu.run(40);
 };
+
 tap(10); // PLAY opens Chord.
 emu.send({ type: "keys", mask: 1 << 7 });
 const single = emu.run(120);
@@ -105,3 +126,5 @@ assert(emu.run(85) < 0.01, "fully wet delay waits before it outputs audio");
 emu.send({ type: "keys", mask: 0 });
 assert(emu.run(300) > 0.025, "delay sounds after the key is released");
 console.log("WebAssembly worklet: FX bookmark and delay tail passed");
+
+execFileSync(process.execPath, [process.argv[1], "--performance"], {stdio:"inherit"});

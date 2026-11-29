@@ -41,6 +41,8 @@ int probe_churn(void)
     float mix[BLOCK], none[BLOCK] = {0};
     int32_t output[BLOCK * 2u];
     for (unsigned i = 0; i < FRAMES; i += BLOCK) {
+        c.economy = random_value(2);
+        c.half_rate = random_value(2);
         c.cutoff = random_value(101);
         c.resonance = random_value(101);
         c.drive = random_value(101);
@@ -141,7 +143,7 @@ int probe_voice_allocation(void)
     return 0;
 }
 
-void probe_model(unsigned model, unsigned n, unsigned bin, float *out)
+void probe_model_profile(unsigned model, unsigned n, unsigned bin, float *out, unsigned economy)
 {
     float dt = (float)bin / (float)n;
     struct prism_controls c = {.osc = {{.wave = (enum prism_wave)model, .level = 100, .width = 32}}};
@@ -152,7 +154,7 @@ void probe_model(unsigned model, unsigned n, unsigned bin, float *out)
     osc->state.string = string;
     osc->state.random = 1271;
     osc->wave = (enum prism_wave)model;
-    struct model_frame f = {.p1 = 0.57f, .p2 = 0.62f, .p3 = 0.31f};
+    struct model_frame f = {.economy = economy, .p1 = 0.57f, .p2 = 0.62f, .p3 = 0.31f};
     if (model == PRISM_FM)
         f.p1 = 0.20f; /* ratio 2 for a harmonic-bin test */
     if (model == PRISM_SUPERSAW)
@@ -166,6 +168,11 @@ void probe_model(unsigned model, unsigned n, unsigned bin, float *out)
         if (i >= 3u * n)
             out[i - 3u * n] = value;
     }
+}
+
+void probe_model(unsigned model, unsigned n, unsigned bin, float *out)
+{
+    probe_model_profile(model, n, bin, out, 0);
 }
 
 int probe_performance(void)
@@ -444,7 +451,7 @@ int probe_m3_units(void)
                 continue;
             struct prism_filter_control c = {.model = model, .mode = mode, .cutoff = 55, .resonance = 100, .shape = 50};
             struct prism_filter filter;
-            filter_prepare(&filter, &c);
+            filter_prepare(&filter, &c, 0);
             state.model_tag = 0;
             filter_reset(&state, &filter);
             float dc = 0.0f, power = 0.0f;

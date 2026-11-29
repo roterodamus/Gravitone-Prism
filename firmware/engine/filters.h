@@ -4,7 +4,7 @@
 static void filter_tune(struct prism_filter *f, float position)
 {
     f->position = bounded(position, 0.0f, 1.0f);
-    float hz = 20.0f * fm_exp2f(f->position * 9.813781f);
+    float hz = (f->half_rate ? 40.0f : 20.0f) * fm_exp2f(f->position * 9.813781f);
     if (f->model == PRISM_COMB_FILTER) {
         f->delay = bounded((float)PRISM_RATE / hz, 2.0f, PRISM_COMB - 2.0f);
         return;
@@ -20,13 +20,13 @@ static void filter_tune(struct prism_filter *f, float position)
         float scale = pitch_ratio(3.0f * (f->position - 0.5f) + 2.0f * f->shift);
         for (unsigned i = 0; i < 3; i++) {
             float center = centers[at][i] + (vowel - (float)at) * (centers[at + 1u][i] - centers[at][i]);
-            float g = fm_tanf((FM_PI / (float)PRISM_RATE) * bounded(center * scale, 35.0f, 14000.0f));
+            float g = fm_tanf((FM_PI / (float)PRISM_RATE) * bounded(center * scale * (f->half_rate ? 2.0f : 1.0f), 35.0f, 14000.0f));
             f->g[i] = g;
             f->inv[i] = 1.0f / (1.0f + g * (g + f->q));
         }
         return;
     }
-    float g = fm_tanf((FM_PI / (float)PRISM_RATE) * hz);
+    float g = fm_tanf((FM_PI / (float)PRISM_RATE) * bounded(hz, 20.0f, 18000.0f));
     if (f->model == PRISM_BIQUAD || f->model == PRISM_SALLEN_KEY) {
         f->g[0] = g;
         f->pole = 1.0f / (1.0f + g * (g + f->q));
@@ -53,10 +53,10 @@ int prism_filter_mode(int model, int mode)
     return supported[model] & (1u << mode) ? mode : 0;
 }
 
-static void filter_prepare(struct prism_filter *f, const struct prism_filter_control *c)
+static void filter_prepare(struct prism_filter *f, const struct prism_filter_control *c, unsigned half_rate)
 {
     *f = (struct prism_filter){
-        .model = c->model, .mode = prism_filter_mode(c->model, c->mode), .fm_src = c->fm_amt ? c->fm_src : 0,
+        .half_rate = half_rate, .model = c->model, .mode = prism_filter_mode(c->model, c->mode), .fm_src = c->fm_amt ? c->fm_src : 0,
         .resonance = (float)c->resonance * 0.01f, .drive = 1.0f + (float)c->drive * 0.03f,
         .env_amt = (float)c->env_amt * 0.006f, .key = (float)c->key / 11800.0f,
         .drift = (float)c->drift * 0.00001f,

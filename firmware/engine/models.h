@@ -8,8 +8,26 @@ struct model_frame {
     float saw_dt[6], saw_inv[6];
     float fm_step, fm_amount, sync_ratio, sync_step, sync_inv, sync_part, sync_sine, sync_dc;
     float string_ap, string_damp;
-    unsigned string_delay;
+    unsigned string_delay, economy, band, vowel;
+    uint32_t table_step[2];
+    float vowel_blend;
 };
+
+#include "economy_tables.h"
+
+static inline float economy_lookup(const int16_t *table, uint32_t phase)
+{
+    unsigned i = phase >> 24;
+    /* Signed 16-bit samples and a 15-bit fraction keep the product inside int32_t. */
+    int32_t delta = (int32_t)table[i + 1] - table[i];
+    int32_t fraction = (int32_t)((phase >> 9) & 32767u);
+    return (float)(table[i] + ((delta * fraction + 16384) >> 15)) * (1.0f / 32768.0f);
+}
+
+static inline uint32_t phase_word(float phase)
+{
+    return (uint32_t)(phase * 4294967296.0f);
+}
 
 static int8_t morph_tables[2][8][128];
 enum { FORMANT_SINE_SIZE = 1024 };
@@ -200,6 +218,22 @@ static float model_sample(struct prism_model_state *osc, enum prism_wave wave, c
     case PRISM_KS:
         return string_sample(osc, f);
     case PRISM_SUPERSAW: {
+        if (f->economy) {
+            unsigned band = f->band;
+            if (f->speed > 1.0f && band)
+                band--;
+            const int16_t *table = economy_saw[band];
+            float center = economy_lookup(table, phase_word(phase));
+            if (!f->p2)
+                return center;
+            uint32_t offset = phase_word(wrap_turn(f->offset));
+            float sides = 0.0f;
+            for (unsigned i = 0; i < 2; i++) {
+                sides += economy_lookup(table, osc->table_phase[i] + offset);
+                osc->table_phase[i] += f->speed ? (uint32_t)((float)f->table_step[i] * f->speed) : f->table_step[i];
+            }
+            return center * (1.0f - 0.8f * f->p2) + sides * (0.4f * f->p2);
+        }
         float center = wave_sample(PRISM_SAW, phase, dt, f->inv, f->width), detuned = 0.0f;
         if (f->p2 == 0.0f)
             return center;
@@ -217,6 +251,13 @@ static float model_sample(struct prism_model_state *osc, enum prism_wave wave, c
         return center * (1.0f - 0.80f * f->p2) + detuned * (0.80f / 6.0f) * f->p2;
     }
     case PRISM_FORMANT: {
+        if (f->economy) {
+            unsigned bank = f->vowel + ((f->speed > 1.0f && f->vowel < 64u) ? 8u : 0u);
+            uint32_t word = phase_word(phase);
+            float a = economy_lookup(economy_vowel[bank], word);
+            float b = economy_lookup(economy_vowel[bank+1], word);
+            return a + (b-a) * f->vowel_blend;
+        }
         float result = 0.36f * formant_lookup(phase);
         for (unsigned i = 0; i < 2; i++) {
             if ((f->formant_weight[i] > 0.0f || f->formant_neighbor[i] > 0.0f) &&

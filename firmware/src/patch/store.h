@@ -71,7 +71,7 @@ static unsigned find_parameter(unsigned id)
 
 static int settings_parameter(unsigned index)
 {
-    return (index >= PARAM_GLOBAL_ACCEL && index <= PARAM_CHORD_LIGHTS) || index == PARAM_CHORD_LAYOUT;
+    return (index >= PARAM_GLOBAL_ACCEL && index <= PARAM_CHORD_LIGHTS) || index == PARAM_CHORD_LAYOUT || index >= PARAM_GLOBAL_CEILING;
 }
 
 static void patch_apply(int index, const uint8_t *p, unsigned len)
@@ -83,6 +83,8 @@ static void patch_apply(int index, const uint8_t *p, unsigned len)
     for (unsigned i = 0; i < PARAM_COUNT; i++)
         if (!settings_parameter(i))
             values[i] = param_defs[i].def;
+    if (!p)
+        values[PARAM_POLY] = 8;
     if (p) {
         for (unsigned off = PATCH_HEADER; off < len - 4u; off += 4) {
             unsigned param = find_parameter(patch_u16(p + off));

@@ -133,8 +133,8 @@ void app_say(const char *title, const char *value)
 
 static void say_presets(void);
 
-enum { GLO_PANEL, GLO_MIDI, GLO_CPU, GLO_ABOUT, GLO_BT };
-static const char *const global_names[] = {"GLOBAL", "GLOBAL MIDI", "CPU", "ABOUT", "BT MIDI"};
+enum { GLO_PANEL, GLO_MIDI, GLO_CPU, GLO_ABOUT, GLO_PERFORMANCE, GLO_BT };
+static const char *const global_names[] = {"GLOBAL", "GLOBAL MIDI", "CPU", "ABOUT", "PERFORMANCE", "BT MIDI"};
 
 static int chord_page(void)
 {
@@ -158,11 +158,13 @@ static void say_page(void)
         return;
     }
     if (prism_ui.global_menu && prism_ui.global_at == GLO_CPU) {
-        char text[48];
+        char text[80];
         char *out = append_number(text, (int)prism_ui.cpu, 1);
         out = append_text(out, " PERCENT, XRUNS ");
         out = append_number(out, (int)prism_ui.xruns, 1);
-        append_number(append_text(out, ", EFFECTIVE VOICES "), (int)effective_voices, 1);
+        out = append_number(append_text(out, ", EFFECTIVE VOICES "), (int)effective_voices, 1);
+        out = append_number(append_text(out, " OF "), values[PARAM_POLY], 1);
+        append_text(append_text(out, ", "), limit_reason);
         app_say("CPU", text);
         return;
     }
@@ -377,7 +379,7 @@ static void open_global(unsigned at)
     prism_ui.global_at = (uint8_t)at;
     prism_ui.ble_page = at == GLO_BT;
     prism_ui.knob_seen = 0;
-    prism_ui.page = at == GLO_MIDI ? PAGE_GLOBAL_MIDI : PAGE_GLOBAL;
+    prism_ui.page = at == GLO_MIDI ? PAGE_GLOBAL_MIDI : at == GLO_PERFORMANCE ? PAGE_PERFORMANCE : PAGE_GLOBAL;
     prism_ui.status = 0;
     prism_ui.redraw = 1;
     btdev_page(prism_ui.ble_page);
@@ -855,7 +857,7 @@ void app_input_only(void)
                 if (page != prism_ui.page)
                     open_page(page);
             }
-        } else if (prism_ui.global_menu && prism_ui.global_at >= GLO_CPU) {
+        } else if (prism_ui.global_menu && prism_ui.global_at >= GLO_CPU && prism_ui.global_at != GLO_PERFORMANCE) {
             continue;
         } else if (!prism_ui.ble_page && i == EN_ALGO) {
             if (chord_page()) {
@@ -1096,8 +1098,10 @@ static void draw_page(void)
         cv_text(12, 75, &FONT_B, text, accent);
         append_number(append_text(text, "XRUNS "), (int)prism_ui.xruns, 1);
         cv_text(12, 116, &FONT_S, text, C_WHITE);
-        append_number(append_text(text, "EFFECTIVE VOICES "), (int)effective_voices, 1);
+        char *end = append_number(append_text(text, "VOICES "), (int)effective_voices, 1);
+        append_number(append_text(end, " / "), values[PARAM_POLY], 1);
         cv_text(12, 146, &FONT_S, text, C_WHITE);
+        cv_text(12, 160, &FONT_XS, limit_reason, C_GRAY);
         cv_text(12, 176, &FONT_XS, plat_cpu2_on() ? "CORE 2 ON" : "CORE 2 OFF", C_GRAY);
     } else if (prism_ui.global_menu && !prism_ui.preset_menu && !prism_ui.save_menu && prism_ui.global_at == GLO_ABOUT) {
         cv_text(12, 75, &FONT_B, APP_NAME " " APP_VERSION, accent);
@@ -1123,8 +1127,12 @@ static void draw_page(void)
                 centered(x, 56, 132, text_w(&FONT_XS, text) > 54 ? &FONT_T : &FONT_XS, text, C_WHITE);
             }
         }
-        if (prism_ui.page >= PAGE_VOICE && prism_ui.page <= PAGE_DRIFT) {
-            append_number(append_text(text, "EFFECTIVE VOICES "), (int)effective_voices, 1);
+        if ((prism_ui.page >= PAGE_VOICE && prism_ui.page <= PAGE_DRIFT) || prism_ui.page == PAGE_PERFORMANCE) {
+            char *end = append_number(append_text(text, "VOICES "), (int)effective_voices, 1);
+            end = append_number(append_text(end, " / "), values[PARAM_POLY], 1);
+            append_text(append_text(end, "  "), limit_reason);
+            if (prism_ui.page == PAGE_PERFORMANCE && values[PARAM_GLOBAL_GUARD])
+                cv_text(12, 192, &FONT_XS, "UNSAFE: DROPOUTS POSSIBLE", accent);
             cv_text(12, 176, &FONT_XS, text, C_GRAY);
         } else if (prism_ui.global_menu) {
             cv_text(12, 176, &FONT_XS, "SELECT PAGE   SAVE SETTINGS", C_GRAY);

@@ -19,3 +19,4 @@ python3 host/test_m4.py firmware/build/host
 python3 host/test_m5.py firmware/build/host
 python3 host/test_companion.py firmware/build/host/gravitone_host
 python3 host/test_banks.py firmware/build/host/gravitone_host
+python3 host/test_performance.py firmware/build/host/gravitone_host

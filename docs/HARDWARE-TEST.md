@@ -194,3 +194,14 @@ USB verified M8 on the B36014 unit. The tests restored all 512 live parameters a
 - [x] Sweep MASTER, LEVEL, PAN and cutoff on a held note. USB audio verified stereo pan, filter response and mute. The sine sweep produced no abrupt jumps above the test bound.
 - [x] Overlap releases with new notes and play arp chords. USB audio verified decaying tails, short note response, arp gates and silence after release.
 - [x] Switch between heavy and light patch settings and repeat a chord. The sine fixture returned to eight voices at 19% CPU with zero core failures and xruns.
+
+## M8.1 polyphony and performance settings
+
+Install [M8.1 offline](../build/gravitone-m8.1-offline.zip) with **Also install m-bootloader** unchecked on the B36014 device. Open GLO and turn SELECT four steps to Performance. Change the patch request on VOICE LIMIT and the instrument ceiling on Performance.
+
+- [ ] Recall an existing Bank D patch and verify its stored voice request. Confirm GLO → Performance can also be read and changed from the connected website.
+- [ ] Set both limits to 16, Full, 44.1 kHz and Safe. Sustain 16 distinct MIDI notes on a single sine and record sounding pitches, CPU, xruns and both lane timings.
+- [ ] With 16 requested, repeat triple Supersaw, Formant and String in Full, Economy and half-rate Economy. Record the highest repeatable zero-xrun count and listen for aliasing, octave jumps or clicks as pitch and tone change.
+- [ ] Play coupled saws with stereo filters, first dry and then with distortion, F3 and reverb. Capture M81 OUTPUT and TOTAL under load. Check tempo-synced delay and arp timing at both engine rates.
+- [ ] While sustaining a chord, introduce new notes after a heavy attack. Verify capacity recovers when load falls. Listen for discontinuities when changing engine rate and oscillator quality.
+- [ ] Try Unsafe with a demanding patch, observe xruns and note stealing, then return to Safe. Check SAVE and power cycle retain ceiling, quality and rate and always restart the guard in Safe.

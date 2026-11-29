@@ -4,7 +4,7 @@
 
 #define APP_NAME "Gravitone"
 #ifndef APP_VERSION
-#define APP_VERSION "M8"
+#define APP_VERSION "M8.1"
 #endif
 #define APP_SPLASH
 void app_splash(void);
@@ -22,7 +22,7 @@ void app_splash(void);
 #define APP_COMPANION_EXTRAS "patches=prism/1;slots=128"
 #define FM1B_ERASE_SLICED 1
 #define APP_PARAMS
-#define APP_PARAM_MAX 512u
+#define APP_PARAM_MAX 516u
 #define APP_HOST_EXPECT
 
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };

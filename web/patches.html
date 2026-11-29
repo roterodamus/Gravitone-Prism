@@ -37,6 +37,10 @@ label{font-size:.9rem} input[type=text],input[type=search],select{min-width:0}
   <h1>Patch Manager</h1>
   <div class="bar"><button id="connect" class="primary">Connect FM-1</button><select id="device" aria-label="FM-1 MIDI port" hidden></select><label><input type="checkbox" id="live" disabled> Live edit</label></div>
   <div id="status" class="status" role="status">Local banks ready</div>
+  <details id="performance" hidden><summary>Global performance settings</summary>
+    <div class="bar" id="performance-controls"></div>
+    <p>22.05 kHz darkens the voices. Economy simplifies Supersaw and Formant. Unsafe permits audio dropouts and resets to Safe at boot. Press SAVE on the FM-1 to keep other settings.</p>
+  </details>
   <div class="cols">
     <section aria-labelledby="bank-title">
       <h2 id="bank-title">Patch banks</h2>
@@ -73,6 +77,7 @@ label{font-size:.9rem} input[type=text],input[type=search],select{min-width:0}
 </main>
 <script>
 /*PATCH_LIBS*/
+const performanceRows = /*PERFORMANCE_SCHEMA*/ [];
 const prismParameterRows = /*PATCH_SCHEMA*/ [];
 /*PATCH_APP*/
 </script>

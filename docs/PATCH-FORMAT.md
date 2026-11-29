@@ -33,3 +33,5 @@ Turn PRESETS to open the preset menu without changing the current sound. Subsequ
 Bank ZIPs contain one or more `bank-A.prb` through `bank-D.prb` files and a `banks.json` manifest. A local-bank ZIP can have tags, ratings and publishing flags by slot in the manifest. The device-bank backup contains all four bank files. Local-bank import places a single archived bank into the selected local bank. Device restore follows the bank letters in the archive.
 
 Published ZIPs contain `pack.json` with format `prism-pack`, version 1 and an array of named JSON patches in `patches/`. The manager exports uncompressed ZIP entries and accepts that layout for import. Backup and published-pack exports are downloads. They do not publish externally.
+
+In M8.1 a new INIT requests eight voices and explicitly stores parameter 45 when saved. An existing PRP1 with no parameter 45 continues to request four. Performance settings belong to the instrument and travel in its settings snapshot. Changing or auditioning a patch preserves those settings.

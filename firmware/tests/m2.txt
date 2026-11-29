@@ -100,6 +100,8 @@ wait 30
 expect voices 0
 turn SELECT 1
 expect page 17
+expect effective 8
+turn K1 -4
 expect effective 4
 turn K1 4
 expect effective 8
@@ -121,7 +123,7 @@ tap SEQ
 expect page 3
 said FILTER 1 CUTOFF 100%, RESO 0%, DRIVE 0%, MODE LP24
 tap GLO
-turn SELECT 4
+turn SELECT 5
 wait 950
 expect ble_page 1
 expect global_page 0

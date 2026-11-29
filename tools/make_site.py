@@ -21,7 +21,7 @@ sys.path.insert(0, str(BASE / "tools"))
 from make_site import MBOOT_VERSION, product_of, strip_module, tool_pages
 
 BOOT_DIR = BASE / "web/m-bootloader"
-MILESTONE = "M8"
+MILESTONE = "M8.1"
 ARCHIVE = f"gravitone-{MILESTONE.lower()}-offline"
 
 
@@ -101,6 +101,7 @@ def install_page(package, boot_package, config):
 def patch_page():
     template = (ROOT / "web/patches.html").read_text(encoding="utf-8")
     schema = json.loads((ROOT / "web/params.json").read_text(encoding="utf-8"))["parameters"]
+    performance = [p for p in schema if p["group"] == "PERFORMANCE"]
     schema = [p for p in schema if not p["key"].startswith(("GLOBAL_", "CHORD_"))]
     libraries = [
         BASE / "web/fm1ports.js", BASE / "web/companion/companion.js", BASE / "web/companion/zip.js",
@@ -108,6 +109,7 @@ def patch_page():
     ]
     for key, value in {
         "/*PATCH_LIBS*/": "\n".join(strip_module(path.read_text(encoding="utf-8")) for path in libraries),
+        "/*PERFORMANCE_SCHEMA*/ []": json.dumps(performance),
         "/*PATCH_SCHEMA*/ []": json.dumps(schema, separators=(",", ":")).replace("<", "\\u003c"),
         "/*PATCH_APP*/": 'PORT_NAMES.push("gravitone");\n' + (ROOT / "web/patch-manager.js").read_text(encoding="utf-8"),
     }.items():

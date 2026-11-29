@@ -3,11 +3,12 @@
   "use strict";
   const el = id => document.getElementById(id);
   const letters = "ABCD";
-  const schema = new Map(prismParameterRows.map(p => [p.id, p]));
+  const schema = new Map([...prismParameterRows, ...performanceRows].map(p => [p.id, p]));
+  const patchIds = prismParameterRows.map(p => p.id);
   const groups = [...new Set([...prismParameterRows].sort((a, b) => a.page - b.page).map(p => p.group))];
   const targets = prismParameterRows.filter(p => p.mod);
   const empty = () => Array(patchSlots).fill(null);
-  const init = () => normalizePatch({name: "INIT", values: {}}, schema);
+  const init = () => normalizePatch({name: "INIT", values: {[prismParameterRows.find(p => p.key === "POLY").id]: 8}}, schema);
   const clone = x => structuredClone(x);
   const command = (id, fn) => el(id).addEventListener("click", () => task(fn));
   const report = text => { el("status").textContent = text; };
@@ -176,7 +177,7 @@
   async function audition() {
     if (!client) return;
     const wanted = new Map(prismParameterRows.map(p => [p.id, draft.values[p.id] ?? p.default]));
-    const live = await client.get([...schema.keys()]);
+    const live = await client.get(patchIds);
     updating = true;
     try {
       for (const [id, value] of wanted) if (live.get(id) !== value) assignValue(schema.get(id), await client.set(id, value));
@@ -280,6 +281,7 @@
   async function attach(index) {
     if (client) { try { await client.watch(false); } catch (_) {} client.close(); }
     client = null;
+    el("performance").hidden = true;
     el("live").checked = false;
     const device = candidates[index];
     if (!device) return;
@@ -287,10 +289,35 @@
     try {
       const info = await link.hello();
       if (info.extras?.patches !== "prism/1") throw new Error("This FM-1 needs Gravitone M6 or later");
+      const perf = await link.get(performanceRows.map(p => p.id));
+      const controls = el("performance-controls");
+      controls.replaceChildren();
+      for (const p of performanceRows) {
+        if (!perf.has(p.id)) continue;
+        const label = document.createElement("label"), input = document.createElement("select");
+        label.append(p.name + " ", input);
+        input.id = "performance-" + p.id;
+        p.enum.forEach((name, i) => input.append(option(i, name)));
+        input.value = perf.get(p.id);
+        input.dataset.device = "";
+        input.onchange = () => task(async () => {
+          try {
+            const applied = await link.set(p.id, Number(input.value));
+            perf.set(p.id, applied);
+          } finally { input.value = perf.get(p.id); }
+        });
+        controls.append(label);
+      }
+      el("performance").hidden = !perf.size;
       client = link;
       const generation = ++epoch;
       link.onchange = (id, v) => {
         if (client === link && generation === epoch && el("live").checked && !updating) {
+          if (perf.has(id)) {
+            perf.set(id, v);
+            el("performance-" + id).value = v;
+            return;
+          }
           changed(id, v);
           dirty = true;
         }
@@ -350,7 +377,7 @@
     if (!client) return;
     await client.watch(el("live").checked);
     if (el("live").checked) {
-      const vals = await client.get([...schema.keys()]);
+      const vals = await client.get(patchIds);
       for (const [id, v] of vals) changed(id, v);
       dirty = true; renderEditor();
     }
@@ -368,7 +395,7 @@
   command("undo", async () => { if (undo.length) {draft = undo.pop(); dirty = true; renderEditor(); if (el("live").checked) await audition();} });
   command("compare", async () => { [draft, compare] = [compare, draft]; dirty = true; renderEditor(); if (el("live").checked) await audition(); });
   command("current", async () => {
-    const vals = await client.get([...schema.keys()]);
+    const vals = await client.get(patchIds);
     draftFrom({...draft, values: Object.fromEntries(vals)});
     report("Read the current live sound into the editor");
   });

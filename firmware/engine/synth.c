@@ -189,7 +189,7 @@ void prism_all_notes_off(struct prism_synth *synth, int source, int immediate)
     }
 }
 
-static void trim_voices(struct prism_synth *synth, unsigned limit, int steal)
+void prism_trim(struct prism_synth *synth, unsigned limit, int steal)
 {
     for (;;) {
         unsigned used = 0;
@@ -219,7 +219,7 @@ static void trim_voices(struct prism_synth *synth, unsigned limit, int steal)
 
 void prism_set_voice_limit(struct prism_synth *synth, unsigned limit)
 {
-    trim_voices(synth, voice_limit(limit), 0);
+    prism_trim(synth, voice_limit(limit), 0);
 }
 
 static void set_glide(struct prism_voice *v, const struct prism_controls *c, float from, int legato, int previous)
@@ -227,7 +227,7 @@ static void set_glide(struct prism_voice *v, const struct prism_controls *c, flo
     if (c->glide_ms && previous && (c->glide_mode == 0 || legato) && from != (float)v->note) {
         v->pitch_note = v->glide_start = from;
         v->glide_elapsed = 0;
-        v->glide_total = (unsigned)c->glide_ms * PRISM_RATE / 1000u;
+        v->glide_total = (unsigned)c->glide_ms * (PRISM_RATE >> c->half_rate) / 1000u;
         if (c->glide_type == 1)
             v->glide_total = (unsigned)((float)v->glide_total * fm_fabsf((float)v->note - from) / 12.0f);
     } else {
@@ -252,7 +252,7 @@ static void start_group(struct prism_synth *s, const struct prism_controls *c, u
     }
     /* Reserve room so a very quiet new unison member cannot steal another member. */
     if (copies > 1)
-        trim_voices(s, limit - copies, c->steal);
+        prism_trim(s, limit - copies, c->steal);
     for (unsigned i = 0; i < copies; i++) {
         struct prism_voice *v = allocate_voice(s, source, note, velocity, limit, 0, c->steal);
         float position = copies == 1 ? 0.0f : 2.0f * (float)i / (float)(copies - 1u) - 1.0f;
@@ -567,7 +567,7 @@ static void prepare_filters(const struct prism_controls *c, struct prism_render_
             f.mode = k == 0 ? 0 : 2;
         if (!c->drift)
             f.drift = 0;
-        filter_prepare(&p->filter[k], &f);
+        filter_prepare(&p->filter[k], &f, k < 2 && c->half_rate);
         unsigned weight = (c->route != PRISM_SINGLE && k == 1 ? 8u : 0u) + cost[f.model];
         if (f.fm_amt || f.key || f.env_amt || (f.drift && c->drift))
             weight += 3;
@@ -632,7 +632,9 @@ static void prepare_matrix(const struct prism_controls *c, struct prism_render_p
 unsigned prism_budget_limit(const struct prism_render_params *p, unsigned points)
 {
     unsigned fixed = (unsigned)p->global_cost;
-    return voice_limit(points > fixed ? (points - fixed) / (unsigned)p->complexity : 1);
+    unsigned variable = points > fixed ? points - fixed : 0;
+    unsigned cost = p->fast_sine ? 6u : (unsigned)p->complexity;
+    return voice_limit((variable << p->half_rate) / cost);
 }
 
 void prism_prepare(const struct prism_controls *c, struct prism_render_params *p)
@@ -640,6 +642,8 @@ void prism_prepare(const struct prism_controls *c, struct prism_render_params *p
     static const uint8_t cost[] = {0, 1, 2, 1, 3, 2, 2, 5, 3, 5, 5, 1, 3, 2, 2, 5, 3, 3, 4, 5, 4, 5};
     static const unsigned pairs[][2] = {{0, 1}, {1, 2}, {0, 2}, {3, 0}};
     float total = 0.0f;
+    p->half_rate = c->half_rate;
+    p->economy = c->economy;
     p->ring_pair = c->ring_pair;
     p->ring_level = (float)c->ring_level * 0.01f;
     p->ring_mix = (float)c->ring_mix * 0.01f;
@@ -675,7 +679,7 @@ void prism_prepare(const struct prism_controls *c, struct prism_render_params *p
     for (unsigned i = 0; i < PRISM_OSCS; i++) {
         unsigned wav = (unsigned)p->waves[i];
         if (p->enabled & (1u << i))
-            p->complexity += wav < sizeof cost ? cost[wav] : 1;
+            p->complexity += p->economy && wav == PRISM_SUPERSAW ? 1 : wav < sizeof cost ? cost[wav] : 1;
     }
     p->dist_type = c->dist_mix && c->dist_amount ? c->dist_type : PRISM_DIST_OFF;
     p->dist_amount = (float)c->dist_amount * 0.01f;
@@ -711,6 +715,20 @@ void prism_prepare(const struct prism_controls *c, struct prism_render_params *p
         !p->filter[0].fm_src && p->filter[0].drift == 0.0f;
     if (p->fast_sine)
         p->complexity -= p->filter[0].feedback == 0.0f ? 2 : 1;
+    if (c->half_rate) {
+        p->tune *= 2.0f;
+        p->attack *= 2.0f;
+        p->decay *= 2.0f;
+        p->release *= 2.0f;
+        struct prism_adsr *rates[] = {&p->amp_adsr, &p->filter_adsr};
+        for (unsigned k = 0; k < 2; k++) {
+            rates[k]->attack *= 2.0f;
+            rates[k]->decay *= 2.0f;
+            rates[k]->release *= 2.0f;
+            rates[k]->delay *= 0.5f;
+            rates[k]->hold *= 0.5f;
+        }
+    }
     unsigned limit = prism_budget_limit(p, 104u);
     unsigned requested = c->limit > 0 ? (unsigned)c->limit : PRISM_VOICES;
     p->limit = voice_limit(limit < requested ? limit : requested);
@@ -866,16 +884,31 @@ static void voice_pitch(struct model_frame *f, const struct prism_voice *v, cons
         f->sync_sine = sine_turn(f->sync_part);
         f->sync_dc = (1.0f - fm_cosf(f->sync_part * FM_TWO_PI)) / (FM_TWO_PI * f->sync_ratio);
     }
-    if (uses_model(v, p, k, PRISM_SUPERSAW)) {
+    if (f->economy && uses_model(v, p, k, PRISM_SUPERSAW)) {
+        unsigned band = 0;
+        while (band < 7u && dt * 1.09f * (float)(2u << band) < 0.46f)
+            band++;
+        f->band = band;
+        f->table_step[0] = phase_word(dt * (1.0f - 0.052f * f->p1));
+        f->table_step[1] = phase_word(dt * (1.0f + 0.052f * f->p1));
+    } else if (uses_model(v, p, k, PRISM_SUPERSAW)) {
         static const float spread[] = {-0.083f, -0.049f, -0.021f, 0.025f, 0.052f, 0.089f};
         for (unsigned i = 0; i < 6; i++) {
             f->saw_dt[i] = bounded(dt * (1.0f + f->p1 * spread[i]), 0.000001f, 0.45f);
             f->saw_inv[i] = 1.0f / f->saw_dt[i];
         }
     }
-    if (uses_model(v, p, k, PRISM_FORMANT)) {
-        float harmonics[] = {(270.0f + 680.0f * f->p1) * f->inv / PRISM_RATE,
-                             (850.0f + 2050.0f * f->p2) * f->inv / PRISM_RATE};
+    if (f->economy && uses_model(v, p, k, PRISM_FORMANT)) {
+        float hz = dt * (PRISM_RATE >> p->half_rate);
+        unsigned octave = 0;
+        while (octave < 8 && hz > (float)(32u << octave))
+            octave++;
+        float vowel = (0.65f * f->p1 + 0.35f * f->p2) * 6.999f;
+        f->vowel = 8u * octave + (unsigned)vowel;
+        f->vowel_blend = vowel - (float)(unsigned)vowel;
+    } else if (uses_model(v, p, k, PRISM_FORMANT)) {
+        float harmonics[] = {(270.0f + 680.0f * f->p1) * f->inv / (PRISM_RATE >> p->half_rate),
+                             (850.0f + 2050.0f * f->p2) * f->inv / (PRISM_RATE >> p->half_rate)};
         for (unsigned i = 0; i < 2; i++) {
             float h = bounded(harmonics[i], 1.0f, 128.0f);
             float k0 = fm_floorf(h);
@@ -896,6 +929,8 @@ static void begin_model(struct prism_osc *osc, enum prism_wave wave)
         .walk = osc->state.walk, .string = osc->state.string};
     for (unsigned i = 0; i < 6; i++)
         osc->incoming.saw_phase[i] = wrap_turn(osc->phase + (float)i * (1.0f / 6.0f));
+    osc->incoming.table_phase[0] = phase_word(wrap_turn(osc->phase + 0.25f));
+    osc->incoming.table_phase[1] = phase_word(wrap_turn(osc->phase + 0.75f));
 }
 
 static float coupled_oscillator(struct prism_voice *v, const struct prism_render_params *p,
@@ -918,12 +953,14 @@ static float coupled_oscillator(struct prism_voice *v, const struct prism_render
     float dt = frame->dt, inv = frame->inv, width = frame->width;
     float fm_step = frame->fm_step, sync_step = frame->sync_step, sync_inv = frame->sync_inv;
     frame->dt = bounded(dt * factor, 0.000001f, 0.45f);
-    frame->inv = 1.0f / frame->dt;
+    if (v->osc[k].fade || v->osc[k].wave != PRISM_SINE)
+        frame->inv = 1.0f / frame->dt;
     frame->width = bounded(width, frame->dt, 1.0f - frame->dt);
     frame->speed = factor;
     frame->fm_step = bounded(fm_step * factor, 0.0f, 0.45f);
     frame->sync_step = bounded(sync_step * factor, 0.000001f, 0.45f);
-    frame->sync_inv = 1.0f / frame->sync_step;
+    if (uses_model(v, p, k, PRISM_SYNC))
+        frame->sync_inv = 1.0f / frame->sync_step;
     /* Retune the physical model's allpass at the slower filter FM cadence. */
     if (!(sample & 15u) && uses_model(v, p, k, PRISM_KS))
         tune_string(frame);
@@ -999,6 +1036,7 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                 osc->fade = 0;
                 continue;
             }
+            f[k].economy = p->economy;
             f[k].p1 = p->shape[k][0];
             f[k].p2 = p->shape[k][1];
             f[k].p3 = p->shape[k][2];

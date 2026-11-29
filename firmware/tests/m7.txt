@@ -42,6 +42,8 @@ said CPU
 turn SELECT 1
 said USB INSTALLER FOR RECOVERY
 turn SELECT 1
+said PERFORMANCE
+turn SELECT 1
 expect ble_page 1
 tap GLO
 expect ble_page 0

@@ -47,6 +47,23 @@ def evaluate(probe):
         assert max(metrics) < limits[model], (title, metrics, limits[model])
 
 
+def economy_spectra(probe):
+    n = 4096
+    for model in (16, 17):
+        results = []
+        for note in PITCHES:
+            bin_ = (round(440 * 2 ** ((note - 69) / 12) * n / RATE) // 2) * 2 + 1
+            frames = (c_float * n)()
+            probe.probe_model_profile(model, n, bin_, frames, 1)
+            assert all(math.isfinite(x) and abs(x) <= 1.2 for x in frames)
+            assert abs(sum(frames) / n) < 0.005
+            power = [abs(x)**2 for x in fft(list(frames))[:n//2+1]]
+            residual = sum(x for i, x in enumerate(power) if i % bin_ or not i)
+            results.append(10 * math.log10(max(residual, 1e-30) / sum(power[bin_::bin_])))
+        print(f"Economy {MODELS[model-1]} residual dB", [round(db, 1) for db in results])
+        assert max(results) < -28, results
+
+
 def noise_and_string(probe):
     band_ratios = []
     for model in (11, 12, 13, 14):
@@ -92,5 +109,6 @@ if __name__ == "__main__":
     checkpoint = probe.probe_string_checkpoint()
     assert checkpoint == 0, checkpoint
     evaluate(probe)
+    economy_spectra(probe)
     noise_and_string(probe)
     cost(probe)

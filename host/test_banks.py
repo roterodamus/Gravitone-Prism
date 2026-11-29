@@ -85,7 +85,7 @@ def main(exe):
         assert device.get([1, 9]) == {1: 25, 9: 100}
         link.cmd("turn 2 1")
         link.run(100)
-        assert device.get([1, 9]) == {1: 82, 9: 65}
+        assert device.get([1, 9, 45]) == {1: 82, 9: 65, 45: 4}
         assert any("patch_slot == 0" in line for line in link.cmd("expect patch_slot 0"))
         device.set(1, 71)
         link.cmd("buttons 128")

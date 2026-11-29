@@ -29,7 +29,7 @@ def main(executable):
                 assert expected[key] == got[key], (key, expected, got)
             assert expected["enum"] == got["labels"]
         values = device.get([p["id"] for p in schema])
-        assert values == {p["id"]: p["default"] for p in schema}
+        assert values == {p["id"]: 8 if p["key"] == "POLY" else p["default"] for p in schema}
         level = next(p for p in schema if p["key"] == "LEVEL")
         pid = level["id"]
         assert device.set(pid, 5000) == level["max"]

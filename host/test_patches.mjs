@@ -8,6 +8,7 @@ import {zip, unzip} from "../third_party/fm1-base/web/companion/zip.js";
 
 const params = JSON.parse(readFileSync("web/params.json")).parameters;
 const schema = new Map(params.map(x => [x.id, x]));
+assert.deepEqual(normalizePatch({name:"Global",values:{642:3,643:1,644:1,645:1}}, schema).values, {});
 const original = {name:"Bell", values:{1:80, 9:100, 999:42}, flags:3};
 const patch = normalizePatch(original, schema);
 const binary = encodePatch(original, schema);

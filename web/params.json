@@ -579,7 +579,7 @@
       "name": "VOICES",
       "group": "VOICE LIMIT",
       "min": 1,
-      "max": 8,
+      "max": 16,
       "default": 4,
       "unit": "",
       "enum": [],
@@ -8554,6 +8554,76 @@
       "mod": 0,
       "page": 149,
       "knob": 3
+    },
+    {
+      "id": 642,
+      "key": "GLOBAL_CEILING",
+      "name": "CEILING",
+      "group": "PERFORMANCE",
+      "min": 0,
+      "max": 3,
+      "default": 1,
+      "unit": "",
+      "enum": [
+        "4",
+        "8",
+        "12",
+        "16"
+      ],
+      "mod": 0,
+      "page": 157,
+      "knob": 1
+    },
+    {
+      "id": 643,
+      "key": "GLOBAL_RATE",
+      "name": "RATE",
+      "group": "PERFORMANCE",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "44.1 KHZ",
+        "22.05 KHZ"
+      ],
+      "mod": 0,
+      "page": 157,
+      "knob": 2
+    },
+    {
+      "id": 644,
+      "key": "GLOBAL_QUALITY",
+      "name": "OSC",
+      "group": "PERFORMANCE",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "FULL",
+        "ECONOMY"
+      ],
+      "mod": 0,
+      "page": 157,
+      "knob": 3
+    },
+    {
+      "id": 645,
+      "key": "GLOBAL_GUARD",
+      "name": "GUARD",
+      "group": "PERFORMANCE",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "SAFE",
+        "UNSAFE"
+      ],
+      "mod": 0,
+      "page": 157,
+      "knob": 4
     }
   ]
 }

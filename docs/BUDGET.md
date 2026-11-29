@@ -504,3 +504,26 @@ Supersaw reached the runtime load cap of two in two runs. Formant reached a load
 The installed build writes all seven average stage fields onto one USB diagnostic line. The transport truncates each line at 43 characters, which cut off the output and total fields under load. The per-lane counters fit. [Sine diagnostic](../build/gravitone-m8-usb-sine-repeat.txt) · [Supersaw diagnostic](../build/gravitone-m8-usb-supersaw-repeat.txt) · [Coupled FX diagnostic](../build/gravitone-m8-usb-coupled-fx.txt)
 
 USB audio verified opposite-channel pan attenuation, the expected level change and digital silence with MASTER muted. The largest adjacent 16-bit sample change in a held-sine control sweep was 41 counts, compared with 36 on the steady tone. New short notes sounded over release tails, which settled to silence. The arp chord recording contained gated sound and clean silence after release. [Control sweep WAV](../build/gravitone-m8-usb-control-sweep.wav)
+
+## M8.1 voice capacity and engine rate
+
+The device build `FM-1_848100` measures 353,496 bytes of flash, 6,624 bytes of RAM code, 115,712 bytes of static data and BSS, and 279,912 bytes of pool. Packed SRAM totals 402,248 of 475,136 bytes. Free SRAM increased from 39,416 to 72,888 bytes while voice slots doubled from 8 to 16. The flashable package is 616,816 bytes.
+
+M8.1 host figures below are sounding notes after requesting 16. The timer figures are median total ticks per 256 output frames in five runs of `host/profile_m81.py`. The host executes the worker synchronously. M8 device figures are the recorded eight-note run. M8.1 device timing, listening results and repeatable zero-xrun limits await the hardware checklist.
+
+| Patch | M8 device voices | M8.1 host Full at 44.1 kHz, voices / ticks | Economy at 44.1 kHz, voices / ticks | Economy at 22.05 kHz, voices / ticks |
+| --- | ---: | ---: | ---: | ---: |
+| Sine | 8 | 16 / 3,333 | 16 / 3,268 | 16 / 1,767 |
+| Three Supersaws | 2 | 5 / 3,426 | 8 / 4,610 | 16 / 4,676 |
+| Three Formants | 4 | 5 / 3,456 | 5 / 2,331 | 11 / 2,681 |
+| Three Strings | 4 | 4 / 1,882 | 4 / 1,950 | 8 / 2,017 |
+| Coupled saws, stereo filters | 3 | 3 / 1,355 | 3 / 1,344 | 6 / 1,430 |
+| Coupled saws, F3, distortion and reverb | 2 | 2 / 1,486 | 2 / 1,450 | 5 / 1,674 |
+
+In single-core fallback, Full / half-rate Economy admitted 9 / 16 sine, 3 / 9 Supersaw, 3 / 6 Formant, 2 / 4 String, 1 / 3 coupled, and 1 / 2 coupled with effects. String requires one 4 KiB ring per enabled oscillator and Comb one per active voice filter. Three Strings plus stereo Comb use five rings per voice and fit four voices. Two additional rings are dedicated to global F3. Economy combines the two vowel controls on a single morph axis. It retains the original algorithms in Full. The 22.05 kHz voice engine has an 11.025 kHz Nyquist frequency.
+
+A standalone host lookup loop over four million frames took a median 16.20 ns/frame for seven float-interpolated table reads, 6.85 for three float-interpolated reads, and 4.50 for three with a widened integer product. The production lookup rounds a signed difference times a 15-bit fraction before scaling to float. The stock JieLi compiler emits signed halfword loads for table reads and pairs a floating-point add with a load in the interpolation filter. No new assembly or accelerator library was needed. The original flash tables occupy 41,120 bytes. [Band-limited wavetable design](https://www.earlevel.com/main/2012/11/18/a-wavetable-oscillator-end-notes/) · [pi32v2 instruction reference](https://github.com/jvitkauskas/pi32v2-isa/blob/main/docs/ISA.md)
+
+At MIDI pitches 36, 57, 69, 96 and 120, Economy Supersaw's off-harmonic residual measured −46.5, −45.1, −54.2, −71.5 and −85.5 dB with detune at zero. Economy Formant measured −61.8, −63.8, −79.0, −85.8 and −85.7 dB. Both pass the −28 dB test threshold. Simulated USB recordings resolved all 16 simultaneous fundamentals at both rates. Low C String pitch stayed within 1.5 Hz and the envelope timing checks agreed within 10 ms.
+
+USB diagnostics now give mean ticks on separate `M81` lines for control, setup, primary lane, worker lane, join, output and total. They also give the sampled block count, stage counters per lane and separate attack-block and steady-block peaks. Use the panel's effective/requested display alongside actual sounding pitches and xruns when evaluating a preset.
