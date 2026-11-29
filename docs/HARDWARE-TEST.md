@@ -199,6 +199,7 @@ USB verified M8 on the B36014 unit. The tests restored all 512 live parameters a
 
 Install [M8.1 offline](../build/gravitone-m8.1-offline.zip) with **Also install m-bootloader** unchecked on the B36014 device. Open GLO and turn SELECT four steps to Performance. Change the patch request on VOICE LIMIT and the instrument ceiling on Performance.
 
+- [x] The owner confirmed the color Gravitone boot splash on the FM-1.
 - [ ] Recall an existing Bank D patch and verify its stored voice request. USB recall verified all 498 parameters on D010 Vowel Drift, including its request for eight voices. Confirm the Performance controls from the connected website.
 - [x] Sustain 16 distinct MIDI notes on a single sine. USB verified all 16 fundamentals at both rates. Two Full-rate runs read 37% CPU with zero added xruns and both render lanes active.
 - [ ] With 16 requested, repeat triple Supersaw, Formant and String in Full, Economy and half-rate Economy. USB measured limits of 3/4/6 for Supersaw, 4/4/6 for Formant and 4/4/8 for String. Full-rate Formant added an xrun in each of two runs. Confirm a repeatable zero-xrun setting and listen for aliasing, octave jumps or clicks.

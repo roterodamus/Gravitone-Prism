@@ -78,3 +78,4 @@
 - M8.1 / Retain an overload response in Unsafe and restore Safe at boot. Unsafe bypasses the patch cost estimate and raises the timing threshold to 90%. Delay ownership, the limiter, worker fallback and the watchdog still apply.
 - M8.1 / Permit a one-voice probe after 128 consecutive blocks below two thirds of the selected threshold. Sustained notes can use newly available headroom on the next attack. The M8 guard required silence to recover.
 - M8.1 splash / Use the owner-supplied color logo in the existing indexed RGB565 splash. All 103 display colors fit in the original 8-bit palette format, so the logo needs no additional color reduction.
+- Parameter-page UI reference / The supplied LCDDot Regular font retains BLackX’s 2008 copyright and its CC-BY-SA-3.0 notice. Its embedded metadata matches the license linked from the original [FontStruct release](https://fontstruct.com/fontstructions/show/67177/lcddot).
