@@ -111,6 +111,6 @@ export function patchSysex(p, schema) {
 
 export function readPatchSysex(bytes, schema) {
   const message = decode(bytes);
-  if (!message || message.cmd !== 0x71) throw new Error("Invalid PRISM patch SysEx");
+  if (!message || message.cmd !== 0x71) throw new Error("Invalid Gravitone patch SysEx");
   return decodePatch(message.body, schema);
 }

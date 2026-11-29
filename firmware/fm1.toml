@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
-name = "PRISM-FM1"
-id_prefix = "FM-1_846"
-usb_manufacturer = "PRISM-FM1"
-usb_product = "PRISM-FM1"
+name = "Gravitone"
+id_prefix = "FM-1_8461"
+usb_manufacturer = "Gravitone"
+usb_product = "Gravitone"
 words = "words.tsv"
 o2 = ["engine/synth.c"]
 ble = true
@@ -14,7 +14,7 @@ cpu2 = true
 cpu2_fallback = true
 cpu2_stack = 4096
 licence = "GPL-3.0-only"
-author = "PRISM-FM1 contributors"
+author = "Gravitone contributors"
 tagline = "An original synthesizer for the FM-1"
 description = "M6 polyphonic synthesizer with four patch banks and a companion patch editor."
 tags = ["synth"]

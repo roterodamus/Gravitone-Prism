@@ -59,7 +59,7 @@ for (const report of [
   assert(target.link.closed);
 }
 
-const boot = device([line("no crash recorded"), line("PRISM FLASH 856014"), line("end")]);
+const boot = device([line("no crash recorded"), line("GRAVITONE FLASH 856014"), line("end")]);
 const back = device([]);
 const returns = [boot, back];
 updater.waitFor = async (filter) => {

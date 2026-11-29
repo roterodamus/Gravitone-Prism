@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PRISM-FM1</title>
+<title>Gravitone</title>
 <style>
 :root { color-scheme: dark; background: #10161a; color: #eef3f1; font: 100%/1.6 system-ui, sans-serif; }
 body { margin: 0; }
@@ -26,13 +26,13 @@ th { color: #99ecdc; }
 </head>
 <body>
 <main>
-  <h1>PRISM-FM1</h1>
-  <p>M6 firmware for the M-VAVE FM-1 with four patch banks, a companion editor and stereo effects.</p>
+  <h1>Gravitone</h1>
+  <p>M6.1 firmware for the M-VAVE FM-1 with four patch banks, a companion editor and stereo effects.</p>
   <nav aria-label="Firmware and tools">
     <a class="primary" href="install/index.html">Install firmware</a>
     <a href="emu/index.html">Open emulator</a>
     <a href="patches.html">Open patch manager</a>
-    <a href="firmware/prism-fm1.fwsc" download>Download .fwsc</a>
+    <a href="firmware/gravitone.fwsc" download>Download .fwsc</a>
   </nav>
   <hr>
   <h2>Panel controls</h2>
@@ -74,11 +74,11 @@ th { color: #99ecdc; }
   <p>Delay supports free time and internal or MIDI clock, up to 550 ms. Set SPREAD to 100% for alternating stereo repeats. Reverb has size, damping and pre-delay controls. Compressor uses one shared gain for both channels and feeds the output limiter.</p>
   <p>For Spectral Drift, select EVO TABLE and choose SPECTRAL under TABLE on that oscillator’s KEY page. P1 controls harmonic richness and P2 shifts the table phase. MORPH keeps the existing evolving tables and their controls.</p>
   <h2>Patch banks</h2>
-  <p>Turn PRESETS to browse the slots. Hold OCT+ while turning PRESETS to change banks. Hold SAVE to choose the destination and edit the name, then tap SAVE to write it. Empty slots open INIT. Stop playing before writing a bank.</p>
+  <p>Turn PRESETS to open the preset menu. Turn it again to browse INIT and occupied slots. Tap OCT− or OCT+ to change banks while the menu is open. Hold SAVE to choose the destination and edit the name, then tap SAVE to write it. Empty slots open INIT. Stop playing before writing a bank.</p>
   <p>The Patch Manager can edit a local patch with the FM-1 disconnected. Connect via USB in Chrome or Edge for live editing and bank transfers. Save local slots, exchange JSON or SysEx patches, or download a ZIP backup before replacing device banks.</p>
   <h2>Installation and recovery</h2>
   <p>Back up the currently installed firmware’s data with its own companion or backup tool. Connect the FM-1 via USB and open the installer in Chrome or Edge. Keep the cable connected until the unit restarts.</p>
-  <p>The installer uses classic USB-MIDI transfers. The optional m-bootloader adds a recovery menu on FM-1 units with Puya P25Q80 flash. If you select it, the installer verifies the chip and installs it after PRISM-FM1. With m-bootloader installed, hold PLAY while switching on to open the recovery menu.</p>
+  <p>The installer uses classic USB-MIDI transfers. The optional m-bootloader adds a recovery menu on FM-1 units with Puya P25Q80 flash. If you select it, the installer verifies the chip and installs it after Gravitone. With m-bootloader installed, hold PLAY while switching on to open the recovery menu.</p>
   <p>To restore the original firmware, use the installer’s <strong>Back to the stock firmware</strong> section. Download M-VAVE’s FM-1 package and select it there. Keep a copy of that package beside the offline installer. The same page links to recovery tools for a unit that fails to start.</p>
   <p><strong>Flashing the stock firmware also restores the M-VAVE bootloader.</strong> This replaces m-bootloader if it is installed.</p>
   <p>The installer works directly from the extracted archive. To use the emulator and companion offline, serve the folder locally with <code>python3 -m http.server --bind 127.0.0.1</code> and open <code>http://127.0.0.1:8000/</code>.</p>

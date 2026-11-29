@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-# PRISM-FM1 patch and bank formats
+# Gravitone patch and bank formats
 
-PRISM-FM1 starts with empty banks A–D. An empty slot loads INIT from the parameter table. The 128 logical slots in each bank share a 32,736-byte payload. Available bytes are shown in the Patch Manager.
+Gravitone starts with empty banks A–D. An empty slot loads INIT from the parameter table. The 128 logical slots in each bank share a 32,736-byte payload. Available bytes are shown in the Patch Manager.
 
 ## Binary patch v1
 
@@ -26,7 +26,7 @@ The bank starts with `PRB1`, u16 version 1 and u16 slot count 128. The next 128 
 
 Over USB the companion exposes files `bank-A` through `bank-D`. Whole-bank writes stream into the inactive copy. The firmware checks the index and each patch as it arrives. The new bank becomes current after readback and a valid commit header. If transfer stops, the previous bank stays current. A multi-bank ZIP restore commits a bank at a time and reports which banks finished. The Patch Manager verifies each transfer by reading it back.
 
-Panel PRESETS browses consecutive slots. Hold OCT+ while turning PRESETS to switch banks at the current slot number. Hold SAVE to edit the destination and name. Tap SAVE to write the selected slot. Before selecting a slot, tap SAVE to keep the current settings as in M5. The MIDI learn map and boot snapshot stay in the existing settings object. The older snapshot format migrates directly. The generic companion exposes that object read-only.
+Turn PRESETS to open the preset menu without changing the current sound. Subsequent turns browse INIT and occupied slots. In the menu, OCT− and OCT+ switch banks and keep the slot number if occupied, or select the first occupied slot or INIT. A parameter section button leaves the menu. Hold SAVE to edit the destination and name. Tap SAVE to write the selected slot. Before selecting a slot, tap SAVE to keep the current settings as in M5. The MIDI learn map and boot snapshot stay in the existing settings object. The older snapshot format migrates directly. The generic companion exposes that object read-only.
 
 ## ZIP exchange
 

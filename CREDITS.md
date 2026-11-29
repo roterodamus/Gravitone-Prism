@@ -11,3 +11,4 @@
 - The Barlow Project Authors and Dimitar Toshkov Zhekov for the platform fonts.
 
 See [Copied code](docs/COPIED-CODE.md) for the M0 reference reuse record.
+- The owner supplied the Gravitone boot image in `img/gravitonelogo.png`.

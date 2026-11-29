@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Charles Vestal
 // Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-// Adapted from fm1-base web/fm1ota.js, with PRISM-FM1's flash check.
+// Adapted from fm1-base web/fm1ota.js, with Gravitone's flash check.
 
 class PrismUpdater extends Updater {
   constructor(access, log) {
@@ -50,7 +50,7 @@ async function prismFlashChip(link) {
     if (!tag.every((byte, i) => packet[i + 1] === byte) || packet.at(-1) !== 0xF7) continue;
     const line = String.fromCharCode(...packet.slice(4, -1));
     if (line === "end") return chip;
-    const report = /^PRISM FLASH ([0-9A-F]{6})$/.exec(line);
+    const report = /^(?:PRISM|GRAVITONE) FLASH ([0-9A-F]{6})$/.exec(line);
     if (report) {
       if (chip && chip !== report[1]) return null;
       chip = report[1];

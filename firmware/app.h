@@ -2,10 +2,12 @@
 #pragma once
 #include "plat.h"
 
-#define APP_NAME "PRISM-FM1"
+#define APP_NAME "Gravitone"
 #ifndef APP_VERSION
-#define APP_VERSION "M6"
+#define APP_VERSION "M6.1"
 #endif
+#define APP_SPLASH
+void app_splash(void);
 #define APP_SPLASH_RGB RGB(93, 219, 193)
 #define APP_BLOCK 256u
 #define APP_CANVAS_PX (240u * 240u)

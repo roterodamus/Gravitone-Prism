@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 wait 700
+splashshot gravitone-splash.png
 listen
 tap HOME
 turn SELECT 1
@@ -15,9 +16,15 @@ wait 100
 said SAVED
 expect patch_slot 128
 turn PRESET 1
-said PATCH B002 INIT
+said PRESETS B001 SATCH
+expect patch_slot 128
+expect global_page 0
 turn PRESET -1
-said PATCH B001 SATCH
+said PRESETS INIT
+expect patch_slot -1
+turn PRESET 1
+said PRESETS B001 SATCH
+expect patch_slot 128
 tap HOME
 turn SELECT 1
 said PLAY LEVEL 45%
@@ -27,8 +34,20 @@ expect patch_slot 128
 listen
 turn SELECT 1
 said PLAY LEVEL 45%
-press OCT+
 turn PRESET 1
-release OCT+
-said PATCH C001 INIT
-expect patch_slot 256
+expect preset_bank 1
+tap OCT+
+said PRESETS INIT
+expect preset_bank 2
+expect patch_slot -1
+tap OCT-
+said PRESETS B001 SATCH
+expect preset_bank 1
+tap HOME
+expect preset_bank -1
+expect global_page 1
+turn SELECT 1
+tap OCT+
+said OCTAVE 1
+tap OCT-
+said OCTAVE 0

@@ -69,12 +69,8 @@ static unsigned find_parameter(unsigned id)
     return lo < PARAM_COUNT && param_defs[lo].id == id ? lo : PARAM_COUNT;
 }
 
-static void patch_select(int index)
+static void patch_apply(int index, const uint8_t *p, unsigned len)
 {
-    unsigned bank = (unsigned)index / PATCH_SLOTS, slot = (unsigned)index % PATCH_SLOTS;
-    const uint8_t *header = bank_data(bank);
-    unsigned len = header ? slot_length(header, slot) : 0;
-    const uint8_t *p = len ? slot_data(header, slot) : 0;
     if (p && !patch_valid(p, len))
         p = 0;
     uint32_t lock = plat_lock();
@@ -95,6 +91,15 @@ static void patch_select(int index)
     selected_slot = index;
     prism_ui.dirty = 0;
     prism_ui.redraw = 1;
+}
+
+static void patch_select(int index)
+{
+    unsigned bank = (unsigned)index / PATCH_SLOTS, slot = (unsigned)index % PATCH_SLOTS;
+    const uint8_t *header = bank_data(bank);
+    unsigned len = header ? slot_length(header, slot) : 0;
+    const uint8_t *p = len ? slot_data(header, slot) : 0;
+    patch_apply(index, p, len);
 }
 
 static unsigned encode_patch(void)

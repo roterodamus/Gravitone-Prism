@@ -142,3 +142,12 @@ Use [the M6 offline installer](../build/prism-fm1-m6-offline.zip) with **Also in
 - [x] Back up banks A–D. Restore a test bank from its ZIP, then verify its first and last used slots.
 - [x] Stop a transfer before it completes, reconnect, and read the bank. Confirm the previous bank is still present, then retry.
 - [x] Export a patch as JSON and SysEx, re-import both, and check that the same edits return.
+
+## M6.1 Gravitone name and preset menu
+
+Use [the Gravitone installer](../build/gravitone-m6.1-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] Confirm the boot logo and Gravitone USB name after installing over M6. Verify the previous banks and MIDI learn mapping.
+- [ ] Turn PRESETS once and confirm the menu opens with the current sound. Turn again and confirm it browses INIT and occupied slots within the bank.
+- [ ] Tap OCT− and OCT+ with the menu open. Confirm the bank changes, including empty banks, without changing the octave.
+- [ ] Press SEQ to leave the menu. Confirm OCT− and OCT+ transpose normally again.

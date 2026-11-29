@@ -81,6 +81,10 @@ def main(exe):
         assert device.read(a) == old
         link.cmd("turn 2 1")
         link.run(100)
+        assert any("preset_bank == 0" in line for line in link.cmd("expect preset_bank 0"))
+        assert device.get([1, 9]) == {1: 25, 9: 100}
+        link.cmd("turn 2 1")
+        link.run(100)
         assert device.get([1, 9]) == {1: 82, 9: 65}
         assert any("patch_slot == 0" in line for line in link.cmd("expect patch_slot 0"))
         device.set(1, 71)
@@ -96,6 +100,7 @@ def main(exe):
         assert device.read(a) == image
         link.cmd("turn 2 1")
         link.run(100)
+        assert any("patch_slot == 127" in line for line in link.cmd("expect patch_slot 127"))
         assert device.get([1, 9]) == {1: 25, 9: 100}
         print("Patch banks passed sparse/dense reads, slot save, unknown IDs, CRC rejection, resume and clear")
     finally:

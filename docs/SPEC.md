@@ -1,6 +1,6 @@
-# PRISM-FM1 design spec (put in `docs/SPEC.md`)
+# Gravitone design spec (put in `docs/SPEC.md`)
 
-Working name PRISM-FM1. Everything below is a **target**; section 11 says what to cut if the CPU/RAM budget forces it.
+Gravitone is the firmware and companion. Everything below is a **target**; section 11 says what to cut if the CPU/RAM budget forces it.
 
 ## 1. Signal flow (per voice, then global)
 ```
@@ -71,7 +71,7 @@ Page drawing (header, then knob columns):
 - **Top right:** battery indicator (`plat_battery`: 0-3 bars, 4 = USB powered, show a charging mark with `plat_battery_charging`), with a small CPU percentage below it (`plat_cpu_pct`, e.g. `34%`; turn it red/flash on any xrun from `plat_xruns`).
 - **Body:** row 1 `K1 K2 K3 K4`, row 2 the parameter names, row 3 the value (percent or native unit/enum).
 The header is identical on every page, including chord mode, macro and global menus; reserve its pixels in the layout so body content never overlaps it. Battery and CPU refresh at most twice a second to avoid flicker. Knobs move the value; hold SHIFT is not available, so use knob **push-less** fine mode: ALGORITHM encoder not used for fine; use OCT+ held while turning = fine step (document and keep consistent).
-Left controls: MASTER pot = volume. SELECT steps through all synth parameter pages in order and wraps. Keep the section page number beneath the title and put the global page number at the top center. Chord mode, the Macro menu and global settings are outside this sequence. PRESETS = patch browse (bank A-D, slot). ALGORITHM = model/type of the focused block (osc model, filter model/mode, dist type, fx type, LFO shape).
+Left controls: MASTER pot = volume. SELECT steps through all synth parameter pages in order and wraps. Keep the section page number beneath the title and put the global page number at the top center. Chord mode, the Macro menu and global settings are outside this sequence. PRESETS opens the preset list on its first detent, then browses INIT and occupied slots. OCT− and OCT+ change banks while the list is open. ALGORITHM = model/type of the focused block (osc model, filter model/mode, dist type, fx type, LFO shape).
 **Bookmarks** (button press n steps to its n-th bookmarked page group, wraps):
 | Button | Bookmark cycle (each entry opens a group of pages) |
 | --- | --- |

@@ -402,3 +402,7 @@ A full 32,520-byte bank write and readback took about 26–28 ms on the Intel Co
 ### M6 USB hardware follow-up
 
 The owner's B36014 unit reported 32,736 available bytes per bank. The test wrote two spare Bank B slots, interrupted the transfer after 128 bytes, reopened the USB MIDI port, and resumed at byte 128. The previous bank stayed readable until commit. Finishing the small upload and reading it back took about 0.1 seconds. The two scratch slots were verified, a deliberately bad CRC was rejected, and Bank B was restored from the backup ZIP. All saved banks and settings matched their pre-test bytes. The diagnostics reported zero xruns and zero second-core failures during these checks.
+
+### M6.1 Gravitone image
+
+The `FM-1_846100` build uses 294,864 bytes of app flash, 5,256 bytes of RAM code, 91,536 bytes of static RAM, and 335,192 bytes of pool RAM. The splash uses a 57,600-byte indexed raster with a small RGB565 palette and the existing panel canvas. All 57,600 pixels of the host screenshot matched the supplied logo in RGB565.

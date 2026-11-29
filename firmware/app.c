@@ -35,6 +35,8 @@ static struct {
     uint8_t oct_fine, home_pending;
     uint32_t home_started, save_started;
     uint8_t save_pending, save_menu, save_character;
+    uint8_t preset_menu, preset_bank;
+    unsigned preset_cursor;
     unsigned save_target;
     char save_name[17];
     unsigned page;
@@ -573,13 +575,14 @@ void app_init(void)
 }
 
 #include "src/ui/panel.h"
+#include "src/ui/splash.h"
 
 void app_log(void (*line)(const char *text))
 {
     static const char digits[] = "0123456789ABCDEF";
-    char text[] = "PRISM FLASH 000000";
+    char text[] = "GRAVITONE FLASH 000000";
     for (unsigned i = 0; i < 6; i++)
-        text[12 + i] = digits[(flash_jedec >> (20 - 4 * i)) & 15u];
+        text[sizeof text - 7u + i] = digits[(flash_jedec >> (20 - 4 * i)) & 15u];
     line(text);
     for (unsigned i = 0; i <= PRISM_VOICES; i += 3) {
         char profile[40];

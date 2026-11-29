@@ -1,4 +1,4 @@
-# AGENTS.md: PRISM-FM1 (working name)
+# AGENTS.md: Gravitone
 
 An original polyphonic synthesizer firmware for the M-VAVE FM-1, plus a website to install it and manage patches.
 Licence: **GPL-3.0-only** for original firmware and project code. Keep third-party components under their per-file licences. Source files carry an `SPDX-License-Identifier`. Full design is in `docs/SPEC.md`; read it before coding.
@@ -61,7 +61,7 @@ Never hand-write a parameter in two places.
 4. Safety first on the device: a watchdog-safe audio loop, output limiter before the DAC, parameter clamping, NaN/denormal guards,
    and a **rescue path** (installer can always reflash the stock or fm1-base template; document it in the guide). Never write to
    flash areas other than the app slot and the store/data area fm1-base provides during normal firmware operation.
-   The installer may offer a separate, unchecked m-bootloader option after a verified PRISM-FM1 install. Write that package
+   The installer may offer a separate, unchecked m-bootloader option after a verified Gravitone install. Write that package
    only after explicit selection and verification of the Puya P25Q80 flash chip (`856014`) on the device about to receive it.
 5. Commit small, one topic per commit. Keep `docs/DECISIONS.md` current. Do not leave TODOs without an entry in `docs/BACKLOG.md`.
 

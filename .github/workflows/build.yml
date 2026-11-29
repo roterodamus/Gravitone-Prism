@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-name: Build and test PRISM-FM1
+name: Build and test Gravitone
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -37,10 +37,10 @@ jobs:
           node host/test_patches.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: prism-fm1-m6
+          name: gravitone-m6.1
           if-no-files-found: error
           path: |
-            firmware/build/prism-fm1.fwsc
+            firmware/build/gravitone.fwsc
             firmware/build/firmware.json
-            build/prism-fm1-m6-offline.zip
+            build/gravitone-m6.1-offline.zip
             build/site

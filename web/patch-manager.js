@@ -219,7 +219,7 @@
       const unpacked = view.getUint32(off + 24, true), packed = view.getUint32(off + 20, true);
       total += unpacked;
       if (view.getUint16(off + 10, true) !== 0 || packed !== unpacked)
-        throw new Error("Use an uncompressed ZIP exported by PRISM Patch Manager");
+        throw new Error("Use an uncompressed ZIP exported by Gravitone Patch Manager");
       if (unpacked > 256 * 1024 || total > 4 * 1024 * 1024 || !packed && unpacked)
         throw new Error("ZIP contents are too large");
       off += 46 + view.getUint16(off + 28, true) + view.getUint16(off + 30, true) + view.getUint16(off + 32, true);
@@ -266,7 +266,7 @@
       } else {
         const manifest = JSON.parse(new TextDecoder().decode(files.get("pack.json")));
         if (manifest.format !== "prism-pack" || manifest.version !== 1 || !manifest.patches?.length)
-          throw new Error("No PRISM banks or patches in the ZIP");
+          throw new Error("No Gravitone banks or patches in the ZIP");
         const patches = manifest.patches.map(item => normalizePatch(JSON.parse(new TextDecoder().decode(files.get(item.file))), schema));
         const next = banks[bank].slice();
         const space = [slot, ...next.keys()].filter((i, at) => (at === 0 || i !== slot) && !next[i]);
@@ -274,7 +274,7 @@
         patches.forEach((p, i) => { next[space[i]] = p; });
         banks[bank] = next; saveLocal(); select(bank, space[0]);
       }
-    } else throw new Error("Choose a PRISM JSON, SysEx or ZIP file");
+    } else throw new Error("Choose a Gravitone JSON, SysEx or ZIP file");
     report("Imported " + file.name);
   }
   async function attach(index) {
@@ -286,7 +286,7 @@
     const link = new Companion(device.input, device.output);
     try {
       const info = await link.hello();
-      if (info.extras?.patches !== "prism/1") throw new Error("This FM-1 needs PRISM-FM1 M6 or later");
+      if (info.extras?.patches !== "prism/1") throw new Error("This FM-1 needs Gravitone M6 or later");
       client = link;
       const generation = ++epoch;
       link.onchange = (id, v) => {
@@ -383,7 +383,7 @@
   command("bank-zip", () => {
     const metadata = {};
     banks[bank].forEach((p, i) => {if (p) metadata[slotName(bank, i)] = {tags: p.tags, rating: p.rating, published: p.published};});
-    download("prism-bank-" + letters[bank] + ".zip", bankZip([[bank, encodeBank(banks[bank], schema)]],
+    download("gravitone-bank-" + letters[bank] + ".zip", bankZip([[bank, encodeBank(banks[bank], schema)]],
       {format: "prism-bank", version: 1, metadata}));
   });
   command("pack", () => {
@@ -395,7 +395,7 @@
       files.push({name: file, data: pickMetadata(p)});
     }));
     if (!patches.length) throw new Error("Flag patches for publishing and store them in a local slot first");
-    download("prism-published-pack.zip", zip([{name: "pack.json", data: pickMetadata({format: "prism-pack", version: 1, patches})}, ...files]));
+    download("gravitone-published-pack.zip", zip([{name: "pack.json", data: pickMetadata({format: "prism-pack", version: 1, patches})}, ...files]));
   });
   command("read-slot", async () => {
     if (!acceptDiscard()) return;
@@ -430,14 +430,14 @@
       decodeBank(bytes, schema);
       output.push([b, bytes.length ? bytes : encodeBank(empty(), schema)]);
     }
-    download("prism-device-banks.zip", bankZip(output, {format: "prism-device-banks", version: 1}));
+    download("gravitone-device-banks.zip", bankZip(output, {format: "prism-device-banks", version: 1}));
     report("Backed up device banks A–D");
   });
   command("restore", async () => {
     const file = await chooseFile();
     if (!file) return;
     const data = decodeZipBanks(await readArchive(file));
-    if (!data.length) throw new Error("The ZIP has no PRISM banks");
+    if (!data.length) throw new Error("The ZIP has no Gravitone banks");
     if (!confirm("Replace device banks " + data.map(x => letters[x[0]]).join(", ") + "?")) return;
     const done = [];
     try {

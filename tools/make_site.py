@@ -21,8 +21,8 @@ sys.path.insert(0, str(BASE / "tools"))
 from make_site import MBOOT_VERSION, product_of, strip_module, tool_pages
 
 BOOT_DIR = BASE / "web/m-bootloader"
-MILESTONE = "M6"
-ARCHIVE = f"prism-fm1-{MILESTONE.lower()}-offline"
+MILESTONE = "M6.1"
+ARCHIVE = f"gravitone-{MILESTONE.lower()}-offline"
 
 
 def data_url(package):
@@ -56,7 +56,7 @@ def stock_restore_notice(template):
 def install_page(package, boot_package, config):
     identity = product_of(package)
     if not identity.startswith(config["id_prefix"]) or b"FELUCCA-LOADER-1" not in package:
-        raise ValueError("build the PRISM-FM1 package with the fm1-base update loader first")
+        raise ValueError("build the Gravitone package with the fm1-base update loader first")
     if product_of(boot_package) != "FM-1_099":
         raise ValueError("expected an FM-1 m-bootloader package")
     boot_meta = {"pkg": data_url(boot_package), "version": MBOOT_VERSION,
@@ -69,11 +69,12 @@ def install_page(package, boot_package, config):
     values = {
         "{{NAME}}": config["name"], "{{REPO}}": source, "{{REPO_SHORT}}": source_label,
         "{{LICENSE}}": config["licence"], "{{CREDITS}}": " Built on fm1-base.",
-        "{{RES}}": "PRISM-FM1 data", "{{RES_JA}}": "PRISM-FM1 data",
+        "{{RES}}": "Gravitone data", "{{RES_JA}}": "Gravitone data",
         "/*META*/": json.dumps(meta), "/*APP*/": "null",
         "/*LIB*/": "\n".join([
             *(strip_module((BASE / "web" / name).read_text(encoding="utf-8"))
               for name in ("fm1ports.js", "fm1pkg.js", "fm1ota.js")),
+            'PORT_NAMES.push("gravitone");',
             (ROOT / "web/installer-updater.js").read_text(encoding="utf-8"),
         ]),
     }
@@ -107,7 +108,7 @@ def patch_page():
     for key, value in {
         "/*PATCH_LIBS*/": "\n".join(strip_module(path.read_text(encoding="utf-8")) for path in libraries),
         "/*PATCH_SCHEMA*/ []": json.dumps(schema, separators=(",", ":")).replace("<", "\\u003c"),
-        "/*PATCH_APP*/": (ROOT / "web/patch-manager.js").read_text(encoding="utf-8"),
+        "/*PATCH_APP*/": 'PORT_NAMES.push("gravitone");\n' + (ROOT / "web/patch-manager.js").read_text(encoding="utf-8"),
     }.items():
         template = replace_once(template, key, value)
     return template
@@ -115,13 +116,13 @@ def patch_page():
 
 def main():
     config = tomllib.loads((FIRMWARE / "fm1.toml").read_text(encoding="utf-8"))
-    package = BUILD / "prism-fm1.fwsc"
+    package = BUILD / "gravitone.fwsc"
     boot = BOOT_DIR / f"fm1-uboot-{MBOOT_VERSION}.fwsc"
     if not package.is_file() or not (BUILD / "emu/app.wasm").is_file():
         sys.exit("Build the device firmware and web emulator before packaging the site.")
     OUTPUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUTPUT, prefix="site-") as temporary:
-        site = Path(temporary) / "prism-fm1"
+        site = Path(temporary) / "gravitone"
         for directory in ("install", "firmware", "licences"):
             (site / directory).mkdir(parents=True)
         for name in ("index.html", "params.json"):
