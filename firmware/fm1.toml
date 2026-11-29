@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 name = "PRISM-FM1"
-id_prefix = "FM-1_8453"
+id_prefix = "FM-1_846"
 usb_manufacturer = "PRISM-FM1"
 usb_product = "PRISM-FM1"
 words = "words.tsv"
@@ -16,5 +16,5 @@ cpu2_stack = 4096
 licence = "GPL-3.0-only"
 author = "PRISM-FM1 contributors"
 tagline = "An original synthesizer for the FM-1"
-description = "M5 polyphonic synthesizer with chorus, phaser, ping-pong delay, reverb and compression."
+description = "M6 polyphonic synthesizer with four patch banks and a companion patch editor."
 tags = ["synth"]

@@ -4,7 +4,7 @@
 
 #define APP_NAME "PRISM-FM1"
 #ifndef APP_VERSION
-#define APP_VERSION "M5.3"
+#define APP_VERSION "M6"
 #endif
 #define APP_SPLASH_RGB RGB(93, 219, 193)
 #define APP_BLOCK 256u
@@ -15,14 +15,16 @@
 #define APP_LOG
 #define APP_TOUCH
 #include "touch.h"
+#define APP_FILES
+#define APP_COMPANION_EXTRAS "patches=prism/1;slots=128"
+#define FM1B_ERASE_SLICED 1
 #define APP_PARAMS
 #define APP_PARAM_MAX 512u
 #define APP_HOST_EXPECT
 
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
 #define APP_STORE_MAP {0x97000u, 0xDC000u, 0xDE000u}
-#define APP_FILE_OBJS {{OBJ_SETTINGS, PLAT_FK_SETTINGS, PLAT_FF_READ, "settings"}}
-#define APP_FILE_OBJ_MAX 3072u
+#define APP_FILE_OBJ_MAX 2400u
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
@@ -35,7 +37,12 @@ int prism_flash_supported(uint32_t jedec);
 void app_log(void (*line)(const char *text));
 #define FM1B_FLASH_JEDEC_OK(id) prism_flash_supported(id)
 int app_file_busy(void);
-void app_file_changed(uint32_t object);
+int app_file(uint32_t i, plat_file_info_t *f);
+int app_file_read(uint32_t i, uint32_t off, uint8_t *dst, uint32_t n);
+int app_file_begin(uint32_t i, uint32_t size);
+int app_file_write(uint32_t i, uint32_t off, const uint8_t *src, uint32_t n);
+int app_file_commit(uint32_t i, uint32_t size, uint32_t crc);
+int app_file_delete(uint32_t i);
 int app_param(uint32_t i, plat_param_t *param);
 const char *app_param_group(uint32_t group);
 int32_t app_param_get(uint32_t i);

@@ -126,3 +126,17 @@ M5.2 and M5.3 superseded the M5.1 gestures. See the checks below for the current
 ## M5.3 HOME hold
 
 - [x] Hold HOME to enter Macro assignments. Tap HOME to jump to the next macro, then hold HOME to return to global page 1. Release HOME and confirm the four macro knobs stay visible.
+
+## M6
+
+Use [the M6 offline installer](../build/prism-fm1-m6-offline.zip) with **Also install m-bootloader** unchecked. Back up device banks before testing a restore. Use spare slots and stop playing before writing banks.
+
+- [ ] Flash M6 and confirm the saved M5 patch and MIDI learn mapping still work.
+- [ ] Turn PRESETS through occupied and empty slots, then hold OCT+ and turn PRESETS to switch banks. Confirm empty slots play INIT.
+- [ ] Hold SAVE, name a patch and choose a spare slot in a different bank. Tap SAVE, power cycle and verify the name, slot and sound.
+- [ ] Open the extracted Patch Manager from disk in Chrome or Edge. Edit, name and store an offline slot, then copy it to a different slot.
+- [ ] Connect over USB and enable Live Edit. Change a parameter on the web and on the panel. Confirm updates in both directions.
+- [ ] Send a patch to a spare device slot, browse to it on the FM-1, and read it back. Check the name and settings match.
+- [ ] Back up banks A–D. Restore a test bank from its ZIP, then verify its first and last used slots.
+- [ ] Stop a transfer before it completes, reconnect, and read the bank. Confirm the previous bank is still present, then retry.
+- [ ] Export a patch as JSON and SysEx, re-import both, and check that the same edits return.

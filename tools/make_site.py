@@ -21,7 +21,7 @@ sys.path.insert(0, str(BASE / "tools"))
 from make_site import MBOOT_VERSION, product_of, strip_module, tool_pages
 
 BOOT_DIR = BASE / "web/m-bootloader"
-MILESTONE = "M5.3"
+MILESTONE = "M6"
 ARCHIVE = f"prism-fm1-{MILESTONE.lower()}-offline"
 
 
@@ -97,6 +97,22 @@ def install_page(package, boot_package, config):
     return template
 
 
+def patch_page():
+    template = (ROOT / "web/patches.html").read_text(encoding="utf-8")
+    schema = json.loads((ROOT / "web/params.json").read_text(encoding="utf-8"))["parameters"]
+    libraries = [
+        BASE / "web/fm1ports.js", BASE / "web/companion/companion.js", BASE / "web/companion/zip.js",
+        ROOT / "web/patch-format.js",
+    ]
+    for key, value in {
+        "/*PATCH_LIBS*/": "\n".join(strip_module(path.read_text(encoding="utf-8")) for path in libraries),
+        "/*PATCH_SCHEMA*/ []": json.dumps(schema, separators=(",", ":")).replace("<", "\\u003c"),
+        "/*PATCH_APP*/": (ROOT / "web/patch-manager.js").read_text(encoding="utf-8"),
+    }.items():
+        template = replace_once(template, key, value)
+    return template
+
+
 def main():
     config = tomllib.loads((FIRMWARE / "fm1.toml").read_text(encoding="utf-8"))
     package = BUILD / "prism-fm1.fwsc"
@@ -130,6 +146,7 @@ def main():
             path.write_text(content, encoding="utf-8")
         (site / "install/index.html").write_text(install_page(package.read_bytes(), boot.read_bytes(), config),
                                                 encoding="utf-8")
+        (site / "patches.html").write_text(patch_page(), encoding="utf-8")
         (site / ".nojekyll").touch()
         shutil.make_archive(str(OUTPUT / ARCHIVE), "zip", temporary, site.name)
         shutil.copytree(site, OUTPUT / "site", dirs_exist_ok=True)

@@ -381,3 +381,20 @@ The Macro menu update built as `FM-1_845100`. App flash measured 228,636 bytes, 
 On the B36014 FM-1 at 360 MHz, an eight-note dry ramp again logged one xrun at seven active voices. The peak was 139,866 ticks at 24 MHz (5.83 ms), just above the 5.80 ms deadline. The guard reduced the limit to six and the next two dry ramps added no xruns. In three full-effects ramps, the guard reduced the limit to four, with a new peak of 134,976 ticks at five active voices (5.62 ms) and zero additional xruns. The maximum worker stack reading was 1,216 bytes with zero core failures. The owner and the host simulator verified SAVE and power-cycle persistence.
 
 On M5.3, USB audio again verified chorus, all three phaser stage counts, the three delay clock modes, reverb size and pre-delay, compression and makeup, MASTER mute, and the MORPH/SPECTRAL transition. These checks added no xruns. The device screen reader confirmed the FX bookmarks and both exits from Macro assignments. All 470 live parameters were restored, the initial Macro page was restored, and the saved settings record was byte-for-byte unchanged.
+
+## M6 patch storage and device build
+
+Measured for `FM-1_84600`.
+
+| Resource | Used | Limit |
+| --- | ---: | ---: |
+| App flash | 236,176 B | 581,564 B |
+| RAM code | 5,256 B | 32,768 B |
+| Static data and BSS | 91,520 B | 98,304 B |
+| Pool | 335,192 B | 344,064 B |
+
+The bank layout occupies 64 × 4,096-byte sectors in `0x99000..0xD8FFF`. Six sectors remain assigned to the existing settings, panel calibration and Bluetooth objects. Three sectors in the standard data window remain free. The app uses fm1-base's normal data window and leaves the boot area and update staging outside the bank layout.
+
+Each bank has two 32,768-byte copies. The platform's 32-byte commit header leaves 32,736 bytes. The bank's 264-byte header leaves 32,472 bytes for payloads. The native companion reported the same 32,736-byte room for each bank and successfully wrote and read back all 128 slots at 252 bytes each. A bank fits up to 64 patches at 500 bytes apiece or 16 patches when all 470 current parameter values are present in every patch. The website shows byte occupancy along with the logical slot count.
+
+A full 32,520-byte bank write and readback took about 26–28 ms on the Intel Core i5-4590 host simulator. That measures protocol and in-memory flash emulation. Hardware USB transfer time and flash erase latency still require a device run. M6 performs bank I/O in the main loop, refuses writes while notes are held and enables fm1-base's sliced erase where supported. It introduces no bank work in the audio render.

@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {Script} from "node:vm";
+import {patchSlots, patchRoom, encodePatch, decodePatch, encodeBank, decodeBank, patchSysex,
+  readPatchSysex, normalizePatch} from "../web/patch-format.js";
+import {zip, unzip} from "../third_party/fm1-base/web/companion/zip.js";
+
+const params = JSON.parse(readFileSync("web/params.json")).parameters;
+const schema = new Map(params.map(x => [x.id, x]));
+const original = {name:"Bell", values:{1:80, 9:100, 999:42}, flags:3};
+const patch = normalizePatch(original, schema);
+const binary = encodePatch(original, schema);
+assert.deepEqual(decodePatch(binary, schema), patch);
+assert.deepEqual(readPatchSysex(patchSysex(original, schema), schema), patch);
+const bad = binary.slice(); bad[28] ^= 1;
+assert.throws(() => decodePatch(bad, schema), /CRC/);
+const slots = Array(patchSlots).fill(null);
+slots[0] = slots[127] = patch;
+const bank = encodeBank(slots, schema);
+assert.deepEqual(decodeBank(bank, schema), slots);
+assert.throws(() => decodeBank(bank.slice(0, -1), schema));
+const dense = normalizePatch({name:"dense",values:Object.fromEntries(params.map(x => [x.id, x.default !== x.min ? x.min : x.max]))}, schema);
+assert(encodePatch(dense, schema).length < 2304);
+assert(encodeBank(Array(patchSlots).fill(patch), schema).length < patchRoom);
+assert.throws(() => encodeBank(Array(patchSlots).fill(dense), schema), /limit/);
+const backup = zip([{name:"bank-A.prb",data:bank}]);
+assert.deepEqual((await unzip(backup))[0].data, bank);
+
+const page = readFileSync("build/site/patches.html", "utf8");
+assert(!page.includes("/*PATCH_"), "offline template filled");
+assert(!/script[^>]+src=/.test(page), "offline page has no external scripts");
+const script = page.match(/<script>([\s\S]*)<\/script>/)[1];
+new Script(script);
+console.log("Patch CRC, SysEx, 128 slots, ZIP and self-contained editor scripts passed");

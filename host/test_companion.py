@@ -21,7 +21,7 @@ def main(executable):
         info = device.hello()
         schema = json.loads((ROOT / "web/params.json").read_text())["parameters"]
         assert info["name"] == "PRISM-FM1" and info["params"] == len(schema)
-        assert info["files"] == 1
+        assert info["files"] == 5
         params = device.params()
         assert len(params) == len(schema)
         for expected, got in zip(schema, params):

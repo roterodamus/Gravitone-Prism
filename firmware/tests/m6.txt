@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-3.0-only
+wait 700
+listen
+tap HOME
+turn SELECT 1
+turn K1 4
+press SAVE
+wait 500
+said SAVE PATCH BANK SLOT POSITION CHARACTER
+release SAVE
+turn K1 1
+turn K4 3
+tap SAVE
+wait 100
+said SAVED
+expect patch_slot 128
+turn PRESET 1
+said PATCH B002 INIT
+turn PRESET -1
+said PATCH B001 SATCH
+tap HOME
+turn SELECT 1
+said PLAY LEVEL 45%
+reboot
+wait 700
+expect patch_slot 128
+listen
+turn SELECT 1
+said PLAY LEVEL 45%
+press OCT+
+turn PRESET 1
+release OCT+
+said PATCH C001 INIT
+expect patch_slot 256

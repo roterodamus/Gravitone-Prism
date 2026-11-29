@@ -34,12 +34,13 @@ jobs:
           node host/test_web.mjs
           python3 tools/make_site.py
           node host/test_installer.mjs
+          node host/test_patches.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: prism-fm1-m5.3
+          name: prism-fm1-m6
           if-no-files-found: error
           path: |
             firmware/build/prism-fm1.fwsc
             firmware/build/firmware.json
-            build/prism-fm1-m5.3-offline.zip
+            build/prism-fm1-m6-offline.zip
             build/site

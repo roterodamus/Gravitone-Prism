@@ -1,0 +1,454 @@
+// SPDX-License-Identifier: GPL-3.0-only
+(() => {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const letters = "ABCD";
+  const schema = new Map(prismParameterRows.map(p => [p.id, p]));
+  const groups = [...new Set([...prismParameterRows].sort((a, b) => a.page - b.page).map(p => p.group))];
+  const targets = prismParameterRows.filter(p => p.mod);
+  const empty = () => Array(patchSlots).fill(null);
+  const init = () => normalizePatch({name: "INIT", values: {}}, schema);
+  const clone = x => structuredClone(x);
+  const command = (id, fn) => el(id).addEventListener("click", () => task(fn));
+  const report = text => { el("status").textContent = text; };
+  const key = "prism-local-banks-v1";
+  let banks = Array.from({length: 4}, empty), bank = 0, slot = 0, dirty = false;
+  let draft = init(), compare = init(), undo = [], clipboard = null;
+  let client = null, candidates = [], epoch = 0, busy = false, waitingFile, updating = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    if (saved?.length === 4 && saved.every(b => b.length === patchSlots))
+      banks = saved.map(b => b.map(p => p ? normalizePatch(p, schema) : null));
+  } catch (e) {
+    report("Local banks could not be read. Import a backup to recover them.");
+  }
+  const saveLocal = () => {
+    try { localStorage.setItem(key, JSON.stringify(banks)); }
+    catch (_) { report("Browser storage is unavailable. Export a ZIP to keep changes."); }
+  };
+  const slotName = (b = bank, s = slot) => letters[b] + String(s + 1).padStart(3, "0");
+  function disabled() {
+    document.querySelectorAll("[data-device]").forEach(node => { node.disabled = !client || busy; });
+    el("connect").disabled = busy;
+    el("device").disabled = busy;
+    el("live").disabled = !client || busy;
+    ["import", "store", "copy", "paste", "clear"].forEach(id => { el(id).disabled = busy; });
+  }
+  async function task(fn) {
+    if (busy) return;
+    busy = true; disabled();
+    try { await fn(); }
+    catch (error) { report(error.message || String(error)); }
+    finally { busy = false; disabled(); }
+  }
+  function acceptDiscard() {
+    return !dirty || confirm("Discard unsaved changes to the current edit?");
+  }
+  function pushUndo() {
+    undo.push(clone(draft));
+    if (undo.length > 32) undo.shift();
+  }
+  function renderBanks() {
+    el("banks").replaceChildren();
+    for (let b = 0; b < 4; b++) {
+      const button = document.createElement("button");
+      button.textContent = "Bank " + letters[b];
+      button.setAttribute("aria-pressed", b === bank);
+      button.onclick = () => { if (!busy && b !== bank && acceptDiscard()) select(b, 0); };
+      el("banks").append(button);
+    }
+    const pieces = document.createDocumentFragment(), scroll = el("slots").scrollTop;
+    let bytes = 8 + 2 * patchSlots, occupied = 0;
+    banks[bank].forEach((p, i) => {
+      if (p) { bytes += encodePatch(p, schema).length; occupied++; }
+      const button = document.createElement("button"), number = document.createElement("span"), label = document.createElement("span");
+      button.className = p ? "slot" : "slot empty";
+      button.draggable = !!p;
+      button.setAttribute("aria-pressed", i === slot);
+      number.textContent = slotName(bank, i);
+      label.textContent = p?.name || "Empty";
+      button.title = p?.name || "Empty slot";
+      button.append(number, label);
+      button.onclick = () => { if (!busy && i !== slot && acceptDiscard()) select(bank, i); };
+      button.ondragstart = e => e.dataTransfer.setData("application/x-prism-slot", String(i));
+      button.ondragover = e => e.preventDefault();
+      button.ondrop = e => {
+        e.preventDefault();
+        const payload = e.dataTransfer.getData("application/x-prism-slot");
+        if (busy || !/^\d+$/.test(payload) || !acceptDiscard()) return;
+        const from = Number(payload);
+        if (from < patchSlots && from !== i) {
+          [banks[bank][from], banks[bank][i]] = [banks[bank][i], banks[bank][from]];
+          saveLocal(); select(bank, i);
+        }
+      };
+      pieces.append(button);
+    });
+    el("slots").replaceChildren(pieces);
+    el("slots").scrollTop = scroll;
+    el("usage").textContent = `${occupied} of ${patchSlots} slots · ${bytes.toLocaleString()} of ${patchRoom.toLocaleString()} device bytes`;
+  }
+  function select(b, i) {
+    bank = b; slot = i;
+    draft = clone(banks[b][i] || init());
+    compare = clone(draft); undo = []; dirty = false;
+    renderBanks(); renderEditor();
+  }
+  function assignValue(p, v) {
+    if (v === p.default) delete draft.values[p.id];
+    else draft.values[p.id] = v;
+  }
+  function changed(id, value) {
+    const p = schema.get(id);
+    if (!p) return;
+    if (!updating) assignValue(p, value);
+    const box = el("p-" + id), slider = el("r-" + id);
+    if (box && document.activeElement !== box) box.value = value;
+    if (slider && document.activeElement !== slider) slider.value = value;
+  }
+  function setParam(p, raw) {
+    if (busy) return;
+    const v = Math.max(p.min, Math.min(p.max, Math.round(Number(raw) || 0)));
+    if (v === (draft.values[p.id] ?? p.default)) return;
+    pushUndo(); assignValue(p, v); dirty = true; changed(p.id, v);
+    if (client && el("live").checked) {
+      const owner = client;
+      owner.set(p.id, v).then(applied => {
+        if (client === owner && (draft.values[p.id] ?? p.default) === v) changed(p.id, applied);
+      }).catch(e => report(e.message));
+    }
+  }
+  function option(value, text) {
+    const o = document.createElement("option");
+    o.value = value; o.textContent = text;
+    return o;
+  }
+  function renderParameters() {
+    const query = el("search").value.toLowerCase().trim();
+    const group = el("group").value, list = document.createDocumentFragment();
+    for (const p of prismParameterRows) {
+      if (query ? !`${p.group} ${p.name} ${p.id}`.toLowerCase().includes(query) : p.group !== group) continue;
+      const row = document.createElement("div"), label = document.createElement("label");
+      row.className = "param"; label.htmlFor = "p-" + p.id;
+      label.textContent = query ? p.group + " · " + p.name : p.name;
+      const value = draft.values[p.id] ?? p.default;
+      if (p.enum.length || p.key.endsWith("_DEST")) {
+        const input = document.createElement("select");
+        input.id = label.htmlFor;
+        if (p.enum.length) p.enum.forEach((item, i) => input.append(option(i + p.min, item)));
+        else {
+          input.append(option(0, "OFF"));
+          targets.forEach(t => input.append(option(t.id, t.group + " · " + t.name)));
+        }
+        input.value = value; input.onchange = () => setParam(p, input.value);
+        row.append(label, input);
+      } else {
+        const slider = document.createElement("input"), number = document.createElement("input");
+        slider.type = "range"; slider.id = "r-" + p.id;
+        number.type = "number"; number.id = label.htmlFor;
+        slider.setAttribute("aria-label", `${p.group} ${p.name}`);
+        for (const node of [slider, number]) {
+          node.min = p.min; node.max = p.max; node.value = value;
+          node.onchange = () => { setParam(p, node.value); number.value = slider.value = draft.values[p.id] ?? p.default; };
+        }
+        slider.oninput = () => { number.value = slider.value; };
+        if (p.unit) number.title = p.unit;
+        row.append(label, slider, number);
+      }
+      list.append(row);
+    }
+    el("params").replaceChildren(list);
+  }
+  function renderEditor() {
+    el("edit-title").textContent = "Patch editor · " + slotName();
+    el("name").value = draft.name;
+    el("tags").value = draft.tags.join(", ");
+    el("rating").value = draft.rating;
+    el("published").checked = draft.published;
+    renderParameters();
+  }
+  function draftFrom(p) {
+    pushUndo();
+    draft = normalizePatch(p, schema);
+    dirty = true;
+    renderEditor();
+  }
+  async function audition() {
+    if (!client) return;
+    const wanted = new Map(prismParameterRows.map(p => [p.id, draft.values[p.id] ?? p.default]));
+    const live = await client.get([...schema.keys()]);
+    updating = true;
+    try {
+      for (const [id, value] of wanted) if (live.get(id) !== value) assignValue(schema.get(id), await client.set(id, value));
+    } finally { updating = false; }
+    renderParameters();
+    report("Live sound updated");
+  }
+  function download(name, data, mime = "application/octet-stream") {
+    const address = URL.createObjectURL(new Blob([data], {type: mime}));
+    const link = document.createElement("a");
+    link.href = address; link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(address), 1000);
+  }
+  function chooseFile() {
+    return new Promise(resolve => {
+      const input = el("file");
+      input.value = "";
+      waitingFile = resolve;
+      input.click();
+    });
+  }
+  el("file").onchange = () => { waitingFile?.(el("file").files[0]); waitingFile = null; };
+  el("file").oncancel = () => { waitingFile?.(null); waitingFile = null; };
+  function pickMetadata(raw) {
+    return new TextEncoder().encode(JSON.stringify(raw, null, 2));
+  }
+  async function readArchive(file) {
+    if (file.size > 2 * 1024 * 1024) throw new Error("ZIP exceeds the import limit");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const view = patchView(bytes);
+    let end = bytes.length - 22;
+    while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+    if (end < 0) throw new Error("Invalid patch ZIP");
+    const count = view.getUint16(end + 10, true);
+    if (count > 517) throw new Error("ZIP contains too many files");
+    let off = view.getUint32(end + 16, true), total = 0;
+    for (let i = 0; i < count; i++) {
+      if (off + 46 > end || view.getUint32(off, true) !== 0x02014b50) throw new Error("Damaged ZIP");
+      const unpacked = view.getUint32(off + 24, true), packed = view.getUint32(off + 20, true);
+      total += unpacked;
+      if (view.getUint16(off + 10, true) !== 0 || packed !== unpacked)
+        throw new Error("Use an uncompressed ZIP exported by PRISM Patch Manager");
+      if (unpacked > 256 * 1024 || total > 4 * 1024 * 1024 || !packed && unpacked)
+        throw new Error("ZIP contents are too large");
+      off += 46 + view.getUint16(off + 28, true) + view.getUint16(off + 30, true) + view.getUint16(off + 32, true);
+    }
+    const entries = await unzip(bytes);
+    const map = new Map(entries.map(x => [x.name, x.data]));
+    if (map.size !== entries.length) throw new Error("Duplicate ZIP entries");
+    return map;
+  }
+  function bankZip(bankList, manifest) {
+    return zip([{name: "banks.json", data: pickMetadata(manifest)},
+      ...bankList.map(([b, bytes]) => ({name: "bank-" + letters[b] + ".prb", data: bytes}))]);
+  }
+  function decodeZipBanks(files) {
+    return [...files].flatMap(([name, bytes]) => {
+      const match = /^bank-([A-D])\.prb$/.exec(name);
+      return match ? [[letters.indexOf(match[1]), bytes, decodeBank(bytes, schema)]] : [];
+    });
+  }
+  async function importFile(file) {
+    if (file.size > 2 * 1024 * 1024) throw new Error("File exceeds the import limit");
+    const name = file.name.toLowerCase();
+    if (name.endsWith(".json")) draftFrom(JSON.parse(await file.text()));
+    else if (name.endsWith(".syx")) draftFrom(readPatchSysex(new Uint8Array(await file.arrayBuffer()), schema));
+    else if (name.endsWith(".prb")) {
+      banks[bank] = decodeBank(new Uint8Array(await file.arrayBuffer()), schema); saveLocal(); select(bank, 0);
+    } else if (name.endsWith(".zip")) {
+      const files = await readArchive(file), data = decodeZipBanks(files);
+      if (data.length) {
+        const sidecar = files.get("banks.json");
+        if (sidecar) {
+          const meta = JSON.parse(new TextDecoder().decode(sidecar)).metadata || {};
+          for (const [b, , slots] of data)
+            slots.forEach((patch, i) => {
+              const tags = meta[slotName(b, i)];
+              if (patch && tags) slots[i] = normalizePatch({...tags, ...patch, tags: tags.tags,
+                rating: tags.rating, published: tags.published}, schema);
+            });
+        }
+        const next = banks.slice();
+        if (data.length === 1) next[bank] = data[0][2];
+        else for (const [b, , slots] of data) next[b] = slots;
+        banks = next; saveLocal(); select(bank, 0);
+      } else {
+        const manifest = JSON.parse(new TextDecoder().decode(files.get("pack.json")));
+        if (manifest.format !== "prism-pack" || manifest.version !== 1 || !manifest.patches?.length)
+          throw new Error("No PRISM banks or patches in the ZIP");
+        const patches = manifest.patches.map(item => normalizePatch(JSON.parse(new TextDecoder().decode(files.get(item.file))), schema));
+        const next = banks[bank].slice();
+        const space = [slot, ...next.keys()].filter((i, at) => (at === 0 || i !== slot) && !next[i]);
+        if (space.length < patches.length) throw new Error("The local bank has too few free slots");
+        patches.forEach((p, i) => { next[space[i]] = p; });
+        banks[bank] = next; saveLocal(); select(bank, space[0]);
+      }
+    } else throw new Error("Choose a PRISM JSON, SysEx or ZIP file");
+    report("Imported " + file.name);
+  }
+  async function attach(index) {
+    if (client) { try { await client.watch(false); } catch (_) {} client.close(); }
+    client = null;
+    el("live").checked = false;
+    const device = candidates[index];
+    if (!device) return;
+    const link = new Companion(device.input, device.output);
+    try {
+      const info = await link.hello();
+      if (info.extras?.patches !== "prism/1") throw new Error("This FM-1 needs PRISM-FM1 M6 or later");
+      client = link;
+      const generation = ++epoch;
+      link.onchange = (id, v) => {
+        if (client === link && generation === epoch && el("live").checked && !updating) {
+          changed(id, v);
+          dirty = true;
+        }
+      };
+      report("Connected to " + device.name);
+    } catch (e) { link.close(); throw e; }
+  }
+  async function bankFile(b) {
+    const file = (await client.files()).find(x => x.name === "bank-" + letters[b]);
+    if (!file) throw new Error("The device bank is unavailable");
+    return file;
+  }
+  async function pullBank(b) {
+    const file = await bankFile(b);
+    return file.size ? client.read(file.index) : new Uint8Array();
+  }
+  async function sendBank(b, bytes) {
+    const file = await bankFile(b);
+    if (bytes.length > file.room) throw new Error("Bank is too large for device flash");
+    await client.write(file.index, bytes, (at, n) => report(`Writing bank ${letters[b]} · ${at} / ${n} bytes`));
+    const read = await client.read(file.index);
+    if (read.length !== bytes.length || read.some((x, i) => x !== bytes[i])) throw new Error("Bank readback differs");
+  }
+  function mutate(full) {
+    const p = clone(draft);
+    const candidates = prismParameterRows.filter(x => x.mod && x.enum.length === 0 && !x.key.endsWith("_DEST"));
+    for (const x of candidates) {
+      if (Math.random() >= (full ? .24 : .12)) continue;
+      const base = p.values[x.id] ?? x.default;
+      const v = full ? Math.round(x.min + Math.random() * (x.max - x.min))
+        : Math.round(base + (Math.random() - .5) * .20 * (x.max - x.min));
+      p.values[x.id] = Math.max(x.min, Math.min(x.max, v));
+    }
+    draftFrom(p);
+  }
+  for (const g of groups) el("group").append(option(g, g));
+  el("group").value = "OSC 1";
+  el("group").onchange = renderParameters;
+  el("search").oninput = renderParameters;
+  for (const field of ["name", "tags", "rating", "published"]) el(field).onchange = () => {
+    pushUndo();
+    draft = normalizePatch({...draft, name: el("name").value, tags: el("tags").value.split(","),
+      rating: Number(el("rating").value), published: el("published").checked}, schema);
+    dirty = true; renderEditor();
+  };
+  command("connect", async () => {
+    if (!navigator.requestMIDIAccess) throw new Error("Use Chrome or Edge with Web MIDI enabled");
+    const access = await navigator.requestMIDIAccess({sysex: true});
+    candidates = await findCompanions(access);
+    el("device").replaceChildren(...candidates.map((p, i) => option(i, p.name)));
+    el("device").hidden = candidates.length < 2;
+    if (!candidates.length) throw new Error("No FM-1 answered over USB MIDI");
+    await attach(0);
+  });
+  el("device").onchange = () => task(() => attach(Number(el("device").value)));
+  el("live").onchange = () => task(async () => {
+    if (!client) return;
+    await client.watch(el("live").checked);
+    if (el("live").checked) {
+      const vals = await client.get([...schema.keys()]);
+      for (const [id, v] of vals) changed(id, v);
+      dirty = true; renderEditor();
+    }
+  });
+  command("store", () => { banks[bank][slot] = clone(draft); saveLocal(); select(bank, slot); report("Stored " + slotName()); });
+  command("copy", () => { clipboard = clone(draft); report("Copied " + draft.name); });
+  command("paste", () => { if (clipboard) draftFrom(clipboard); });
+  command("clear", () => {
+    if (!confirm("Clear local slot " + slotName() + "?")) return;
+    banks[bank][slot] = null; saveLocal(); select(bank, slot); report("Cleared " + slotName());
+  });
+  command("init", async () => { draftFrom(init()); if (el("live").checked) await audition(); });
+  command("randomize", async () => { mutate(true); if (el("live").checked) await audition(); });
+  command("mutate", async () => { mutate(false); if (el("live").checked) await audition(); });
+  command("undo", async () => { if (undo.length) {draft = undo.pop(); dirty = true; renderEditor(); if (el("live").checked) await audition();} });
+  command("compare", async () => { [draft, compare] = [compare, draft]; dirty = true; renderEditor(); if (el("live").checked) await audition(); });
+  command("current", async () => {
+    const vals = await client.get([...schema.keys()]);
+    draftFrom({...draft, values: Object.fromEntries(vals)});
+    report("Read the current live sound into the editor");
+  });
+  command("audition", audition);
+  command("json", () => download(patchName(draft.name) + ".json", JSON.stringify({format: "prism-patch", version: 1, ...draft}, null, 2), "application/json"));
+  command("syx", () => download(patchName(draft.name) + ".syx", patchSysex(draft, schema)));
+  command("import", async () => {
+    const file = await chooseFile();
+    if (file && acceptDiscard() && (!/\.(zip|prb)$/i.test(file.name) || confirm("Import slots from this file into the local banks?")))
+      await importFile(file);
+  });
+  command("bank-zip", () => {
+    const metadata = {};
+    banks[bank].forEach((p, i) => {if (p) metadata[slotName(bank, i)] = {tags: p.tags, rating: p.rating, published: p.published};});
+    download("prism-bank-" + letters[bank] + ".zip", bankZip([[bank, encodeBank(banks[bank], schema)]],
+      {format: "prism-bank", version: 1, metadata}));
+  });
+  command("pack", () => {
+    const patches = [], files = [];
+    banks.forEach((slots, b) => slots.forEach((p, i) => {
+      if (!p?.published) return;
+      const file = "patches/" + slotName(b, i) + ".json";
+      patches.push({file, name: p.name, tags: p.tags, rating: p.rating});
+      files.push({name: file, data: pickMetadata(p)});
+    }));
+    if (!patches.length) throw new Error("Flag patches for publishing and store them in a local slot first");
+    download("prism-published-pack.zip", zip([{name: "pack.json", data: pickMetadata({format: "prism-pack", version: 1, patches})}, ...files]));
+  });
+  command("read-slot", async () => {
+    if (!acceptDiscard()) return;
+    const remote = decodeBank(await pullBank(bank), schema);
+    banks[bank][slot] = remote[slot]; saveLocal(); select(bank, slot); report("Read device slot " + slotName());
+  });
+  command("send-slot", async () => {
+    if (!confirm("Replace device slot " + slotName() + " with the current edit?")) return;
+    const remote = decodeBank(await pullBank(bank), schema);
+    remote[slot] = clone(draft);
+    await sendBank(bank, encodeBank(remote, schema)); report("Sent and verified device slot " + slotName());
+  });
+  command("clear-device-slot", async () => {
+    if (!confirm("Clear device slot " + slotName() + "?")) return;
+    const remote = decodeBank(await pullBank(bank), schema);
+    remote[slot] = null;
+    await sendBank(bank, encodeBank(remote, schema)); report("Cleared and verified device slot " + slotName());
+  });
+  command("read-bank", async () => {
+    if (!acceptDiscard() || !confirm("Replace this local bank with the device bank?")) return;
+    banks[bank] = decodeBank(await pullBank(bank), schema); saveLocal(); select(bank, 0);
+    report("Read device bank " + letters[bank]);
+  });
+  command("send-bank", async () => {
+    if (!confirm("Replace device bank " + letters[bank] + " with its stored local slots?")) return;
+    await sendBank(bank, encodeBank(banks[bank], schema)); report("Sent and verified bank " + letters[bank]);
+  });
+  command("backup", async () => {
+    const output = [];
+    for (let b = 0; b < 4; b++) {
+      const bytes = await pullBank(b);
+      decodeBank(bytes, schema);
+      output.push([b, bytes.length ? bytes : encodeBank(empty(), schema)]);
+    }
+    download("prism-device-banks.zip", bankZip(output, {format: "prism-device-banks", version: 1}));
+    report("Backed up device banks A–D");
+  });
+  command("restore", async () => {
+    const file = await chooseFile();
+    if (!file) return;
+    const data = decodeZipBanks(await readArchive(file));
+    if (!data.length) throw new Error("The ZIP has no PRISM banks");
+    if (!confirm("Replace device banks " + data.map(x => letters[x[0]]).join(", ") + "?")) return;
+    const done = [];
+    try {
+      for (const [b, bytes] of data) {
+        await sendBank(b, bytes);
+        done.push(letters[b]);
+      }
+      report("Restored and verified " + done.join(", "));
+    } catch (e) {
+      throw new Error((done.length ? "Restored " + done.join(", ") + ". " : "") + e.message);
+    }
+  });
+  select(0, 0); disabled();
+})();

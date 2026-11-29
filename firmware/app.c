@@ -20,7 +20,7 @@ static struct prism_fx_storage fx_memory PLAT_POOL;
 static int16_t comb_memory[2 * PRISM_VOICES + 2][PRISM_COMB] PLAT_POOL;
 static int16_t string_memory[PRISM_VOICES][PRISM_OSCS][PRISM_STRING] PLAT_POOL;
 _Static_assert(PARAM_COUNT <= APP_PARAM_MAX, "companion capacity");
-_Static_assert(4u + (PARAM_COUNT + 120u) * 4u <= APP_FILE_OBJ_MAX, "settings export capacity");
+_Static_assert(4u + (PARAM_COUNT + 121u) * 4u <= APP_FILE_OBJ_MAX, "settings export capacity");
 static struct prism_voice worker_voices[HALF_VOICES];
 enum { WORKER_DELAYS = PRISM_OSCS + 2 };
 static struct prism_delay_window worker_windows[HALF_VOICES][WORKER_DELAYS];
@@ -33,7 +33,10 @@ static struct {
     int battery, charging;
     uint8_t key_notes[NKEYS];
     uint8_t oct_fine, home_pending;
-    uint32_t home_started;
+    uint32_t home_started, save_started;
+    uint8_t save_pending, save_menu, save_character;
+    unsigned save_target;
+    char save_name[17];
     unsigned page;
     int ble_page, ble_count, ble_status, dirty, redraw;
     const char *status;
@@ -448,9 +451,11 @@ int32_t app_param_set(uint32_t i, int32_t value)
     return value;
 }
 
+#include "src/patch/store.h"
+
 struct saved_settings {
     uint32_t magic;
-    struct { uint16_t id; int16_t value; } params[PARAM_COUNT + 120u];
+    struct { uint16_t id; int16_t value; } params[PARAM_COUNT + 121u];
 };
 
 static void restore_settings(void)
@@ -461,6 +466,12 @@ static void restore_settings(void)
         return;
     for (int entry = 0; entry < (bytes - 4) / 4; entry++) {
         unsigned id = saved.params[entry].id;
+        if (id == 0x8100u) {
+            int slot = saved.params[entry].value;
+            if (slot >= 0 && slot < NBANKS * PATCH_SLOTS)
+                selected_slot = slot;
+            continue;
+        }
         if (id >= 0x8000u && id < 0x8000u + 120u) {
             for (unsigned i = 0; i < PARAM_COUNT; i++)
                 if (param_defs[i].id == (uint16_t)saved.params[entry].value)
@@ -477,8 +488,14 @@ static void restore_settings(void)
     prism_ui.dirty = 0;
 }
 
-static void save_settings(void)
+static int save_settings(void)
 {
+    if (patch_save_selected()) {
+        prism_ui.status = "BANK SAVE FAILED";
+        prism_ui.redraw = 1;
+        app_say(prism_ui.status, "");
+        return -1;
+    }
     struct saved_settings saved = {.magic = settings_magic};
     uint32_t lock = plat_lock();
     for (unsigned i = 0; i < PARAM_COUNT; i++) {
@@ -492,25 +509,26 @@ static void save_settings(void)
             saved.params[entries++].value = (int16_t)param_defs[learned_cc[i] - 1u].id;
         }
     }
+    if (selected_slot >= 0) {
+        saved.params[entries].id = 0x8100u;
+        saved.params[entries++].value = (int16_t)selected_slot;
+    }
     plat_unlock(lock);
-    if (plat_store_save(OBJ_SETTINGS, &saved, 4u + 4u * entries) == 0) {
+    int status = plat_store_save(OBJ_SETTINGS, &saved, 4u + 4u * entries);
+    if (status == 0) {
         prism_ui.dirty = 0;
         prism_ui.status = "SAVED";
     } else {
-        prism_ui.status = "SAVE FAILED";
+        prism_ui.status = selected_slot >= 0 ? "SETTINGS SAVE FAILED" : "SAVE FAILED";
     }
     prism_ui.redraw = 1;
     app_say(prism_ui.status, "");
+    return status ? -2 : 0;
 }
 
 int app_file_busy(void)
 {
-    return 1;
-}
-
-void app_file_changed(uint32_t object)
-{
-    (void)object;
+    return app_notes_held();
 }
 
 void app_init(void)
@@ -538,7 +556,17 @@ void app_init(void)
 #ifndef PLAT_HOST
     touch_on(1);
 #endif
+    selected_slot = -1;
+    upload.active = 0;
+    patch_title(0);
     restore_settings();
+    if (selected_slot >= 0) {
+        unsigned slot = (unsigned)selected_slot % PATCH_SLOTS;
+        const uint8_t *bank = bank_data((unsigned)selected_slot / PATCH_SLOTS);
+        unsigned n = bank ? slot_length(bank, slot) : 0;
+        const uint8_t *patch = n ? slot_data(bank, slot) : 0;
+        patch_title(patch && patch_valid(patch, n) ? patch : 0);
+    }
     patch_dirty = 1;
     prepare_patch();
     effective_voices = render_params.limit;
