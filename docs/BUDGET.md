@@ -527,3 +527,24 @@ A standalone host lookup loop over four million frames took a median 16.20 ns/fr
 At MIDI pitches 36, 57, 69, 96 and 120, Economy Supersaw's off-harmonic residual measured −46.5, −45.1, −54.2, −71.5 and −85.5 dB with detune at zero. Economy Formant measured −61.8, −63.8, −79.0, −85.8 and −85.7 dB. Both pass the −28 dB test threshold. Simulated USB recordings resolved all 16 simultaneous fundamentals at both rates. Low C String pitch stayed within 1.5 Hz and the envelope timing checks agreed within 10 ms.
 
 USB diagnostics now give mean ticks on separate `M81` lines for control, setup, primary lane, worker lane, join, output and total. They also give the sampled block count, stage counters per lane and separate attack-block and steady-block peaks. Use the panel's effective/requested display alongside actual sounding pitches and xruns when evaluating a preset.
+
+### M8.1 USB hardware follow-up
+
+The B36014 unit reported `FM-1_848100` with both cores enabled. All patch fixtures in the table requested 16 notes. Limits are the firmware's final effective voice caps. USB audio resolved all 16 sine fundamentals at each engine rate, including on a second Full run. Some Supersaw fundamentals were weaker than their detuned sidebands, so the table uses the allocator cap for heavy patches. Triple String behaved as a decaying pluck. A follow-up at maximum String decay resolved four pitches in Full and eight at half rate. Both cores completed the USB tests without a core failure.
+
+| Patch | 44.1 kHz Full | 44.1 kHz Economy | 22.05 kHz Economy |
+| --- | ---: | ---: | ---: |
+| Sine | 16 | — | 16 (Full oscillator) |
+| Triple Supersaw | 3 | 4 | 6 |
+| Triple Formant | 4 | 4 | 6 |
+| Triple String | 4 | 4 | 8 |
+| Coupled saws, stereo filters | 3 | — | — |
+| Coupled saws with F3, distortion and reverb | 2 | — | 5 (Full oscillators) |
+
+Full-rate sine read 37% CPU on the panel, with zero added xruns on both runs. The steady interval averaged 50,203 ticks per block at Full rate and 29,630 at half rate. Primary/worker lane times were 45,310/40,418 ticks and 23,516/20,953 ticks respectively. Full-rate Formant added one xrun in each of two runs before settling at a four-voice cap. Unsafe triple Supersaw added one xrun, settled at the same cap of three as Safe Full, and showed no polyphony gain. No other listed Safe fixture added an xrun during its captured interval.
+
+The split diagnostics returned complete output and total fields. With F3, distortion and reverb, coupled saws at 44.1 kHz averaged 27,988 output ticks and 64,064 total ticks in the measured interval. At half rate with five voices, the steady interval averaged 29,414 output ticks and 90,816 total ticks. At 120 BPM, the wet-only delay appeared at 500.0 and 501.1 ms into the recordings after a scheduled 250 ms attack. The arp emitted ten note-ons at each rate with median intervals of 124.0 and 123.5 ms. A held-sine rate switch in each direction produced a maximum adjacent sample difference of 53 counts, equal to the steady sine in that capture.
+
+While notes were held, switching triple Formant from Full rate to half rate let the load cap recover from four to five. It held at five after the next note-on. The same rate change left triple Supersaw at three during its shorter recovery test.
+
+The USB tests restored all 516 live parameters and verified saved settings and banks A–D byte-for-byte. [Full-rate sine diagnostics](../build/gravitone-m81-usb-sine-full.txt) · [Coupled FX diagnostics](../build/gravitone-m81-usb-coupled-fx-full.txt) · [Rate switch audio](../build/gravitone-m81-usb-rate-switch.wav)
