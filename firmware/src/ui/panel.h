@@ -332,7 +332,7 @@ static void home_button(uint32_t buttons, uint32_t pressed, uint32_t released)
     if (now - prism_ui.home_started >= HOME_HOLD_MS &&
         ((buttons | released) & (1u << B_HOME))) {
         prism_ui.home_pending = 0;
-        open_page(macro_sections[0].pages[0]);
+        open_page(!prism_ui.ble_page && in_macro_menu() ? PAGE_MACROS : macro_sections[0].pages[0]);
     } else if (released & (1u << B_HOME)) {
         prism_ui.home_pending = 0;
         unsigned position;

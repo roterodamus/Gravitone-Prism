@@ -197,6 +197,18 @@ tap HOME
 said MAC 2 MAP 1
 tap HOME
 said MAC 3 MAP 1
+press HOME
+wait 500
+expect page 5
+expect global_page 1
+release HOME
+expect page 5
+press HOME
+wait 500
+release HOME
+said MAC 1 MAP 1
+tap HOME
+tap HOME
 tap HOME
 said MAC 4 MAP 1
 tap HOME

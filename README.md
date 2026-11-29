@@ -3,7 +3,7 @@
 
 PRISM-FM1 is an original synthesizer firmware for the M-VAVE FM-1. M5 adds stereo effects, linked compression and Spectral Drift as a variant of the evolving table oscillator. See [SPEC](docs/SPEC.md) for the full target and [HARDWARE-TEST](docs/HARDWARE-TEST.md) for the device checklist.
 
-## Build M5.2
+## Build M5.3
 
 From the repository root on Linux x86-64, with Python 3.12+, a C compiler, Pillow, Node, and Emscripten 6.0.10 on PATH:
 
@@ -19,7 +19,7 @@ python3 tools/make_site.py
 
 If you already have the reference SDK, use `--only jieli` for setup and set `AC79_SDK` to its checkout before building the device package.
 
-The device package is `firmware/build/prism-fm1.fwsc`. Open `build/site/install/index.html` in Chrome or Edge, or extract `build/prism-fm1-m5.2-offline.zip` and open the installer inside it. The site also includes the guide, emulator, and generic companion tools. Serve the site on localhost to run its emulator or companion page.
+The device package is `firmware/build/prism-fm1.fwsc`. Open `build/site/install/index.html` in Chrome or Edge, or extract `build/prism-fm1-m5.3-offline.zip` and open the installer inside it. The site also includes the guide, emulator, and generic companion tools. Serve the site on localhost to run its emulator or companion page.
 
 The host tests also build a standalone WAV renderer. For example, run `firmware/build/host/prism-render chord.wav saw 48 55 60 64`. It accepts one to eight MIDI notes and any of the twenty models. Use `fm`, `string`, `supersaw`, or `formant` to audition the expanded paths.
 

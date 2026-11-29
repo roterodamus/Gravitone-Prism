@@ -82,7 +82,7 @@ Left controls: MASTER pot = volume. SELECT steps through all synth parameter pag
 | LFO | LFO1..LFO6 (LFO1-3 have 2 pages: osc+env/reset/clock) |
 | FX | CHORUS, PHASER, DELAY (ping-pong), REVERB, COMPRESSOR, FX ORDER/ROUTING |
 | ARP | ARP MAIN, ARP PATTERN/STEPS |
-| HOME | Tap for the four macro knobs on the first global page. Hold to open the Macro assignment menu. SELECT browses assignments and HOME jumps to the next macro. Press another parameter section button to leave. |
+| HOME | Tap for the four macro knobs on the first global page. Hold to open the Macro assignment menu. SELECT browses assignments and a tap on HOME jumps to the next macro. Hold HOME to return to global page 1, or press another parameter section button to leave. |
 | SAVE | save patch to bank/slot, rename, init/copy |
 | GLO | GLOBAL (velocity curve, MIDI channel/thru, transpose, tune, BT MIDI keyboard pairing via lib/btdev, brightness, about/rescue info) |
 | REC | MIDI LEARN: select a parameter page knob, turn a CC, it binds; stored globally (CC map saved) |

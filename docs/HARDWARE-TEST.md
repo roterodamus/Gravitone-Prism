@@ -122,3 +122,7 @@ Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also in
 - [ ] At boot, confirm the four macro knobs are on global page 1. Turn SELECT one step to reach PLAY.
 - [ ] Hold HOME to open Macro 1 assignments. Turn SELECT to another assignment, then tap HOME to jump to Macro 2. Repeat through Macro 4 and verify the wrap.
 - [ ] Press SEQ to leave the assignment menu. Tap HOME to return to the four macro knobs.
+
+## M5.3 HOME hold
+
+- [ ] Hold HOME to enter Macro assignments. Tap HOME to jump to the next macro, then hold HOME to return to global page 1. Release HOME and confirm the four macro knobs stay visible.

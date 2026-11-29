@@ -47,3 +47,4 @@
 - M5 / Keep Walker, the evolving table model and Feedback as the three evolving model slots. Select Spectral Drift as an alternate table method. It measured lower residual at four of five test pitches and preserves existing Morphtable patches through the MORPH default. Its shared generation runs before the two render lanes.
 - M5.1 / Put macro values and assignments in a separate wrapping menu opened by holding HOME for 450 ms. Tap HOME for PLAY. A section button opens its own pages and leaves the Macro menu. Exclude macro pages from the global SELECT counter and retain local assignment numbering.
 - M5.2 / Put the four macro knobs on global page 1 and start there at boot. Keep the assignments in the hold-HOME menu. Tap HOME inside it to bookmark the first assignment for the next macro, wrapping after Macro 4.
+- M5.3 / Use the same HOME hold to enter Macro assignments and return to global page 1. A tap keeps cycling the macro bookmarks.

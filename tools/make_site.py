@@ -21,7 +21,7 @@ sys.path.insert(0, str(BASE / "tools"))
 from make_site import MBOOT_VERSION, product_of, strip_module, tool_pages
 
 BOOT_DIR = BASE / "web/m-bootloader"
-MILESTONE = "M5.2"
+MILESTONE = "M5.3"
 ARCHIVE = f"prism-fm1-{MILESTONE.lower()}-offline"
 
 
