@@ -125,7 +125,7 @@ struct prism_synth {
     struct prism_fx fx;
     struct prism_voice voice[PRISM_VOICES];
     uint32_t age;
-    float output_gain;
+    float output_gain, output_pan_l, output_pan_r;
     int last_note, have_last, voice_mode;
     struct { int note, source; unsigned velocity; uint32_t age; } held[PRISM_HELD];
     unsigned held_count;
@@ -146,7 +146,7 @@ struct prism_render_params {
     float sub_level, sub_step, sub_width, noise_level, noise_color, ring_level, ring_mix;
     int sub_model, ring_pair;
     float drift, drift_rate, age;
-    unsigned limit, enabled;
+    unsigned limit, enabled, fast_sine;
     int complexity, glide_type;
     float glide_curve;
     enum prism_wave waves[PRISM_OSCS];
@@ -196,6 +196,16 @@ void prism_output_fx(struct prism_synth *synth, const struct prism_render_params
 struct prism_delay_window prism_comb_window(const struct prism_voice *voice,
                                              const struct prism_render_params *params, unsigned filter);
 int prism_filter_mode(int model, int mode);
+enum prism_profile_stage { PRISM_OSC_TICKS, PRISM_FILTER_TICKS, PRISM_AMP_TICKS, PRISM_STAGE_COUNT };
+struct prism_profile {
+    uint32_t (*clock)(void);
+    uint32_t ticks[PRISM_STAGE_COUNT], samples, fast_ticks, fast_samples;
+};
+void prism_render_lane_measured(struct prism_voice *voices, unsigned count,
+                                const struct prism_render_params *base,
+                                const struct prism_render_params *const *per_voice,
+                                float *mix, float *right, float *mod, unsigned frames,
+                                struct prism_profile *profile, unsigned mask);
 void prism_render_lane_mod(struct prism_voice *voices, unsigned count, const struct prism_render_params *p,
                            const struct prism_render_params *const *per_voice,
                            float *mix, float *right, float *mod, unsigned frames);

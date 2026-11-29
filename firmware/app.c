@@ -11,7 +11,7 @@ static struct prism_synth synth;
 enum { HALF_VOICES = PRISM_VOICES / 2 };
 static struct prism_controls controls;
 static struct prism_render_params render_params;
-static unsigned effective_voices, load_cap, last_complexity;
+static unsigned effective_voices, load_cap, last_complexity, headroom_blocks;
 static unsigned patch_dirty, patch_serial, last_fx_cost;
 static struct prism_controls note_controls;
 /* 78% of 256 samples at 44.1 kHz, measured by the always-on 24 MHz timer. */
@@ -22,6 +22,8 @@ static int16_t string_memory[PRISM_VOICES][PRISM_OSCS][PRISM_STRING] PLAT_POOL;
 _Static_assert(PARAM_COUNT <= APP_PARAM_MAX, "companion capacity");
 _Static_assert(4u + (PARAM_COUNT + 121u) * 4u <= APP_FILE_OBJ_MAX, "settings export capacity");
 static struct prism_voice worker_voices[HALF_VOICES];
+static const struct prism_render_params *worker_params[HALF_VOICES];
+static unsigned worker_slots[HALF_VOICES], worker_count;
 enum { WORKER_DELAYS = PRISM_OSCS + 2 };
 static struct prism_delay_window worker_windows[HALF_VOICES][WORKER_DELAYS];
 static int16_t worker_delays[HALF_VOICES][WORKER_DELAYS][APP_BLOCK] PLAT_POOL;
@@ -385,20 +387,81 @@ static void prepare_patch(void)
 #include "src/fx.h"
 #include "src/modulation.h"
 
+enum { PERF_CONTROL, PERF_PREPARE, PERF_PRIMARY, PERF_WORKER, PERF_WAIT, PERF_OUTPUT, PERF_TOTAL, PERF_COUNT };
+static struct prism_profile lane_stats[2];
+static uint32_t perf_ticks[PERF_COUNT], last_worker_ticks;
+static unsigned perf_blocks, perf_round, perf_capture;
+#ifdef PLAT_HOST
+static unsigned perf_test;
+#endif
+
+static void profile_record(unsigned stage, uint32_t ticks)
+{
+    perf_ticks[stage] += ticks;
+}
+
+static struct prism_profile *profile_lane(unsigned lane)
+{
+    return perf_capture ? &lane_stats[lane] : 0;
+}
+
+/* Put expensive voices first. Cap the second lane at the number of rollback buffers. */
+static unsigned split_lanes(unsigned active)
+{
+    unsigned order[PRISM_VOICES], costs[PRISM_VOICES], count = 0;
+    for (unsigned i = 0; i < PRISM_VOICES; i++) {
+        if (!(active & (1u << i)))
+            continue;
+        const struct prism_voice *v = &synth.voice[i];
+        const struct prism_render_params *p = voice_params[i] ? voice_params[i] : &active_params;
+        costs[i] = v->stage == PRISM_IDLE ? 1u : (unsigned)p->complexity;
+        unsigned at = count++;
+        while (at && costs[i] > costs[order[at - 1]]) {
+            order[at] = order[at - 1];
+            at--;
+        }
+        order[at] = i;
+    }
+    unsigned main_cost = 0, worker_cost = 0, mask = 0;
+    worker_count = 0;
+    for (unsigned k = 0; k < count; k++) {
+        unsigned slot = order[k];
+        if (worker_count < HALF_VOICES && worker_cost < main_cost) {
+            worker_cost += costs[slot];
+            mask |= 1u << slot;
+            worker_count++;
+        } else {
+            main_cost += costs[slot];
+        }
+    }
+    /* Iterate each lane in slot order so equivalent patches sum reproducibly. */
+    unsigned next = 0;
+    for (unsigned i = 0; i < PRISM_VOICES; i++)
+        if (mask & (1u << i)) {
+            worker_slots[next] = i;
+            worker_voices[next] = synth.voice[i];
+            worker_params[next++] = voice_params[i];
+        }
+    return mask;
+}
+
 static void render_worker(uint32_t frames)
 {
-    prism_render_lane_mod(worker_voices, HALF_VOICES, &active_params, voice_params + HALF_VOICES, mix_b[0], mix_b[1],
-                      active_params.global_source ? mod_b : 0, frames);
+    uint32_t start = perf_capture ? plat_ticks24() : 0;
+    prism_render_lane_measured(worker_voices, worker_count, &active_params, worker_params,
+                               mix_b[0], mix_b[1], active_params.global_source ? mod_b : 0, frames, profile_lane(1), (1u << worker_count) - 1u);
+    if (perf_capture)
+        last_worker_ticks = plat_ticks24() - start;
 }
 
 static void worker_delay_checkpoint(unsigned frames, int restore)
 {
-    for (unsigned v = 0; v < HALF_VOICES; v++) {
+    for (unsigned v = 0; v < worker_count; v++) {
         for (unsigned k = 0; k < WORKER_DELAYS; k++) {
             struct prism_delay_window *window = &worker_windows[v][k];
             if (!restore)
-                *window = k < PRISM_OSCS ? prism_string_window(&worker_voices[v], (voice_params[v + HALF_VOICES] ? voice_params[v + HALF_VOICES] : &active_params), k)
-                    : prism_comb_window(&worker_voices[v], (voice_params[v + HALF_VOICES] ? voice_params[v + HALF_VOICES] : &active_params), k - PRISM_OSCS);
+                *window = k < PRISM_OSCS ? prism_string_window(&worker_voices[v], (worker_params[v] ? worker_params[v] : &active_params), k)
+                    : prism_comb_window(&worker_voices[v], (worker_params[v] ? worker_params[v] : &active_params), k - PRISM_OSCS);
             if (!window->ring)
                 continue;
             /* Each model can write at most one value per sample to its own ring. */
@@ -421,6 +484,16 @@ static void worker_delay_checkpoint(unsigned frames, int restore)
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t start = plat_ticks24();
+    perf_capture = (++perf_round & 31u) == 0u;
+#ifdef PLAT_HOST
+    perf_capture |= perf_test;
+#endif
+    if (perf_capture && perf_blocks >= 256u) {
+        memset(perf_ticks, 0, sizeof perf_ticks);
+        memset(lane_stats, 0, sizeof lane_stats);
+        perf_blocks = 0;
+    }
+    lane_stats[0].clock = lane_stats[1].clock = plat_ticks24;
     prepare_patch();
     int single_core = !FM1B_CPU2 || !plat_cpu2_on();
     unsigned complexity = (unsigned)(render_params.complexity + render_params.global_cost);
@@ -474,11 +547,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         effective_voices = limit;
         prism_set_voice_limit(&synth, limit);
     }
-    unsigned active = 0, worker_active = 0;
+    unsigned active = 0, active_mask = 0;
     for (unsigned i = 0; i < PRISM_VOICES; i++) {
         if (synth.voice[i].stage != PRISM_IDLE || synth.voice[i].tail != 0.0f) {
             active++;
-            worker_active += i >= HALF_VOICES;
+            active_mask |= 1u << i;
         }
     }
     if (active) {
@@ -490,31 +563,64 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
         }
     }
+    uint32_t control_end = perf_capture ? plat_ticks24() : 0;
     /* Keep the committed lane intact so a failed worker can be rerun from its original state. */
     int offloaded = 0;
-    if (worker_active && worker_active < active && !single_core && FM1B_CPU2) {
-        memcpy(worker_voices, synth.voice + HALF_VOICES, sizeof worker_voices);
-        worker_delay_checkpoint(n, 0);
-        offloaded = plat_cpu2_run(render_worker, n);
+    unsigned worker_mask = 0;
+    last_worker_ticks = 0;
+    uint32_t launch = control_end;
+    if (active > 1 && !single_core && FM1B_CPU2) {
+        worker_mask = split_lanes(active_mask);
+        if (worker_mask) {
+            worker_delay_checkpoint(n, 0);
+            launch = perf_capture ? plat_ticks24() : 0;
+            offloaded = plat_cpu2_run(render_worker, n);
+        }
     }
-    prism_render_lane_mod(synth.voice, HALF_VOICES, &active_params, voice_params, mix_a[0], mix_a[1],
-                      active_params.global_source ? mod_a : 0, n);
-    if (FM1B_CPU2 && offloaded && plat_cpu2_wait() == 0)
-        memcpy(synth.voice + HALF_VOICES, worker_voices, sizeof worker_voices);
-    else {
+    uint32_t primary_start = perf_capture ? plat_ticks24() : 0;
+    prism_render_lane_measured(synth.voice, PRISM_VOICES, &active_params, voice_params,
+                               mix_a[0], mix_a[1], active_params.global_source ? mod_a : 0,
+                               n, profile_lane(0), offloaded ? active_mask & ~worker_mask : active_mask);
+    uint32_t primary_end = perf_capture ? plat_ticks24() : 0;
+    if (FM1B_CPU2 && offloaded && plat_cpu2_wait() == 0) {
+        for (unsigned w = 0; w < worker_count; w++)
+            synth.voice[worker_slots[w]] = worker_voices[w];
+    } else {
         if (offloaded)
             worker_delay_checkpoint(n, 1);
-        prism_render_lane_mod(synth.voice + HALF_VOICES, HALF_VOICES, &active_params, voice_params + HALF_VOICES, mix_b[0], mix_b[1],
-                          active_params.global_source ? mod_b : 0, n);
+        prism_render_lane_measured(synth.voice, PRISM_VOICES, &active_params, voice_params,
+                                   mix_b[0], mix_b[1], active_params.global_source ? mod_b : 0,
+                                   n, profile_lane(0), offloaded ? worker_mask : 0);
     }
+    uint32_t output_start = perf_capture ? plat_ticks24() : 0;
     prism_output_chain(&synth, &active_params, &active_fx, lr, mix_a[0], mix_a[1], mix_b[0], mix_b[1],
                     active_params.global_source ? mod_a : 0, active_params.global_source ? mod_b : 0,
                     n, master_q12, values[PARAM_LEVEL], values[PARAM_PAN]);
     uint32_t ticks = plat_ticks24() - start;
+    if (perf_capture) {
+        profile_record(PERF_CONTROL, control_end - start);
+        profile_record(PERF_PREPARE, (offloaded ? launch : primary_start) - control_end);
+        profile_record(PERF_PRIMARY, primary_end - primary_start + (offloaded ? 0 : output_start - primary_end));
+        profile_record(PERF_WORKER, last_worker_ticks);
+        profile_record(PERF_WAIT, offloaded ? output_start - primary_end : 0);
+        profile_record(PERF_OUTPUT, start + ticks - output_start);
+        profile_record(PERF_TOTAL, ticks);
+        perf_blocks++;
+    }
     if (ticks > peak_ticks[active])
         peak_ticks[active] = ticks;
-    if (ticks > LOAD_FLOOR_TICKS && active > 1 && load_cap >= active)
+    if (ticks > LOAD_FLOOR_TICKS && active > 1 && load_cap >= active) {
         load_cap = active - 1u;
+        headroom_blocks = 0;
+    } else if (!active && !synth.held_count && load_cap < PRISM_VOICES) {
+        /* Probe a higher cap only after releases have finished and the instrument is idle. */
+        if (ticks < LOAD_FLOOR_TICKS / 2 && ++headroom_blocks >= 64u) {
+            load_cap++;
+            headroom_blocks = 0;
+        }
+    } else {
+        headroom_blocks = 0;
+    }
 }
 
 void app_panic(void)
@@ -665,8 +771,11 @@ void app_init(void)
     prism_attach_combs(&synth, comb_memory);
     synth.fx.memory = &fx_memory;
     memset(peak_ticks, 0, sizeof peak_ticks);
+    memset(perf_ticks, 0, sizeof perf_ticks);
+    memset(lane_stats, 0, sizeof lane_stats);
+    perf_blocks = perf_round = perf_capture = 0;
     load_cap = PRISM_VOICES;
-    last_complexity = last_fx_cost = 0;
+    last_complexity = last_fx_cost = headroom_blocks = 0;
     prism_init_models();
     if (FM1B_CPU2)
         plat_cpu2_set(1);
@@ -703,8 +812,29 @@ void app_init(void)
     effective_voices = render_params.limit;
 }
 
+static void perf_report(void (*line)(const char *));
 #include "src/ui/panel.h"
 #include "src/ui/splash.h"
+
+static void perf_report(void (*line)(const char *))
+{
+    char text[88];
+    char *out = append_number(append_text(text, "M8 PERF BLOCKS "), (int)perf_blocks, 1);
+    for (unsigned i = 0; i < PERF_COUNT; i++)
+        out = append_number(append_text(out, " "), (int)(perf_ticks[i] / (perf_blocks ? perf_blocks : 1u)), 1);
+    line(text);
+    for (unsigned lane = 0; lane < 2; lane++) {
+        out = append_number(append_text(text, "M8 PERF LANE "), (int)lane, 1);
+        out = append_number(append_text(out, " "), (int)lane_stats[lane].samples, 1);
+        for (unsigned k = 0; k < PRISM_STAGE_COUNT; k++)
+            out = append_number(append_text(out, " "), (int)lane_stats[lane].ticks[k], 1);
+        line(text);
+        out = append_number(append_text(text, "M8 PERF FAST "), (int)lane, 1);
+        out = append_number(append_text(out, " "), (int)lane_stats[lane].fast_samples, 1);
+        append_number(append_text(out, " "), (int)lane_stats[lane].fast_ticks, 1);
+        line(text);
+    }
+}
 
 void app_log(void (*line)(const char *text))
 {
@@ -747,4 +877,5 @@ void app_log(void (*line)(const char *text))
     out = append_number(append_text(arp_line, "M7 ARP PEAK T24 "), (int)arp_peak_ticks, 1);
     append_number(append_text(out, " KEYS "), arp.count, 1);
     line(arp_line);
+    perf_report(line);
 }

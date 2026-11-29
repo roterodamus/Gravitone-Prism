@@ -65,3 +65,8 @@
 
 - M7.1 / Add the Side keyboard layout and keep layout and lock as independent Global settings. ALGORITHM on Chord steps through Top Latched, Top Held, Side Latched and Side Held. Keep Top Latched as the default for existing settings.
 - M7.1 / Resolve chord-button gestures from the CoralFlower specification. Compatible extensions combine. When qualities conflict, choose the one with the most buttons and use the most recent press to break ties. Top retains its Hold key. Side uses its last black key for pitch.
+
+- M8 / Review InfeKt `sy_int.h`, `synth.c` control blocks and SY_PROF, and `fm1.toml` at `1dae60d4`. Borrow the design ideas of precomputed coefficients, timing stages and independent render lanes. The licence and provenance identify fitted sound and pattern tables, so M8 uses our existing generators and original code.
+- M8 / Interpolate output level and pan and static cutoff coefficients across one audio block. Keep the 16-sample coefficient cadence for envelope and FM-driven filters. Skip source clears and feedback calculations when their inputs make them redundant.
+- M8 / Put the measured sine/Moog kernel and dry output mixer in checked RAM and use fm1-base's packed layout. Choose worker voices by prepared cost. Keep a private snapshot and delay-window rollback for a dropped worker.
+- M8 / Reclaim voices after the release envelope falls below −120 dB of gain. Keep the 78% deadline threshold and restore one voice of headroom after 64 quiet blocks. Credit the measured sine path in fallback allocation and retain heavy caps for device verification.

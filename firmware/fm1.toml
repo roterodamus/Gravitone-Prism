@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 name = "Gravitone"
-id_prefix = "FM-1_8471"
+id_prefix = "FM-1_848"
 usb_manufacturer = "Gravitone"
 usb_product = "Gravitone"
 words = "words.tsv"
 o2 = ["engine/synth.c"]
+o2_cflags = ["-DPRISM_DEVICE_DSP"]
+ram_layout = "packed"
 ble = true
 ble_central = true
 ble_stack = "own"
@@ -17,5 +19,5 @@ cpu2_stack = 4096
 licence = "GPL-3.0-only"
 author = "Gravitone contributors"
 tagline = "An original synthesizer for the FM-1"
-description = "M7.1 polyphonic synthesizer with Top and Side chord playing, arpeggiation, global controls and patch management."
+description = "M8 polyphonic synthesizer with Top and Side chord playing, arpeggiation, global controls and patch management."
 tags = ["synth"]

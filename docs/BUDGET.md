@@ -438,3 +438,49 @@ Core 2 stayed active with zero failures. The sine fixture recorded a peak of 90,
 ### M7.1 Side layout and chord gestures
 
 The `FM-1_847100` build uses 305,728 bytes of app flash, 5,256 bytes of RAM code, 93,712 bytes of static RAM and 335,192 bytes of pool. The chord gesture state and expanded note buffers add 112 bytes of static RAM over M7. The host simulator verified five-note Top voicings and seven-note Side voicings. The existing allocator still determines how many of those notes sound together. Device CPU for M7.1 is pending the hardware check.
+
+## M8 performance pass
+
+The profiling baseline is M7.1 at `2c0d6cb` with the same stage probes added. The runs used the Intel Core i5-4590 host simulator, requested eight voices, played the same notes by USB MIDI and took the median of five runs. The simulator calls the second render lane synchronously. Times in both lane columns identify the work assigned to each core. Actual FM-1 overlap, wait time and XIP cache gains need the device run.
+
+| Patch | Voices with two lanes, before → after | Voices in one-core fallback, before → after | Host ticks/block with two lanes, before → after |
+| --- | ---: | ---: | ---: |
+| Sine, single Moog | 8 → 8 | 5 → 7 | 2,716 → 1,672 |
+| Triple Supersaw | 5 → 5 | 3 → 3 | 3,626 → 3,440 |
+| Triple Formant | 5 → 5 | 3 → 3 | 3,564 → 3,414 |
+| Triple String | 4 → 4 | 2 → 2 | 2,094 → 1,885 |
+| Three saws, two FM sends, stereo F1/F2 | 3 → 3 | 1 → 1 | 1,556 → 1,327 |
+| Sine with F3, distortion and reverb | 8 → 8 | 3 → 4 | 3,254 → 2,228 |
+
+These are sounding voices after eight note-ons in the host. The M8 device retains the requested polyphony ceiling of eight and the 78% block deadline guard. The host time for an eight-note sine release dropped from 2,278 to 1,456 ticks per block over its first 200 ms. Three held sine notes dropped from 1,052 to 654 ticks per block. Heavy patch caps remain at the measured M7.1 settings for the M8 hardware check.
+
+### Stage measurements
+
+All figures are ticks of the host's 24 MHz reference timer. Lane and output totals are per 256-frame block. Oscillator, filter and amp figures are per sampled voice-frame and include clock-read overhead. The hot sine kernel combines oscillator, filter and amp work in a single RAM call, so it has a combined measurement.
+
+| Patch and stage | Primary before → after | Worker before → after |
+| --- | ---: | ---: |
+| Sine, render lane | 1,312 → 812 | 1,353 → 822 |
+| Supersaw, render lane | 2,123 → 2,033 | 1,426 → 1,368 |
+| Supersaw, oscillator | 2.44 → 2.38 | 2.47 → 2.48 |
+| Supersaw, filter | 1.22 → 1.02 | 1.25 → 1.03 |
+| Supersaw, amp | 0.60 → 0.52 | 0.60 → 0.51 |
+| Coupled saws, render lane | 992 → 864 | 493 → 424 |
+| Sine RAM kernel, combined per voice-frame | 0.78 | 0.79 |
+
+Control averaged about 2 ticks/block in the six steady fixtures. Lane setup used 2–5 ticks in M8. The dry sine output stage went from 52 to 27 ticks/block. F3, distortion, reverb and limiting together went from 616 to 550 ticks/block. The simulated join is synchronous and measures little beyond handing the worker result back.
+
+Re-run with `python3 host/profile_m8.py firmware/build/host/gravitone_host` and add `--single-core` for the fallback. In the USB diagnostic, `M8 PERF BLOCKS` gives the sample count followed by mean ticks per block for controls, lane setup, primary render, worker render, join, output and total. `M8 PERF LANE` gives the lane number, sampled voice-frame count and total oscillator, filter and amp ticks. `M8 PERF FAST` gives the lane number, voice-frames and total ticks for the combined sine kernel. Capture **Report a problem** while holding a steady chord to sample the patch in use.
+
+### Device build
+
+| Resource, identity `FM-1_84800` | Bytes |
+| --- | ---: |
+| App image | 309,320 |
+| RAM code | 6,624 |
+| Static data and BSS | 93,904 |
+| Pool | 335,192 |
+| Packed SRAM used / available | 435,720 / 475,136 |
+| Packed SRAM free | 39,416 |
+
+The two checked RAM kernels account for 1,368 bytes. The application pack remains 616,816 bytes. The device builder verified single-precision code, register access through the BSP, and the own Bluetooth stack.

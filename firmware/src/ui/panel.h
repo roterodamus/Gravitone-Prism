@@ -1196,9 +1196,27 @@ void app_frame(void)
 }
 
 #ifdef PLAT_HOST
+static void print_performance(const char *line)
+{
+    puts(line);
+}
+
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "voices")) {
+    if (!strcmp(what, "profile_single")) {
+        plat_cpu2_set(0);
+        *got = !plat_cpu2_on();
+    } else if (!strcmp(what, "profile_start")) {
+        perf_test = 1;
+        perf_blocks = 0;
+        memset(perf_ticks, 0, sizeof perf_ticks);
+        memset(lane_stats, 0, sizeof lane_stats);
+        *got = 1;
+    } else if (!strcmp(what, "profile_end")) {
+        perf_report(print_performance);
+        *got = perf_blocks != 0;
+        perf_test = 0;
+    } else if (!strcmp(what, "voices")) {
         *got = 0;
         for (unsigned i = 0; i < PRISM_VOICES; i++)
             *got += synth.voice[i].stage != PRISM_IDLE && synth.voice[i].stage != PRISM_RELEASE;

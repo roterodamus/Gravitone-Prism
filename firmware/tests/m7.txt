@@ -40,7 +40,7 @@ turn SELECT 1
 expect global_menu 3
 said CPU
 turn SELECT 1
-said Gravitone M7
+said USB INSTALLER FOR RECOVERY
 turn SELECT 1
 expect ble_page 1
 tap GLO

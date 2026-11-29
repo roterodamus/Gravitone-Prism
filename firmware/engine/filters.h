@@ -67,7 +67,7 @@ static void filter_prepare(struct prism_filter *f, const struct prism_filter_con
     filter_tune(f, (float)c->cutoff * 0.01f);
 }
 
-static inline float ladder_input(float x, float feedback_gain, float clip)
+static inline __attribute__((always_inline)) float ladder_input(float x, float feedback_gain, float clip)
 {
     float q = fm_fabsf(x) * clip;
     float a = feedback_gain;
@@ -77,11 +77,14 @@ static inline float ladder_input(float x, float feedback_gain, float clip)
         : x * 2.0f / (1.0f + q + a + fm_sqrtf(diff * diff + 4.0f * a));
 }
 
-static inline float ladder_step(float input, float state[4], const struct prism_filter *p)
+static inline __attribute__((always_inline)) float ladder_step(float input, float state[4], const struct prism_filter *p)
 {
     float g = p->g[0];
-    float rest = p->pole * (state[3] + g * (state[2] + g * (state[1] + g * state[0])));
-    float x = p->drive * input - p->feedback * rest;
+    float x = p->drive * input;
+    if (p->feedback != 0.0f) {
+        float rest = p->pole * (state[3] + g * (state[2] + g * (state[1] + g * state[0])));
+        x -= p->feedback * rest;
+    }
     float clip = p->model == PRISM_POLYVOX ? (x >= 0.0f ? 0.42f : 0.29f) : 0.25f;
     float u = ladder_input(x, p->feedback_gain, clip);
     float tap[4], y = u;
@@ -187,6 +190,40 @@ static inline float filter_sample(struct prism_filter_state *s, const struct pri
     case 8: return input + high;
     default: return low;
     }
+}
+
+struct filter_ramp {
+    float g[4], inv[3], pole, feedback_gain, delay;
+};
+
+static int filter_ramp_start(struct prism_filter *filter, struct prism_filter_state *state,
+                             struct filter_ramp *step, unsigned frames)
+{
+    if (!frames || state->position == filter->position)
+        return 0;
+    struct prism_filter target = *filter;
+    filter_tune(filter, state->position);
+    state->position = target.position;
+    float inv = 1.0f / (float)frames;
+    for (unsigned k = 0; k < 4; k++)
+        step->g[k] = (target.g[k] - filter->g[k]) * inv;
+    for (unsigned k = 0; k < 3; k++)
+        step->inv[k] = (target.inv[k] - filter->inv[k]) * inv;
+    step->pole = (target.pole - filter->pole) * inv;
+    step->feedback_gain = (target.feedback_gain - filter->feedback_gain) * inv;
+    step->delay = (target.delay - filter->delay) * inv;
+    return 1;
+}
+
+static inline void filter_ramp_step(struct prism_filter *f, const struct filter_ramp *step)
+{
+    for (unsigned k = 0; k < 4; k++)
+        f->g[k] += step->g[k];
+    for (unsigned k = 0; k < 3; k++)
+        f->inv[k] += step->inv[k];
+    f->pole += step->pole;
+    f->feedback_gain += step->feedback_gain;
+    f->delay += step->delay;
 }
 
 static void filter_update(struct prism_filter *f, struct prism_filter_state *s,

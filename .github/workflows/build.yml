@@ -37,10 +37,10 @@ jobs:
           node host/test_patches.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: gravitone-m7.1
+          name: gravitone-m8
           if-no-files-found: error
           path: |
             firmware/build/gravitone.fwsc
             firmware/build/firmware.json
-            build/gravitone-m7.1-offline.zip
+            build/gravitone-m8-offline.zip
             build/site

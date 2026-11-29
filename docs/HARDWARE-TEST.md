@@ -165,8 +165,8 @@ Use [the M7 offline installer](../build/gravitone-m7-offline.zip) with **Also in
 - [x] Flash M7 and confirm the Gravitone splash, saved patch, four banks and learned MIDI CC carry forward.
 - [x] With GLO → ACCEL off, turn CUTOFF one detent each way. Confirm each detent changes it by one percentage point, including a quick turn of several detents.
 - [x] Enable ACCEL. Compare slow and fast turns, then hold OCT+ while turning quickly. Press SAVE, switch patches and power-cycle. Confirm ACCEL stays on until you turn it off.
-- [ ] On GLO, try velocity curve, LED dim and tuning. On GLOBAL MIDI, try channel filtering, transpose and sustain on USB or TRS. USB audio verified MIDI filtering, transpose, sustain and tuning. The velocity and LED settings responded to panel controls over USB. Physical key response and LED dimming remain open.
-- [ ] Under GLO, use SELECT to reach CPU and About, then BT MIDI. Pair a keyboard and verify notes. Check the GLO pages are skipped in the synth page sequence. USB verified navigation and wraparound. Pairing a Bluetooth keyboard and playing it remain open.
+- [x] On GLO, try velocity curve, LED dim and tuning. On GLOBAL MIDI, try channel filtering, transpose and sustain on USB or TRS. USB audio verified MIDI filtering, transpose, sustain and tuning. The velocity and LED settings responded to panel controls over USB. The owner confirmed physical key response and LED dimming.
+- [x] Under GLO, use SELECT to reach CPU and About, then BT MIDI. Pair a keyboard and verify notes. Check the GLO pages are skipped in the synth page sequence. USB verified navigation and wraparound. The owner confirmed Bluetooth keyboard pairing and note input.
 - [x] Press PLAY and play white keys alone, then with an upper chord form. Try HELD and LATCHED, rightmost upper-key HOLD, and glide. Compare held, selected, root and tonic LED levels.
 - [x] Compare OFF, ROOTS and FULL with a different tonic and scale. Open SEL and PRESETS while playing, then use PLAY to return to Chord and PLAY again to exit.
 - [x] Enable ARP. Try direction, octaves, step rest/accent/tie, swing, latch, hold and key track. Check the pattern LEDs and that releases stop notes.
@@ -176,7 +176,19 @@ Use [the M7 offline installer](../build/gravitone-m7-offline.zip) with **Also in
 
 Use [the M7.1 offline installer](../build/gravitone-m7.1-offline.zip) with **Also install m-bootloader** unchecked.
 
-- [ ] Press PLAY and turn ALGORITHM through Top Latched, Top Held, Side Latched and Side Held. Change LAYOUT under Chord Setup, press SAVE and confirm it survives a restart and preset change.
-- [ ] In Top Latched, hold M6 and M9 together and play a root. Verify both additions are audible and remain selected when the buttons are released. Add m7 during the gesture and verify the two major buttons win.
-- [ ] In Side Held, hold the leftmost black key with the first four white keys, then play a root. Verify the major chord with added 2, 4, flat 7 and 9 with quantize off. Set VOICES high enough for all seven notes on a light patch.
-- [ ] In Side, play a black root beyond the three quality keys. Verify it plays its printed pitch with quantize off and snaps to the scale in ROOTS. Switch between Held and Latched and verify the chord and LEDs follow or retain the combined selection.
+- [x] Press PLAY and turn ALGORITHM through Top Latched, Top Held, Side Latched and Side Held. Change LAYOUT under Chord Setup, press SAVE and confirm it survives a restart and preset change.
+- [x] In Top Latched, hold M6 and M9 together and play a root. Verify both additions are audible and remain selected when the buttons are released. Add m7 during the gesture and verify the two major buttons win.
+- [x] In Side Held, hold the leftmost black key with the first four white keys, then play a root. Verify the major chord with added 2, 4, flat 7 and 9 with quantize off. Set VOICES high enough for all seven notes on a light patch.
+- [x] In Side, play a black root beyond the three quality keys. Verify it plays its printed pitch with quantize off and snaps to the scale in ROOTS. Switch between Held and Latched and verify the chord and LEDs follow or retain the combined selection.
+
+## M8 Performance and dual-core profiling
+
+Use [the M8 offline installer](../build/gravitone-m8-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] Flash M8. Confirm splash, saved patch, banks, learned CC and Bluetooth keyboard pairing carry forward.
+- [ ] On a single sine, request eight voices and hold eight notes. Check effective voices, CPU and xruns under GLO → CPU. Capture **Report a problem** while playing for both lane timings.
+- [ ] Repeat with three Supersaw, three Formant and three String oscillators. Report effective voices, CPU, xruns and the diagnostics.
+- [ ] Repeat with two FM sends and F1/F2 in stereo. Open F3, distortion and reverb, then capture the output-stage profile.
+- [ ] Sweep MASTER, LEVEL, PAN and cutoff on a held note. Listen for stepping or clicks and confirm stereo pan, filter response and MASTER mute.
+- [ ] Overlap sustained notes and long releases with new notes. Confirm release tails fade and short-note chords stay responsive, including arp chord mode.
+- [ ] Switch between heavy and light patches, then repeat a chord. Check that moving to a light patch restores headroom and that core failures and xruns stay at zero.
