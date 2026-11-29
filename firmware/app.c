@@ -32,7 +32,8 @@ static struct {
     uint32_t keys, buttons, meter_at, cpu, xruns;
     int battery, charging;
     uint8_t key_notes[NKEYS];
-    uint8_t oct_fine;
+    uint8_t oct_fine, home_pending;
+    uint32_t home_started;
     unsigned page;
     int ble_page, ble_count, ble_status, dirty, redraw;
     const char *status;

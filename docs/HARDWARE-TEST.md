@@ -110,3 +110,9 @@ Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also in
 - [x] Select EVO TABLE and switch TABLE from MORPH to SPECTRAL on the oscillator's KEY page. Compare sustained notes and check for clicks when switching.
 - [ ] With eight voices requested, compare all effects bypassed against all effects active. The initial dry ramp logged one xrun at seven active voices. This check remains open.
 - [ ] Save an effect setting and a Spectral-table variant. Power cycle the FM-1 and confirm both return. This passed in the simulator.
+
+## M5.1 Macro menu
+
+- [ ] Hold HOME to open MACROS. Release it and turn SELECT through assignments. Check that the top global page count is absent.
+- [ ] Press SEQ from a macro assignment, then turn SELECT through the synth pages. Confirm the global counter returns and macro pages are skipped.
+- [ ] Open MACROS again and tap HOME to return to PLAY.

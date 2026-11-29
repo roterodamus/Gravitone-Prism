@@ -371,3 +371,7 @@ Core 2 stayed available with zero failures and reported a 1,216-byte worker stac
 USB stereo capture measured alternating echoes spaced by 150 ms in free mode, 250 ms with an internal 120 BPM half-beat, and about 210 ms with a 150 BPM MIDI half-beat. The larger reverb produced a longer decay and the 85 ms pre-delay shifted its onset by about 90 ms. Stereo chorus and each phaser stage count changed the output. Compression reduced steady RMS from 144.2 to 10.8 PCM counts with the tested threshold and ratio. Raising makeup increased it to 33.7 counts. MASTER muted the delay tail. Switching MORPH and SPECTRAL mid-note produced no large sample discontinuity in the capture.
 
 M5 read the previous settings record containing 440 M4 parameter entries and one MIDI mapping entry. The saved M4 patch played with effects bypassed. All 470 live values were verified after restoration and the saved record was unchanged. SAVE and reboot of M5 effect and table values passed in the host simulator. Physical save and power cycle are open.
+
+### M5.1 menu build
+
+The Macro menu update built as `FM-1_845100`. App flash measured 228,636 bytes, with 86,400 bytes of static RAM and 335,192 bytes of pool RAM. This update changes panel navigation. The M5 dry polyphony underrun remains open.

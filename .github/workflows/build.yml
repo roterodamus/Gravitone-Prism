@@ -36,10 +36,10 @@ jobs:
           node host/test_installer.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: prism-fm1-m5
+          name: prism-fm1-m5.1
           if-no-files-found: error
           path: |
             firmware/build/prism-fm1.fwsc
             firmware/build/firmware.json
-            build/prism-fm1-m5-offline.zip
+            build/prism-fm1-m5.1-offline.zip
             build/site

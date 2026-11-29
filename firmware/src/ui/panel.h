@@ -179,7 +179,7 @@ struct page_section {
 
 /* Only synth parameter pages enter this order. Global and performance menus keep their own navigation. */
 static const struct page_section page_sections[] = {
-    {2, {PAGE_PLAY, PAGE_MACROS}},
+    {1, {PAGE_PLAY}},
     {3, {PAGE_OSC_1, PAGE_OSC_1_SHP, PAGE_OSC_1_KEY}},
     {3, {PAGE_OSC_2, PAGE_OSC_2_SHP, PAGE_OSC_2_KEY}},
     {3, {PAGE_OSC_3, PAGE_OSC_3_SHP, PAGE_OSC_3_KEY}},
@@ -215,10 +215,6 @@ static const struct page_section page_sections[] = {
     {2, {PAGE_MOD_8, PAGE_MOD_8_CURVE}},
     {2, {PAGE_MOD_9, PAGE_MOD_9_CURVE}},
     {2, {PAGE_MOD_10, PAGE_MOD_10_CURVE}},
-    {8, {PAGE_MAC_1_MAP_1, PAGE_MAC_1_MAP_2, PAGE_MAC_1_MAP_3, PAGE_MAC_1_MAP_4, PAGE_MAC_1_MAP_5, PAGE_MAC_1_MAP_6, PAGE_MAC_1_MAP_7, PAGE_MAC_1_MAP_8}},
-    {8, {PAGE_MAC_2_MAP_1, PAGE_MAC_2_MAP_2, PAGE_MAC_2_MAP_3, PAGE_MAC_2_MAP_4, PAGE_MAC_2_MAP_5, PAGE_MAC_2_MAP_6, PAGE_MAC_2_MAP_7, PAGE_MAC_2_MAP_8}},
-    {8, {PAGE_MAC_3_MAP_1, PAGE_MAC_3_MAP_2, PAGE_MAC_3_MAP_3, PAGE_MAC_3_MAP_4, PAGE_MAC_3_MAP_5, PAGE_MAC_3_MAP_6, PAGE_MAC_3_MAP_7, PAGE_MAC_3_MAP_8}},
-    {8, {PAGE_MAC_4_MAP_1, PAGE_MAC_4_MAP_2, PAGE_MAC_4_MAP_3, PAGE_MAC_4_MAP_4, PAGE_MAC_4_MAP_5, PAGE_MAC_4_MAP_6, PAGE_MAC_4_MAP_7, PAGE_MAC_4_MAP_8}},
     {1, {PAGE_CHORUS}},
     {2, {PAGE_PHASER, PAGE_PHASER_SETUP}},
     {2, {PAGE_DELAY, PAGE_DELAY_CLOCK}},
@@ -227,16 +223,24 @@ static const struct page_section page_sections[] = {
     {1, {PAGE_MOD_CLOCK}},
 };
 
+static const struct page_section macro_sections[] = {
+    {1, {PAGE_MACROS}},
+    {8, {PAGE_MAC_1_MAP_1, PAGE_MAC_1_MAP_2, PAGE_MAC_1_MAP_3, PAGE_MAC_1_MAP_4, PAGE_MAC_1_MAP_5, PAGE_MAC_1_MAP_6, PAGE_MAC_1_MAP_7, PAGE_MAC_1_MAP_8}},
+    {8, {PAGE_MAC_2_MAP_1, PAGE_MAC_2_MAP_2, PAGE_MAC_2_MAP_3, PAGE_MAC_2_MAP_4, PAGE_MAC_2_MAP_5, PAGE_MAC_2_MAP_6, PAGE_MAC_2_MAP_7, PAGE_MAC_2_MAP_8}},
+    {8, {PAGE_MAC_3_MAP_1, PAGE_MAC_3_MAP_2, PAGE_MAC_3_MAP_3, PAGE_MAC_3_MAP_4, PAGE_MAC_3_MAP_5, PAGE_MAC_3_MAP_6, PAGE_MAC_3_MAP_7, PAGE_MAC_3_MAP_8}},
+    {8, {PAGE_MAC_4_MAP_1, PAGE_MAC_4_MAP_2, PAGE_MAC_4_MAP_3, PAGE_MAC_4_MAP_4, PAGE_MAC_4_MAP_5, PAGE_MAC_4_MAP_6, PAGE_MAC_4_MAP_7, PAGE_MAC_4_MAP_8}},
+};
+
 enum { FIRST_SEL_SECTION = 1, LAST_SEL_SECTION = 9, FIRST_SEQ_SECTION = 10, LAST_SEQ_SECTION = 14,
        FIRST_ENV_SECTION = 15, LAST_ENV_SECTION = 19, FIRST_LFO_SECTION = 20, LAST_LFO_SECTION = 25,
-       FIRST_MOD_SECTION = 26, LAST_MOD_SECTION = 35, FIRST_MAC_SECTION = 36, LAST_MAC_SECTION = 39,
-       FIRST_FX_SECTION = 40, LAST_FX_SECTION = 44,
+       FIRST_MOD_SECTION = 26, LAST_MOD_SECTION = 35,
+       FIRST_FX_SECTION = 36, LAST_FX_SECTION = 40,
        SECTION_COUNT = sizeof page_sections / sizeof *page_sections };
 
-static unsigned find_section(unsigned *position)
+static unsigned find_page(const struct page_section *sections, unsigned count, unsigned *position)
 {
-    for (unsigned i = 0; i < sizeof page_sections / sizeof *page_sections; i++) {
-        const struct page_section *section = &page_sections[i];
+    for (unsigned i = 0; i < count; i++) {
+        const struct page_section *section = &sections[i];
         for (unsigned k = 0; k < section->count; k++) {
             if (section->pages[k] == prism_ui.page) {
                 *position = k;
@@ -245,7 +249,20 @@ static unsigned find_section(unsigned *position)
         }
     }
     *position = 0;
-    return sizeof page_sections / sizeof *page_sections;
+    return count;
+}
+
+static unsigned find_section(unsigned *position)
+{
+    return find_page(page_sections, SECTION_COUNT, position);
+}
+
+enum { MACRO_SECTION_COUNT = sizeof macro_sections / sizeof *macro_sections, HOME_HOLD_MS = 450 };
+
+static int in_macro_menu(void)
+{
+    unsigned position;
+    return find_page(macro_sections, MACRO_SECTION_COUNT, &position) < MACRO_SECTION_COUNT;
 }
 
 static void next_bookmark(unsigned first, unsigned last)
@@ -275,16 +292,51 @@ static unsigned select_page(int32_t turn)
 {
     unsigned position;
     unsigned group = find_section(&position);
-    if (group == SECTION_COUNT)
-        return prism_ui.page;
-    int count = (int)global_count();
-    unsigned next = (unsigned)(((int)global_index(group, position) + turn % count + count) % count);
-    for (unsigned i = 0; i < SECTION_COUNT; i++) {
-        if (next < page_sections[i].count)
-            return page_sections[i].pages[next];
-        next -= page_sections[i].count;
+    const struct page_section *sections = page_sections;
+    unsigned groups = SECTION_COUNT;
+    if (group == SECTION_COUNT) {
+        sections = macro_sections;
+        groups = MACRO_SECTION_COUNT;
+        group = find_page(sections, groups, &position);
+        if (group == groups)
+            return prism_ui.page;
+    }
+    unsigned total = 0;
+    for (unsigned i = 0; i < groups; i++) {
+        if (i < group)
+            position += sections[i].count;
+        total += sections[i].count;
+    }
+    int count = (int)total;
+    unsigned next = (unsigned)(((int)position + turn % count + count) % count);
+    for (unsigned i = 0; i < groups; i++) {
+        if (next < sections[i].count)
+            return sections[i].pages[next];
+        next -= sections[i].count;
     }
     return prism_ui.page;
+}
+
+static void home_button(uint32_t buttons, uint32_t pressed, uint32_t released)
+{
+    const uint32_t sections = (1u << B_SEL) | (1u << B_SEQ) | (1u << B_ENV) |
+        (1u << B_LFO) | (1u << B_FX) | (1u << B_EDIT) | (1u << B_GLO);
+    uint32_t now = plat_ms();
+    if (pressed & (1u << B_HOME)) {
+        prism_ui.home_started = now;
+        prism_ui.home_pending = 1;
+    }
+    if (pressed & sections)
+        prism_ui.home_pending = 0;
+    if (!prism_ui.home_pending)
+        return;
+    if (released & (1u << B_HOME)) {
+        prism_ui.home_pending = 0;
+        open_page(now - prism_ui.home_started >= HOME_HOLD_MS ? PAGE_MACROS : PAGE_PLAY);
+    } else if ((buttons & (1u << B_HOME)) && now - prism_ui.home_started >= HOME_HOLD_MS) {
+        prism_ui.home_pending = 0;
+        open_page(PAGE_MACROS);
+    }
 }
 
 static void change_param(unsigned index, int32_t turn, int step)
@@ -338,25 +390,18 @@ void app_input_only(void)
     }
     panel_pressure = max_pressure;
 #endif
+    home_button(buttons, pressed, released);
     if ((pressed & (1u << B_GLO)) && FM1B_BLE_CENTRAL) {
         if (prism_ui.ble_page) {
             open_page(prism_ui.page);
         } else {
+            if (in_macro_menu())
+                prism_ui.page = PAGE_PLAY;
             prism_ui.ble_page = prism_ui.redraw = 1;
             prism_ui.status = 0;
             btdev_page(1);
             say_page();
         }
-    }
-    if (pressed & (1u << B_HOME)) {
-        unsigned position;
-        unsigned group = find_section(&position);
-        if (!prism_ui.ble_page && prism_ui.page == PAGE_MACROS)
-            open_page(PAGE_MAC_1_MAP_1);
-        else if (!prism_ui.ble_page && group >= FIRST_MAC_SECTION && group < LAST_MAC_SECTION)
-            open_page(page_sections[group + 1u].pages[0]);
-        else
-            open_page(PAGE_MACROS);
     }
     if (pressed & (1u << B_REC)) {
         uint32_t lock = plat_lock();
@@ -481,7 +526,14 @@ static void draw_page(void)
     if (!prism_ui.ble_page) {
         unsigned position;
         unsigned group = find_section(&position);
-        unsigned count = group < sizeof page_sections / sizeof *page_sections ? page_sections[group].count : 1u;
+        unsigned count = 1;
+        if (group < SECTION_COUNT) {
+            count = page_sections[group].count;
+        } else {
+            unsigned section = find_page(macro_sections, MACRO_SECTION_COUNT, &position);
+            if (section < MACRO_SECTION_COUNT)
+                count = macro_sections[section].count;
+        }
         char *counter = append_number(text, (int)position + 1, 1);
         append_number(append_text(counter, "/"), (int)count, 1);
         cv_text(12, 36, &FONT_XS, text, C_GRAY);
@@ -534,6 +586,8 @@ static void draw_page(void)
         if (prism_ui.page >= PAGE_VOICE && prism_ui.page <= PAGE_DRIFT) {
             append_number(append_text(text, "EFFECTIVE VOICES "), (int)effective_voices, 1);
             cv_text(12, 176, &FONT_XS, text, C_GRAY);
+        } else if (in_macro_menu()) {
+            cv_text(12, 176, &FONT_XS, "SELECT PAGE   HOME EXIT", C_GRAY);
         } else {
             cv_text(12, 176, &FONT_XS, "SEL OSC   SEQ FILTER   ENV AMP", C_GRAY);
         }

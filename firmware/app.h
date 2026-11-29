@@ -4,7 +4,7 @@
 
 #define APP_NAME "PRISM-FM1"
 #ifndef APP_VERSION
-#define APP_VERSION "M5"
+#define APP_VERSION "M5.1"
 #endif
 #define APP_SPLASH_RGB RGB(93, 219, 193)
 #define APP_BLOCK 256u

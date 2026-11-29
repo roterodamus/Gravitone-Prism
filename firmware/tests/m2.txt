@@ -56,13 +56,13 @@ wait 30
 expect voices 0
 tap SEL
 expect page 6
-expect global_page 3
+expect global_page 2
 turn SELECT 27
 expect page 3
-expect global_page 30
+expect global_page 29
 turn SELECT -27
 expect page 6
-expect global_page 3
+expect global_page 2
 said OSC 1 MODEL SINE, LEVEL 100%, COARSE 0st, FINE 0ct
 turn ALGO 2
 said MODEL SAW
@@ -128,10 +128,10 @@ expect ble_dev 4
 tap HOME
 wait 50
 expect ble_page 0
-expect page 5
-turn SELECT -2
+expect page 1
+turn SELECT -1
 expect page 136
-expect global_page 145
+expect global_page 112
 turn SELECT 1
 expect page 1
 expect global_page 1
@@ -182,12 +182,39 @@ said MOD 1 CURVE
 tap EDIT
 said MOD 2 SOURCE
 tap HOME
-tap HOME
+expect page 1
+press HOME
+wait 500
+expect page 5
+expect global_page 0
+release HOME
+expect page 5
+turn SELECT -1
+said MAC 4 MAP 8
+expect global_page 0
+turn SELECT 2
 said MAC 1 MAP 1
 turn SELECT 1
 said MAC 1 MAP 2
-tap HOME
+turn SELECT 7
 said MAC 2 MAP 1
+tap SEL
+expect page 6
+expect global_page 2
+press HOME
+wait 500
+release HOME
+expect page 5
+tap GLO
+expect ble_page 1
+tap GLO
+expect page 1
+press HOME
+wait 200
+tap LFO
+wait 350
+release HOME
+expect page 4
 tap SEQ
 press REC
 turn K1 1

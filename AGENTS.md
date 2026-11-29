@@ -73,7 +73,7 @@ Never hand-write a parameter in two places.
 ## UI rules (summary; details in SPEC section 7)
 Screen 240x240. Four knobs K1..K4 map to 4 parameters per page, drawn as columns: `K1..K4` header, name, value (% or unit/enum).
 SELECT encoder = previous/next page across all synth parameter sections, wrapping at the ends. Keep the local page count
-under the title and the global count at top center. Omit the chord mode and global settings menus from this sequence.
+under the title and the global count at top center. Omit the Macro menu, chord mode and global settings from this sequence. Hold HOME to open the Macro menu and press a parameter section button to leave it.
 Each section button is a **bookmark**: first press opens the
 section's page 1, further presses step through that section's bookmarked pages (e.g. SEL: OSC1, OSC2, OSC3, SUB/NOISE...), wrapping.
 PRESETS encoder browses patches, ALGORITHM encoder changes the model/type of the thing on the current page.

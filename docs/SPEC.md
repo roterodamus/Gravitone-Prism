@@ -71,7 +71,7 @@ Page drawing (header, then knob columns):
 - **Top right:** battery indicator (`plat_battery`: 0-3 bars, 4 = USB powered, show a charging mark with `plat_battery_charging`), with a small CPU percentage below it (`plat_cpu_pct`, e.g. `34%`; turn it red/flash on any xrun from `plat_xruns`).
 - **Body:** row 1 `K1 K2 K3 K4`, row 2 the parameter names, row 3 the value (percent or native unit/enum).
 The header is identical on every page, including chord mode, macro and global menus; reserve its pixels in the layout so body content never overlaps it. Battery and CPU refresh at most twice a second to avoid flicker. Knobs move the value; hold SHIFT is not available, so use knob **push-less** fine mode: ALGORITHM encoder not used for fine; use OCT+ held while turning = fine step (document and keep consistent).
-Left controls: MASTER pot = volume. SELECT steps through all synth parameter pages in order and wraps. Keep the section page number beneath the title and put the global page number at the top center. Chord mode and global settings are outside this sequence. PRESETS = patch browse (bank A-D, slot). ALGORITHM = model/type of the focused block (osc model, filter model/mode, dist type, fx type, LFO shape).
+Left controls: MASTER pot = volume. SELECT steps through all synth parameter pages in order and wraps. Keep the section page number beneath the title and put the global page number at the top center. Chord mode, the Macro menu and global settings are outside this sequence. PRESETS = patch browse (bank A-D, slot). ALGORITHM = model/type of the focused block (osc model, filter model/mode, dist type, fx type, LFO shape).
 **Bookmarks** (button press n steps to its n-th bookmarked page group, wraps):
 | Button | Bookmark cycle (each entry opens a group of pages) |
 | --- | --- |
@@ -82,7 +82,7 @@ Left controls: MASTER pot = volume. SELECT steps through all synth parameter pag
 | LFO | LFO1..LFO6 (LFO1-3 have 2 pages: osc+env/reset/clock) |
 | FX | CHORUS, PHASER, DELAY (ping-pong), REVERB, COMPRESSOR, FX ORDER/ROUTING |
 | ARP | ARP MAIN, ARP PATTERN/STEPS |
-| HOME | MACRO 1-4 play page (K1-K4 are macros). Press HOME again while on HOME: MACRO ASSIGN menu |
+| HOME | Tap for PLAY. Hold to open the Macro menu (K1–K4 on its first page). SELECT browses assignments there. Press another parameter section button to leave. |
 | SAVE | save patch to bank/slot, rename, init/copy |
 | GLO | GLOBAL (velocity curve, MIDI channel/thru, transpose, tune, BT MIDI keyboard pairing via lib/btdev, brightness, about/rescue info) |
 | REC | MIDI LEARN: select a parameter page knob, turn a CC, it binds; stored globally (CC map saved) |
