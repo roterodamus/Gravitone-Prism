@@ -27,7 +27,7 @@ th { color: #99ecdc; }
 <body>
 <main>
   <h1>PRISM-FM1</h1>
-  <p>M4 firmware for the M-VAVE FM-1 with five envelopes, six LFOs, modulation routing and MIDI learn.</p>
+  <p>M5 firmware for the M-VAVE FM-1 with stereo effects, compression and the Spectral Drift oscillator variant.</p>
   <nav aria-label="Firmware and tools">
     <a class="primary" href="install/index.html">Install firmware</a>
     <a href="emu/index.html">Open emulator</a>
@@ -69,6 +69,10 @@ th { color: #99ecdc; }
   <p>Press LFO to cycle through six LFOs. Set DEPTH above zero and use EDIT to choose a modulation slot. Set SOURCE, DEST and AMOUNT. The DEST display includes the stable parameter ID from the <a href="params.json">companion parameter table</a>. Use VIA to scale the slot by another source and SELECT to reach its curve page.</p>
   <p>Press HOME for the four macro knobs. Press HOME again for Macro 1 assignments, then SELECT through its eight assignments. Press HOME to go to the next macro group. Set a destination, depth and polarity on each assignment.</p>
   <p>Hold REC and turn the knob you want to assign. Release REC and move the MIDI controller. Press SAVE to keep the mapping. Hold REC and OCT+ while turning the assigned knob to clear its mappings.</p>
+  <h2>Stereo effects</h2>
+  <p>Press FX to cycle through Chorus, Phaser, Delay, Reverb and Compressor. SELECT reaches Phaser Setup, Delay Clock and Comp Dynamics. The effects run in that order after F3. Set MIX to zero to bypass an effect, or set ACTIVE to OFF on Compressor.</p>
+  <p>Delay supports free time and internal or MIDI clock, up to 550 ms. Set SPREAD to 100% for alternating stereo repeats. Reverb has size, damping and pre-delay controls. Compressor uses one shared gain for both channels and feeds the output limiter.</p>
+  <p>For Spectral Drift, select EVO TABLE and choose SPECTRAL under TABLE on that oscillator’s KEY page. P1 controls harmonic richness and P2 shifts the table phase. MORPH keeps the existing evolving tables and their controls.</p>
   <h2>Installation and recovery</h2>
   <p>Back up the currently installed firmware’s data with its own companion or backup tool. Connect the FM-1 via USB and open the installer in Chrome or Edge. Keep the cable connected until the unit restarts.</p>
   <p>The installer uses classic USB-MIDI transfers. The optional m-bootloader adds a recovery menu on FM-1 units with Puya P25Q80 flash. If you select it, the installer verifies the chip and installs it after PRISM-FM1. With m-bootloader installed, hold PLAY while switching on to open the recovery menu.</p>

@@ -219,12 +219,18 @@ static const struct page_section page_sections[] = {
     {8, {PAGE_MAC_2_MAP_1, PAGE_MAC_2_MAP_2, PAGE_MAC_2_MAP_3, PAGE_MAC_2_MAP_4, PAGE_MAC_2_MAP_5, PAGE_MAC_2_MAP_6, PAGE_MAC_2_MAP_7, PAGE_MAC_2_MAP_8}},
     {8, {PAGE_MAC_3_MAP_1, PAGE_MAC_3_MAP_2, PAGE_MAC_3_MAP_3, PAGE_MAC_3_MAP_4, PAGE_MAC_3_MAP_5, PAGE_MAC_3_MAP_6, PAGE_MAC_3_MAP_7, PAGE_MAC_3_MAP_8}},
     {8, {PAGE_MAC_4_MAP_1, PAGE_MAC_4_MAP_2, PAGE_MAC_4_MAP_3, PAGE_MAC_4_MAP_4, PAGE_MAC_4_MAP_5, PAGE_MAC_4_MAP_6, PAGE_MAC_4_MAP_7, PAGE_MAC_4_MAP_8}},
+    {1, {PAGE_CHORUS}},
+    {2, {PAGE_PHASER, PAGE_PHASER_SETUP}},
+    {2, {PAGE_DELAY, PAGE_DELAY_CLOCK}},
+    {1, {PAGE_REVERB}},
+    {2, {PAGE_COMPRESSOR, PAGE_COMP_DYNAMICS}},
     {1, {PAGE_MOD_CLOCK}},
 };
 
 enum { FIRST_SEL_SECTION = 1, LAST_SEL_SECTION = 9, FIRST_SEQ_SECTION = 10, LAST_SEQ_SECTION = 14,
        FIRST_ENV_SECTION = 15, LAST_ENV_SECTION = 19, FIRST_LFO_SECTION = 20, LAST_LFO_SECTION = 25,
        FIRST_MOD_SECTION = 26, LAST_MOD_SECTION = 35, FIRST_MAC_SECTION = 36, LAST_MAC_SECTION = 39,
+       FIRST_FX_SECTION = 40, LAST_FX_SECTION = 44,
        SECTION_COUNT = sizeof page_sections / sizeof *page_sections };
 
 static unsigned find_section(unsigned *position)
@@ -372,6 +378,8 @@ void app_input_only(void)
         next_bookmark(FIRST_ENV_SECTION, LAST_ENV_SECTION);
     if (pressed & (1u << B_LFO))
         next_bookmark(FIRST_LFO_SECTION, LAST_LFO_SECTION);
+    if (pressed & (1u << B_FX))
+        next_bookmark(FIRST_FX_SECTION, LAST_FX_SECTION);
     if (pressed & (1u << B_EDIT))
         next_bookmark(FIRST_MOD_SECTION, LAST_MOD_SECTION);
     if (pressed & (1u << B_OCTUP))
@@ -585,6 +593,10 @@ int app_expect(const char *what, int *got)
             *got += synth.voice[i].stage != PRISM_IDLE && synth.voice[i].stage != PRISM_RELEASE;
     } else if (!strcmp(what, "effective"))
         *got = (int)effective_voices;
+    else if (!strcmp(what, "fx_mask"))
+        *got = (int)active_fx.mask;
+    else if (!strcmp(what, "delay_ms"))
+        *got = (int)(active_fx.delay_time / 11.025f + 0.5f);
     else if (!strcmp(what, "mod_routes"))
         *got = (int)modulation_count;
     else if (!strcmp(what, "mod_cutoff"))

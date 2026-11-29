@@ -13,4 +13,5 @@ python3 host/test_audio.py firmware/build/host
 python3 host/test_m2.py firmware/build/host
 python3 host/test_m3.py firmware/build/host
 python3 host/test_m4.py firmware/build/host
+python3 host/test_m5.py firmware/build/host
 python3 host/test_companion.py firmware/build/host/prism-fm1_host

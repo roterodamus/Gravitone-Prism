@@ -52,3 +52,22 @@ turn(ENC.K4, 1); // Enable F3
 emu.run(400);
 assert(emu.run(50) < 0.01, "global F3 filters the distorted voices");
 console.log("WebAssembly worklet: stereo F1/F2, global distortion and F3 passed");
+
+turn(ENC.K4, -1); // Leave the earlier F3 test bypassed.
+emu.send({ type: "keys", mask: 0 });
+emu.run(250);
+const tapFx = () => {
+  emu.send({ type: "buttons", mask: 1 });
+  emu.run(40);
+  emu.send({ type: "buttons", mask: 0 });
+  emu.run(40);
+};
+tapFx();
+tapFx();
+tapFx();
+turn(ENC.K1, 20); // Fully wet delay at the stock 250 ms.
+emu.send({ type: "keys", mask: 1 << 7 });
+assert(emu.run(85) < 0.01, "fully wet delay waits before it outputs audio");
+emu.send({ type: "keys", mask: 0 });
+assert(emu.run(300) > 0.025, "delay sounds after the key is released");
+console.log("WebAssembly worklet: FX bookmark and delay tail passed");

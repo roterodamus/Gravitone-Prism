@@ -809,3 +809,142 @@ void probe_m4_cost(unsigned kind, float *ns, float *ticks)
     *ticks = (float)(reference_ticks() - begin) / ITERATIONS;
     *ns = (float)(nanos() - start) / ITERATIONS;
 }
+
+static struct prism_fx_config m5_fx(void)
+{
+    return (struct prism_fx_config){
+        .mask=31, .stages=6, .chorus_mix=.45f, .chorus_rate=.00014f, .chorus_depth=85, .chorus_time=350,
+        .phaser_mix=.55f, .phaser_rate=.0003f, .phaser_depth=.42f, .phaser_feedback=.25f,
+        .delay_mix=.45f, .delay_time=1102.5f, .delay_feedback=.55f, .delay_tone=.58f, .delay_spread=1.0f,
+        .reverb_mix=.45f, .room=.7f, .damp=.55f, .pre=110.0f,
+        .threshold=-18.0f, .ratio=.75f, .makeup=1.0f, .attack=.004f, .release=.0004f, .knee=6.0f,
+    };
+}
+
+int probe_m5_fx(void)
+{
+    static struct prism_fx_storage memory;
+    struct prism_fx state = {.memory=&memory};
+    struct prism_fx_config p=m5_fx();
+    p.mask=PRISM_FX_DELAY;
+    p.delay_mix=1.0f;
+    p.delay_time=1102.0f;
+    fx_begin(&state,&p);
+    float left=0.0f, early_right=0.0f, right=0.0f;
+    for (unsigned i=0;i<10500;i++) {
+        float impulse=i==0 ? 1.0f : 0.0f;
+        struct prism_stereo y=fx_chain(&state,&p,(struct prism_stereo){impulse,impulse});
+        if (i>4350 && i<4500) {
+            left+=fm_fabsf(y.l);
+            early_right+=fm_fabsf(y.r);
+        }
+        if (i>8750 && i<9000)
+            right+=fm_fabsf(y.r);
+    }
+    if (!(left>0.4f && early_right<0.0001f && right>0.1f))
+        return 1;
+    p.mask=PRISM_FX_REVERB;
+    p.reverb_mix=1.0f;
+    fx_begin(&state,&p);
+    float early=0.0f, late=0.0f, stereo_difference=0.0f;
+    for (unsigned i=0;i<PRISM_RATE*3u;i++) {
+        float impulse=i==0 ? 1.0f : 0.0f;
+        struct prism_stereo y=fx_chain(&state,&p,(struct prism_stereo){impulse,impulse});
+        if (i < 400 && (y.l != 0.0f || y.r != 0.0f))
+            return 2;
+        if (i < PRISM_RATE / 4) {
+            early+=fm_fabsf(y.l);
+            stereo_difference+=fm_fabsf(y.l-y.r);
+        } else if (i >= 2u*PRISM_RATE)
+            late+=fm_fabsf(y.l);
+    }
+    if (!(early>0.05f && stereo_difference>0.04f && late<early*0.1f))
+        return 3;
+    p.mask=PRISM_FX_COMP;
+    fx_begin(&state,&p);
+    struct prism_stereo comp={0};
+    for (unsigned i=0;i<PRISM_RATE;i++)
+        comp=fx_chain(&state,&p,(struct prism_stereo){.5f,.25f});
+    if (!(comp.l>.16f && comp.l<.19f && comp.r==.5f*comp.l))
+        return 4;
+    p.mask=0;
+    fx_begin(&state,&p);
+    struct prism_stereo dry=fx_chain(&state,&p,(struct prism_stereo){.3f,-.7f});
+    if (dry.l!=.3f || dry.r!=-.7f)
+        return 5;
+
+    uint32_t random=12345;
+    float mean=0.0f;
+    for (unsigned b=0;b<PRISM_RATE*10u/256u+1u;b++) {
+        float r=.5f*(1.0f+random_bipolar(&random));
+        p=m5_fx();
+        p.mask=b%8u ? 31u : b%32u;
+        p.stages=4+2*(b%3u);
+        p.chorus_time=133.0f+638.0f*r;
+        p.chorus_depth=110.0f*r;
+        p.phaser_depth=.7f*r;
+        p.phaser_feedback=1.7f*r-.85f;
+        p.delay_time=110.25f+5953.0f*r;
+        p.delay_feedback=.92f*r;
+        p.room=r;
+        p.damp=.1f+.88f*r;
+        p.pre=992.0f*r;
+        p.threshold=-48.0f*r;
+        p.knee=18.0f*r;
+        p.makeup=1.0f+6.9f*r;
+        fx_begin(&state,&p);
+        for (unsigned n=0;n<256;n++) {
+            float signal=.76f*random_bipolar(&random);
+            struct prism_stereo y=fx_chain(&state,&p,(struct prism_stereo){signal,-signal*.8f});
+            if (!isfinite(y.l) || !isfinite(y.r) || fm_fabsf(y.l)>24.0f || fm_fabsf(y.r)>24.0f)
+                return 6;
+            y.l=limit_sample(y.l);
+            y.r=limit_sample(y.r);
+            if (fm_fabsf(y.l)>1.0f || fm_fabsf(y.r)>1.0f)
+                return 7;
+            mean+=(y.l+y.r)*.5f;
+        }
+    }
+    return fm_fabsf(mean)/(PRISM_RATE*10u)<.04f ? 0 : 8;
+}
+
+void probe_m5_cost(unsigned mask, float *ns, float *ticks)
+{
+    enum { ITERATIONS=1u<<19 };
+    static struct prism_fx_storage memory;
+    struct prism_fx state={.memory=&memory};
+    struct prism_fx_config p=m5_fx();
+    p.mask=mask;
+    fx_begin(&state,&p);
+    uint32_t random=849;
+    volatile float output=0.0f;
+    uint64_t start=nanos(), begin=reference_ticks();
+    for (unsigned i=0;i<ITERATIONS;i++) {
+        float x=.45f*random_bipolar(&random);
+        struct prism_stereo y=fx_chain(&state,&p,(struct prism_stereo){x,x*.77f});
+        output=limit_sample(y.l)+limit_sample(y.r);
+    }
+    (void)output;
+    *ticks=(float)(reference_ticks()-begin)/ITERATIONS;
+    *ns=(float)(nanos()-start)/ITERATIONS;
+}
+
+void probe_evolving(unsigned model, float hz, unsigned frames, float *samples, float *cost)
+{
+    struct prism_synth synth = {0};
+    struct prism_controls c = {.cutoff=100,.sustain=100,.osc={{.wave=(enum prism_wave)model,.level=100,
+        .p1=60,.p2=50,.p3=40}}};
+    struct prism_render_params p;
+    prism_init_models();
+    prism_prepare(&c,&p);
+    prism_play(&synth,&c,1,0,69,127);
+    p.tune=hz/(float)PRISM_RATE;
+    uint64_t start=nanos();
+    for (unsigned off=0;off<frames;off+=256u) {
+        unsigned count=frames-off<256u ? frames-off : 256u;
+        if (model==PRISM_SPECTRAL)
+            prism_evolve_block();
+        prism_render_voices(synth.voice,1,&p,samples+off,count);
+    }
+    *cost=(float)(nanos()-start)/(float)frames;
+}

@@ -131,7 +131,7 @@ expect ble_page 0
 expect page 5
 turn SELECT -2
 expect page 136
-expect global_page 137
+expect global_page 145
 turn SELECT 1
 expect page 1
 expect global_page 1
@@ -205,3 +205,31 @@ expect learned 9
 midi USB B0 4A 7F
 wait 50
 expect mod_cutoff 100
+tap FX
+said CHORUS MIX
+turn K1 4
+expect fx_mask 1
+tap FX
+said PHASER MIX
+turn K1 4
+expect fx_mask 3
+tap FX
+said DELAY MIX
+turn K1 4
+expect fx_mask 7
+expect delay_ms 250
+turn SELECT 1
+said DELAY CLOCK
+turn K1 1
+turn K2 -2
+expect delay_ms 500
+tap FX
+said REVERB MIX
+turn K1 4
+expect fx_mask 15
+tap FX
+said COMPRESSOR ACTIVE
+turn K1 1
+expect fx_mask 31
+tap FX
+said CHORUS MIX

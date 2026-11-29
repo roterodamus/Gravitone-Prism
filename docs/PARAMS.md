@@ -445,3 +445,33 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 520 | FILTER DRIFT | K1 | F1 DEPTH | 0 | 100 | 0 | % |  | 1 |
 | 521 | FILTER DRIFT | K2 | F2 DEPTH | 0 | 100 | 0 | % |  | 1 |
 | 522 | FILTER DRIFT | K3 | F3 DEPTH | 0 | 100 | 0 | % |  | 1 |
+| 530 | CHORUS | K1 | MIX | 0 | 100 | 0 | % |  | 1 |
+| 531 | CHORUS | K2 | RATE | 1 | 100 | 22 | % |  | 1 |
+| 532 | CHORUS | K3 | DEPTH | 0 | 100 | 40 | % |  | 1 |
+| 533 | CHORUS | K4 | DELAY | 6 | 35 | 18 | ms |  | 1 |
+| 534 | PHASER | K1 | MIX | 0 | 100 | 0 | % |  | 1 |
+| 535 | PHASER | K2 | RATE | 1 | 100 | 16 | % |  | 1 |
+| 536 | PHASER | K3 | DEPTH | 0 | 100 | 60 | % |  | 1 |
+| 537 | PHASER | K4 | FEEDBACK | -85 | 85 | 25 | % |  | 1 |
+| 538 | PHASER SETUP | K1 | STAGES | 0 | 2 | 1 |  | 4, 6, 8 | 0 |
+| 539 | DELAY | K1 | MIX | 0 | 100 | 0 | % |  | 1 |
+| 540 | DELAY | K2 | TIME | 10 | 550 | 250 | ms |  | 1 |
+| 541 | DELAY | K3 | FEEDBACK | 0 | 92 | 38 | % |  | 1 |
+| 542 | DELAY | K4 | TONE | 0 | 100 | 56 | % |  | 1 |
+| 543 | DELAY CLOCK | K1 | CLOCK | 0 | 2 | 0 |  | FREE, INTERNAL, MIDI | 0 |
+| 544 | DELAY CLOCK | K2 | DIVISION | 0 | 6 | 3 |  | 2 BEATS, 1 BEAT, 3/4 BEAT, 1/2 BEAT, 1/3 BEAT, 1/4 BEAT, 1/8 BEAT | 0 |
+| 545 | DELAY CLOCK | K3 | SPREAD | 0 | 100 | 100 | % |  | 1 |
+| 546 | REVERB | K1 | MIX | 0 | 100 | 0 | % |  | 1 |
+| 547 | REVERB | K2 | SIZE | 0 | 100 | 55 | % |  | 1 |
+| 548 | REVERB | K3 | DAMP | 0 | 100 | 55 | % |  | 1 |
+| 549 | REVERB | K4 | PRE DELAY | 0 | 90 | 14 | ms |  | 1 |
+| 550 | COMPRESSOR | K1 | ACTIVE | 0 | 1 | 0 |  | OFF, ON | 0 |
+| 551 | COMPRESSOR | K2 | THRESHOLD | -48 | 0 | -14 | dB |  | 1 |
+| 552 | COMPRESSOR | K3 | RATIO | 1 | 16 | 4 | :1 |  | 1 |
+| 553 | COMPRESSOR | K4 | MAKEUP | 0 | 18 | 0 | dB |  | 1 |
+| 554 | COMP DYNAMICS | K1 | ATTACK | 1 | 100 | 12 | ms |  | 1 |
+| 555 | COMP DYNAMICS | K2 | RELEASE | 10 | 500 | 100 | ms |  | 1 |
+| 556 | COMP DYNAMICS | K3 | KNEE | 0 | 18 | 6 | dB |  | 1 |
+| 557 | OSC 1 KEY | K4 | TABLE | 0 | 1 | 0 |  | MORPH, SPECTRAL | 0 |
+| 558 | OSC 2 KEY | K4 | TABLE | 0 | 1 | 0 |  | MORPH, SPECTRAL | 0 |
+| 559 | OSC 3 KEY | K4 | TABLE | 0 | 1 | 0 |  | MORPH, SPECTRAL | 0 |

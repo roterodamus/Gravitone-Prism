@@ -81,16 +81,30 @@ Use [the M3 offline installer](../build/prism-fm1-m3-offline.zip) with **Also in
 
 ## M4
 
-USB MIDI and audio tests verified the M4 build, all 440 live parameters, envelopes, LFOs, matrix curves and VIA, macro assignments, and MIDI aftertouch. The sessions completed with zero xruns or core failures. Live settings were restored and the saved settings file matched its pre-test contents. [Device measurements](BUDGET.md#m4-usb-hardware-smoke-test)
+The owner confirmed the remaining physical-key and persistence checks. USB MIDI and audio tests verified the M4 build, all 440 live parameters, envelopes, LFOs, matrix curves and VIA, macro assignments, and MIDI aftertouch. The sessions completed with zero xruns or core failures. Live settings were restored and the saved settings file matched its pre-test contents. [Device measurements](BUDGET.md#m4-usb-hardware-smoke-test)
 
 Use [the M4 offline installer](../build/prism-fm1-m4-offline.zip) with **Also install m-bootloader** unchecked.
 
-- [ ] Confirm the saved M3 patch carried forward and play both sensed and top-row panel keys. M4 boot was verified over USB.
+- [x] Confirm the saved M3 patch carried forward and play both sensed and top-row panel keys. M4 boot was verified over USB.
 - [x] Try AMP and FILTER ENV delay, hold, slope and AD loop, and route ENV3 and ENV4 to cutoff.
 - [x] Give F3 a positive envelope amount and confirm ENV5 still responds to its gate settings.
 - [x] Route LFO1 to cutoff on MOD 1, raise its depth, then try every waveform, note reset and MIDI-clock divisions.
 - [x] Compare a VOICE-scope LFO patch and modulation bypass with eight voices requested. Record effective voices and peak block time over USB.
 - [x] Compare LINEAR, EXP and STEP. A second source in VIA passed over USB audio.
 - [x] Assign MACRO1 to cutoff and oscillator tuning. Verify that one macro changes both over USB audio.
-- [ ] Hold REC, turn the cutoff knob, then send a MIDI CC. Press SAVE, power cycle and confirm the mapping still works.
-- [ ] Use PRESSURE as a source with the analog panel keys. MIDI aftertouch passed over USB audio.
+- [x] Hold REC, turn the cutoff knob, then send a MIDI CC. Press SAVE, power cycle and confirm the mapping still works.
+- [x] Use PRESSURE as a source with the analog panel keys. MIDI aftertouch passed over USB audio.
+
+## M5
+
+Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also install m-bootloader** unchecked. Start with MASTER low.
+
+- [ ] Flash M5 and confirm an M4 patch plays with all effects bypassed.
+- [ ] Press FX through CHORUS, PHASER, DELAY, REVERB and COMPRESSOR. Check their setup pages and SELECT counters.
+- [ ] Try chorus on a sustained note and compare the 4-, 6- and 8-stage phaser in headphones.
+- [ ] Use a short note with delay SPREAD at 100%. Confirm left/right repeats and try free time, internal tempo and MIDI clock.
+- [ ] Listen to the reverb tail after release. Compare small and large SIZE, DAMP and PRE DELAY.
+- [ ] Toggle the compressor on a loud patch. Try THRESHOLD, attack, release and makeup. Confirm MASTER still mutes the full effect tail.
+- [ ] Select EVO TABLE and switch TABLE from MORPH to SPECTRAL on the oscillator's KEY page. Compare sustained notes and check for clicks when switching.
+- [ ] With eight voices requested, compare all effects bypassed against all effects active. Note effective voices, CPU and xruns. Capture **Report a problem** after the run.
+- [ ] Save an effect setting and a Spectral-table variant. Power cycle and confirm both return.

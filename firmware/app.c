@@ -12,10 +12,11 @@ enum { HALF_VOICES = PRISM_VOICES / 2 };
 static struct prism_controls controls;
 static struct prism_render_params render_params;
 static unsigned effective_voices, load_cap, last_complexity;
-static unsigned patch_dirty, patch_serial;
+static unsigned patch_dirty, patch_serial, last_fx_cost;
 static struct prism_controls note_controls;
 /* 78% of 256 samples at 44.1 kHz, measured by the always-on 24 MHz timer. */
 #define LOAD_FLOOR_TICKS (((APP_BLOCK * PLAT_TICKS_PER_US * 10000u / PRISM_RATE) * 78u))
+static struct prism_fx_storage fx_memory PLAT_POOL;
 static int16_t comb_memory[2 * PRISM_VOICES + 2][PRISM_COMB] PLAT_POOL;
 static int16_t string_memory[PRISM_VOICES][PRISM_OSCS][PRISM_STRING] PLAT_POOL;
 _Static_assert(PARAM_COUNT <= APP_PARAM_MAX, "companion capacity");
@@ -138,9 +139,12 @@ static struct prism_controls read_controls(const int32_t *values)
         .drift = values[PARAM_DRIFT], .drift_rate = values[PARAM_DRIFT_RATE], .age = values[PARAM_AGE],
         .voice_mode = values[PARAM_VOICE_MODE], .steal = values[PARAM_STEAL], .limit = values[PARAM_POLY],
     };
+    static const uint16_t evo_variant[] = {PARAM_OSC1_EVO_TABLE, PARAM_OSC2_EVO_TABLE, PARAM_OSC3_EVO_TABLE};
     for (unsigned i = 0; i < PRISM_OSCS; i++) {
         const uint16_t *params = osc_params[i];
         c.osc[i].wave = models[values[params[0]]];
+        if (c.osc[i].wave == PRISM_MORPH && values[evo_variant[i]])
+            c.osc[i].wave = PRISM_SPECTRAL;
         c.osc[i].coarse = values[params[1]];
         c.osc[i].fine = values[params[2]];
         c.osc[i].level = values[params[3]];
@@ -267,6 +271,7 @@ static void prepare_patch(void)
         load_cap = PRISM_VOICES;
 }
 
+#include "src/fx.h"
 #include "src/modulation.h"
 
 static void render_worker(uint32_t frames)
@@ -323,6 +328,28 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     take_midi();
     prepare_patch();
     unsigned mod_limit = prepare_modulation(n, single_core);
+    unsigned effects = fx_cost(&active_fx);
+    if (effects) {
+        unsigned points = single_core ? 56u : 104u;
+        active_params.global_cost += (int)effects;
+        if (modulation_count)
+            points -= voice_modulation ? (single_core ? 11u : 19u) : (single_core ? 6u : 10u);
+        unsigned fx_limit = prism_budget_limit(&active_params, points);
+        for (unsigned k = 0; k < PRISM_VOICES && voice_modulation; k++) {
+            if (voice_params[k]) {
+                unsigned limit_with_fx = prism_budget_limit(voice_params[k], points - effects);
+                if (limit_with_fx < fx_limit)
+                    fx_limit = limit_with_fx;
+            }
+        }
+        if (effects < last_fx_cost)
+            load_cap = PRISM_VOICES;
+        if (mod_limit > fx_limit)
+            mod_limit = fx_limit;
+    } else if (last_fx_cost) {
+        load_cap = PRISM_VOICES;
+    }
+    last_fx_cost = effects;
     if (limit > mod_limit)
         limit = mod_limit;
     if (limit != effective_voices) {
@@ -334,6 +361,15 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         if (synth.voice[i].stage != PRISM_IDLE || synth.voice[i].tail != 0.0f) {
             active++;
             worker_active += i >= HALF_VOICES;
+        }
+    }
+    if (active) {
+        /* Update the shared table before either render lane can read it. */
+        for (unsigned k = 0; k < PRISM_OSCS; k++) {
+            if (controls.osc[k].wave == PRISM_SPECTRAL && (active_params.enabled & (1u << k))) {
+                prism_evolve_block();
+                break;
+            }
         }
     }
     /* Keep the committed lane intact so a failed worker can be rerun from its original state. */
@@ -353,7 +389,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         prism_render_lane_mod(synth.voice + HALF_VOICES, HALF_VOICES, &active_params, voice_params + HALF_VOICES, mix_b[0], mix_b[1],
                           active_params.global_source ? mod_b : 0, n);
     }
-    prism_output_fx(&synth, &active_params, lr, mix_a[0], mix_a[1], mix_b[0], mix_b[1],
+    prism_output_chain(&synth, &active_params, &active_fx, lr, mix_a[0], mix_a[1], mix_b[0], mix_b[1],
                     active_params.global_source ? mod_a : 0, active_params.global_source ? mod_b : 0,
                     n, master_q12, values[PARAM_LEVEL], values[PARAM_PAN]);
     uint32_t ticks = plat_ticks24() - start;
@@ -369,6 +405,7 @@ void app_panic(void)
     memset(&synth, 0, sizeof synth);
     prism_attach_strings(&synth, string_memory);
     prism_attach_combs(&synth, comb_memory);
+    synth.fx.memory = &fx_memory;
     plat_unlock(lock);
 }
 
@@ -481,9 +518,10 @@ void app_init(void)
     memset(&synth, 0, sizeof synth);
     prism_attach_strings(&synth, string_memory);
     prism_attach_combs(&synth, comb_memory);
+    synth.fx.memory = &fx_memory;
     memset(peak_ticks, 0, sizeof peak_ticks);
     load_cap = PRISM_VOICES;
-    last_complexity = 0;
+    last_complexity = last_fx_cost = 0;
     prism_init_models();
     if (FM1B_CPU2)
         plat_cpu2_set(1);
@@ -516,28 +554,32 @@ void app_log(void (*line)(const char *text))
     line(text);
     for (unsigned i = 0; i <= PRISM_VOICES; i += 3) {
         char profile[40];
-        char *out = append_number(append_text(profile, "M4 T24 "), (int)i, 1);
+        char *out = append_number(append_text(profile, "M5 T24 "), (int)i, 1);
         for (unsigned j = i; j < i + 3 && j <= PRISM_VOICES; j++)
             out = append_number(append_text(out, " "), (int)peak_ticks[j], 1);
         line(profile);
     }
     char core[40];
-    char *out = append_number(append_text(core, "M4 CORE2 "), FM1B_CPU2 ? plat_cpu2_on() : 0, 1);
+    char *out = append_number(append_text(core, "M5 CORE2 "), FM1B_CPU2 ? plat_cpu2_on() : 0, 1);
     out = append_number(append_text(out, " FAIL "), FM1B_CPU2 ? plat_cpu2_gave_up() : 0, 1);
     append_number(append_text(out, " XRUN "), (int)plat_xruns(), 1);
     line(core);
     char workload[64];
-    out = append_number(append_text(workload, "M4 ROUTE "), render_params.route, 1);
+    out = append_number(append_text(workload, "M5 ROUTE "), render_params.route, 1);
     out = append_number(append_text(out, " F3 "), render_params.filter[2].model >= 0, 1);
     out = append_number(append_text(out, " DIST "), render_params.dist_type, 1);
     out = append_number(append_text(out, " COUPLED "), (int)render_params.coupled, 1);
     append_number(append_text(out, " STACK "), FM1B_CPU2 ? (int)plat_cpu2_stack() : 0, 1);
     line(workload);
+    char fx_line[40];
+    out = append_number(append_text(fx_line, "M5 FX MASK "), (int)active_fx.mask, 1);
+    append_number(append_text(out, " COST "), (int)last_fx_cost, 1);
+    line(fx_line);
     char capacity[40];
-    out = append_number(append_text(capacity, "M4 LIMIT "), (int)effective_voices, 1);
+    out = append_number(append_text(capacity, "M5 LIMIT "), (int)effective_voices, 1);
     append_number(append_text(out, " LOAD CAP "), (int)load_cap, 1);
     line(capacity);
     char clock[32];
-    append_number(append_text(clock, "M4 CLK KHZ "), (int)plat_cpu_khz(), 1);
+    append_number(append_text(clock, "M5 CLK KHZ "), (int)plat_cpu_khz(), 1);
     line(clock);
 }

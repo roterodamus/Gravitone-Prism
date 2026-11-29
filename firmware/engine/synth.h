@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
 #include <stdint.h>
+#include "fx.h"
 
 #define PRISM_RATE 44100u
 #define PRISM_VOICES 8u
@@ -56,7 +57,7 @@ enum prism_wave {
     PRISM_FM = 7, PRISM_PD, PRISM_FOLD, PRISM_SYNC,
     PRISM_WHITE, PRISM_PINK, PRISM_PINK_FAST, PRISM_BROWN,
     PRISM_KS, PRISM_SUPERSAW, PRISM_FORMANT,
-    PRISM_WALKER, PRISM_MORPH, PRISM_FEEDBACK,
+    PRISM_WALKER, PRISM_MORPH, PRISM_FEEDBACK, PRISM_SPECTRAL,
 };
 
 struct prism_controls {
@@ -121,6 +122,7 @@ struct prism_voice {
 };
 
 struct prism_synth {
+    struct prism_fx fx;
     struct prism_voice voice[PRISM_VOICES];
     uint32_t age;
     float output_gain;
@@ -173,6 +175,7 @@ void prism_output(struct prism_synth *synth, int32_t *stereo, const float *left,
 struct prism_delay_window prism_string_window(const struct prism_voice *voice,
                                                 const struct prism_render_params *params, unsigned osc);
 void prism_init_models(void);
+void prism_evolve_block(void);
 void prism_attach_strings(struct prism_synth *synth, int16_t storage[PRISM_VOICES][PRISM_OSCS][PRISM_STRING]);
 void prism_play(struct prism_synth *synth, const struct prism_controls *controls, unsigned limit,
                 int source, int note, unsigned velocity);
@@ -196,3 +199,8 @@ int prism_filter_mode(int model, int mode);
 void prism_render_lane_mod(struct prism_voice *voices, unsigned count, const struct prism_render_params *p,
                            const struct prism_render_params *const *per_voice,
                            float *mix, float *right, float *mod, unsigned frames);
+
+void prism_output_chain(struct prism_synth *synth, const struct prism_render_params *params,
+                        const struct prism_fx_config *fx, int32_t *stereo,
+                        const float *a, const float *ar, const float *b, const float *br,
+                        const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan);

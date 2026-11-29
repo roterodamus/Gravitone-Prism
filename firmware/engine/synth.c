@@ -619,7 +619,7 @@ unsigned prism_budget_limit(const struct prism_render_params *p, unsigned points
 
 void prism_prepare(const struct prism_controls *c, struct prism_render_params *p)
 {
-    static const uint8_t cost[] = {0, 1, 2, 1, 3, 2, 2, 5, 3, 5, 5, 1, 3, 2, 2, 5, 3, 3, 4, 5, 4};
+    static const uint8_t cost[] = {0, 1, 2, 1, 3, 2, 2, 5, 3, 5, 5, 1, 3, 2, 2, 5, 3, 3, 4, 5, 4, 5};
     static const unsigned pairs[][2] = {{0, 1}, {1, 2}, {0, 2}, {3, 0}};
     float total = 0.0f;
     p->ring_pair = c->ring_pair;
@@ -1112,7 +1112,10 @@ static inline float limit_sample(float x)
     return x < 0.0f ? -y : y;
 }
 
-void prism_output_fx(struct prism_synth *synth, const struct prism_render_params *p, int32_t *stereo,
+#include "fx_impl.h"
+
+void prism_output_chain(struct prism_synth *synth, const struct prism_render_params *p,
+                        const struct prism_fx_config *fx, int32_t *stereo,
                      const float *a, const float *ar, const float *b, const float *br,
                      const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan)
 {
@@ -1121,7 +1124,10 @@ void prism_output_fx(struct prism_synth *synth, const struct prism_render_params
     float right = pan < 0 ? (float)(100 + pan) * 0.01f : 1.0f;
     int filter_on = p && p->filter[2].model >= 0;
     unsigned fx_model = p ? (unsigned)p->dist_type : 0u;
-    int mono = a == ar && b == br && !filter_on && !fx_model;
+    unsigned effects = fx && synth->fx.memory ? fx->mask : 0;
+    if (fx && (effects || synth->fx.active))
+        fx_begin(&synth->fx, fx);
+    int mono = a == ar && b == br && !filter_on && !fx_model && !effects;
     struct prism_filter filter = {0};
     int dynamic = 0, note = synth->env5_note;
     if (synth->dist_tag != fx_model) {
@@ -1175,11 +1181,23 @@ void prism_output_fx(struct prism_synth *synth, const struct prism_render_params
             l -= synth->global_dc[0];
             r -= synth->global_dc[1];
         }
+        if (effects) {
+            struct prism_stereo wet = fx_chain(&synth->fx, fx, (struct prism_stereo){l, r});
+            l = wet.l;
+            r = wet.r;
+        }
         float sample = limit_sample(l * synth->output_gain) * 8388607.0f;
         stereo[2 * i] = (int32_t)(sample * left);
         float sample_r = mono ? sample : limit_sample(r * synth->output_gain) * 8388607.0f;
         stereo[2 * i + 1] = (int32_t)(sample_r * right);
     }
+}
+
+void prism_output_fx(struct prism_synth *synth, const struct prism_render_params *p, int32_t *stereo,
+                     const float *a, const float *ar, const float *b, const float *br,
+                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan)
+{
+    prism_output_chain(synth, p, 0, stereo, a, ar, b, br, mod_a, mod_b, frames, master, level, pan);
 }
 
 void prism_output_bus(struct prism_synth *synth, int32_t *stereo, const float *a, const float *ar,

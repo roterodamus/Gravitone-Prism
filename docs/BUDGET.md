@@ -316,3 +316,43 @@ The figures are peaks from cumulative diagnostic counters grouped by active voic
 USB capture confirmed matrix and macro cutoff sends on a saw, with steady RMS rising from 2.2 to about 113 PCM counts. The square LFO swung between near-silence and about 110 RMS counts. Both ENV3 and ENV4 produced a rising cutoff response. With a constant matrix send scaled by Macro 1 in VIA, changing the macro from 50% to zero reduced steady RMS from 96.9 to 2.2 counts. The USB audio runs also finished with zero xruns.
 
 The follow-up used USB audio to check AMP and FILTER ENV delay and repeat behavior, all three ENV5 gates, all eight LFO shapes, note reset, and one-beat and half-beat MIDI-clock divisions. The same capture window showed six modulation edges at one beat and eleven at half a beat. An intermediate matrix source produced distinct LINEAR, EXP and STEP outputs at about 81.1, 22.8 and 91.5 RMS PCM counts. A single macro assignment pair raised cutoff and doubled the measured fundamental from 262 to 524 Hz. MIDI channel aftertouch increased RMS from 1.7 to 95.8 counts when opening the filter. The final diagnostic still reported zero xruns and core failures. No saved mappings were changed.
+
+## M5 build and effects cost
+
+Measured from the `FM-1_84500` device build.
+
+| Resource | Used | Limit |
+| --- | ---: | ---: |
+| App flash | 228,364 B | 581,564 B |
+| RAM code | 4,052 B | 32,768 B |
+| Static data and BSS | 86,400 B | 98,304 B |
+| Pool | 335,192 B | 344,064 B |
+
+The effects reserve 34,816 pool bytes. Stereo chorus uses 4,096 bytes at 22.05 kHz. Stereo delay uses 24,576 bytes at 11.025 kHz. The four reverb lines and mono pre-delay use 6,144 bytes at 11.025 kHz. Delay is capped at 550 ms including clock sync. Reverb uses four feedback lines and a 90 ms pre-delay limit. Pool headroom is 8,872 bytes. All delay lines use 16-bit samples.
+
+Native Intel Core i5-4590, medians of three 524,288-frame stereo runs. Each row includes the test input and limiter. TSC ticks are host reference cycles.
+
+| Effect | ns/stereo frame | Host cycles/stereo frame |
+| --- | ---: | ---: |
+| Limiter and fixture | 5.5 | 18.2 |
+| Chorus | 34.4 | 113.4 |
+| Phaser (6 stages) | 44.2 | 145.6 |
+| Ping-pong delay | 23.6 | 77.7 |
+| Four-line reverb | 32.0 | 105.3 |
+| Linked compressor | 13.6 | 44.7 |
+| Full chain | 131.9 | 434.3 |
+
+Enabled effects reserve 6 points for chorus, 7–11 for phaser depending on stage count, 5 for delay, 7 for reverb and 4 for compression. All five with the six-stage phaser reserve 31 points. This limits the uncoupled three-oscillator fixture to five voices on two cores. The heavy coupled M3 fixture is limited to one with the full chain. These are allocator caps before the 78% render guard. Physical CPU and sustained counts are pending the M5 hardware run. The diagnostic adds `M5 FX MASK` and `COST` beside the usual timing and xrun counters.
+
+### Evolving oscillator comparison
+
+All four rows use the same one-oscillator render path and Moog filter. Timings are medians across five pitches near MIDI notes 36, 57, 69, 96 and 120. Off-harmonic residual includes energy from the evolving modulation itself.
+
+| Candidate | Native ns/frame | Worst residual across five pitches | Centroid range at 110 Hz |
+| --- | ---: | ---: | ---: |
+| Walker | 69.9 | −40.8 dB | 110 Hz |
+| Morphtable | 66.9 | −33.9 dB | 345–371 Hz |
+| Feedback | 61.8 | −36.4 dB | 140–141 Hz |
+| Spectral Drift | 58.9 | −40.8 dB | 292–348 Hz |
+
+Walker stayed close to the fundamental in this fixture, Feedback added a modest overtone band, and the two tables produced the most high-frequency energy. Spectral Drift moved through a wider centroid range than Morphtable. Run `sh tools/test.sh` to render the four 110 Hz clips in order to `firmware/build/host/m5-evolving-comparison.wav`. The three existing model slots stay intact. The TABLE variant adds Spectral Drift without changing existing Morphtable patches. The two shared spectral tables use 1,024 static bytes, bringing the evolving tables to 3,072 bytes. The spectral recipe interpolates toward a sine for high notes to stay within the available bandwidth.

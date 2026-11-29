@@ -35,10 +35,13 @@ static inline float formant_lookup(float phase)
     return (a + (b - a) * (position - (float)i)) * (1.0f / 32767.0f);
 }
 
+#include "spectral.h"
+
 void prism_init_models(void)
 {
     for (unsigned i = 0; i < FORMANT_SINE_SIZE; i++)
         formant_sine[i] = (int16_t)bounded(32767.0f * sine_turn((float)i / FORMANT_SINE_SIZE), -32767.0f, 32767.0f);
+    spectral_init();
     /* Original tables use five harmonics and fit in 2 KiB. Generate before starting either render lane. */
     for (unsigned bank = 0; bank < 2; bank++) {
         for (unsigned frame = 0; frame < 8; frame++) {
@@ -234,6 +237,8 @@ static float model_sample(struct prism_model_state *osc, enum prism_wave wave, c
         return blend * (a + (b - a) * (scan - (float)frame)) * (1.0f / 127.0f)
             + (1.0f - blend) * sine_turn(phase);
     }
+    case PRISM_SPECTRAL:
+        return spectral_sample(phase, dt, f->p1, f->p2);
     case PRISM_FEEDBACK: {
         float y = sine_turn(phase + osc->feedback * f->p1 * high * 0.23f + osc->walk * f->p2 * 0.12f);
         osc->feedback = fm_flush(y * 0.70f + osc->feedback * 0.30f);

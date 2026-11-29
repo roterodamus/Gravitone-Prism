@@ -83,6 +83,13 @@ def main(executable):
         link.run(100)
         assert any("mod_cutoff == 40" in line for line in link.cmd("expect mod_cutoff 40"))
         print("M4 companion matrix, LFO via mod wheel, and macro routing preserve base values")
+        for key, value in {"DELAY_MIX": 60, "DELAY_CLOCK": 1, "DELAY_DIV": 0,
+                           "MOD_TEMPO": 80}.items():
+            assert device.set(fields[key]["id"], value) == value
+        link.run(100)
+        assert any("fx_mask == 4" in line for line in link.cmd("expect fx_mask 4"))
+        assert any("delay_ms == 550" in line for line in link.cmd("expect delay_ms 550"))
+        print("M5 delay follows internal tempo and clamps synchronized times to the available pool")
         print("M3 routing, distortion, matrix and ENV5 settings round-trip over companion")
     finally:
         link.close()
