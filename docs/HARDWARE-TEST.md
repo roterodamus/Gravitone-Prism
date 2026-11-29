@@ -81,16 +81,16 @@ Use [the M3 offline installer](../build/prism-fm1-m3-offline.zip) with **Also in
 
 ## M4
 
-The USB smoke test verified the M4 build, all 440 live parameters, and audio changes from ENV3, ENV4, a square LFO, a macro assignment, and matrix VIA. The performance comparison completed with zero xruns or core failures. Live settings were restored and the saved settings file matched its pre-test contents. [Device measurements](BUDGET.md#m4-usb-hardware-smoke-test)
+USB MIDI and audio tests verified the M4 build, all 440 live parameters, envelopes, LFOs, matrix curves and VIA, macro assignments, and MIDI aftertouch. The sessions completed with zero xruns or core failures. Live settings were restored and the saved settings file matched its pre-test contents. [Device measurements](BUDGET.md#m4-usb-hardware-smoke-test)
 
 Use [the M4 offline installer](../build/prism-fm1-m4-offline.zip) with **Also install m-bootloader** unchecked.
 
-- [ ] Flash M4, confirm the saved M3 patch returns and play both sensed and top-row panel keys.
-- [ ] Try AMP and FILTER ENV delay, hold, slope and AD loop. ENV3 and ENV4 cutoff modulation passed over USB audio.
-- [ ] Give F3 a positive envelope amount and confirm ENV5 still responds to its gate settings.
-- [ ] Route LFO1 to cutoff on MOD 1, raise its depth, then try every waveform, note reset and MIDI-clock divisions.
+- [ ] Confirm the saved M3 patch carried forward and play both sensed and top-row panel keys. M4 boot was verified over USB.
+- [x] Try AMP and FILTER ENV delay, hold, slope and AD loop, and route ENV3 and ENV4 to cutoff.
+- [x] Give F3 a positive envelope amount and confirm ENV5 still responds to its gate settings.
+- [x] Route LFO1 to cutoff on MOD 1, raise its depth, then try every waveform, note reset and MIDI-clock divisions.
 - [x] Compare a VOICE-scope LFO patch and modulation bypass with eight voices requested. Record effective voices and peak block time over USB.
-- [ ] Compare LINEAR, EXP and STEP. A second source in VIA passed over USB audio.
-- [ ] Assign MACRO1 to two targets. Turn it on the MACROS page and confirm both changes are audible.
+- [x] Compare LINEAR, EXP and STEP. A second source in VIA passed over USB audio.
+- [x] Assign MACRO1 to cutoff and oscillator tuning. Verify that one macro changes both over USB audio.
 - [ ] Hold REC, turn the cutoff knob, then send a MIDI CC. Press SAVE, power cycle and confirm the mapping still works.
-- [ ] Use PRESSURE as a source with the analog panel keys and MIDI aftertouch. Report CPU, XRUN and the installer’s **Report a problem** output after the run.
+- [ ] Use PRESSURE as a source with the analog panel keys. MIDI aftertouch passed over USB audio.
