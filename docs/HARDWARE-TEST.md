@@ -108,10 +108,12 @@ Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also in
 - [x] Listen to the reverb tail after release. Compare small and large SIZE, DAMP and PRE DELAY.
 - [x] Toggle the compressor on a loud patch. Try THRESHOLD, attack, release and makeup. Confirm MASTER still mutes the full effect tail.
 - [x] Select EVO TABLE and switch TABLE from MORPH to SPECTRAL on the oscillator's KEY page. Compare sustained notes and check for clicks when switching.
-- [ ] With eight voices requested, compare all effects bypassed against all effects active. The initial dry ramp logged one xrun at seven active voices. This check remains open.
+- [ ] With eight voices requested, compare all effects bypassed against all effects active. The initial dry ramp logged one xrun at seven active voices on both M5 and M5.3. This check remains open.
 - [ ] Save an effect setting and a Spectral-table variant. Power cycle the FM-1 and confirm both return. This passed in the simulator.
 
 ## M5.1 Macro menu
+
+These M5.1 gestures are historical. M5.2 and M5.3 supersede them.
 
 - [ ] Hold HOME to open MACROS. Release it and turn SELECT through assignments. Check that the top global page count is absent.
 - [ ] Press SEQ from a macro assignment, then turn SELECT through the synth pages. Confirm the global counter returns and macro pages are skipped.
@@ -119,10 +121,10 @@ Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also in
 
 ## M5.2 Macro controls
 
-- [ ] At boot, confirm the four macro knobs are on global page 1. Turn SELECT one step to reach PLAY.
-- [ ] Hold HOME to open Macro 1 assignments. Turn SELECT to another assignment, then tap HOME to jump to Macro 2. Repeat through Macro 4 and verify the wrap.
-- [ ] Press SEQ to leave the assignment menu. Tap HOME to return to the four macro knobs.
+- [x] Verify the four macro knobs are on global page 1 and SELECT reaches PLAY in one step. The simulator also confirmed startup on page 1.
+- [x] Hold HOME to open Macro 1 assignments. Turn SELECT to another assignment, then tap HOME to jump to Macro 2. Repeat through Macro 4 and verify the wrap.
+- [x] Press SEQ to leave the assignment menu. Tap HOME to return to the four macro knobs.
 
 ## M5.3 HOME hold
 
-- [ ] Hold HOME to enter Macro assignments. Tap HOME to jump to the next macro, then hold HOME to return to global page 1. Release HOME and confirm the four macro knobs stay visible.
+- [x] Hold HOME to enter Macro assignments. Tap HOME to jump to the next macro, then hold HOME to return to global page 1. Release HOME and confirm the four macro knobs stay visible.
