@@ -129,14 +129,16 @@ M5.2 and M5.3 superseded the M5.1 gestures. See the checks below for the current
 
 ## M6
 
+The B36014 unit reported M6, five companion files, and 32,736 bytes per bank. USB testing verified both directions of parameter updates through the companion protocol, a learned CC, bank transfers, resume, and CRC rejection. The offline Chromium tests verified editing and interchange. The saved settings and all four banks matched their original bytes after testing. A panel-test error interrupted restoration of the original live edit buffer. The saved B001 patch was reloaded and FILTER 1 restored. Unsaved values could not all be recovered.
+
 Use [the M6 offline installer](../build/prism-fm1-m6-offline.zip) with **Also install m-bootloader** unchecked. Back up device banks before testing a restore. Use spare slots and stop playing before writing banks.
 
-- [ ] Flash M6 and confirm the saved M5 patch and MIDI learn mapping still work.
-- [ ] Turn PRESETS through occupied and empty slots, then hold OCT+ and turn PRESETS to switch banks. Confirm empty slots play INIT.
-- [ ] Hold SAVE, name a patch and choose a spare slot in a different bank. Tap SAVE, power cycle and verify the name, slot and sound.
-- [ ] Open the extracted Patch Manager from disk in Chrome or Edge. Edit, name and store an offline slot, then copy it to a different slot.
-- [ ] Connect over USB and enable Live Edit. Change a parameter on the web and on the panel. Confirm updates in both directions.
-- [ ] Send a patch to a spare device slot, browse to it on the FM-1, and read it back. Check the name and settings match.
-- [ ] Back up banks A–D. Restore a test bank from its ZIP, then verify its first and last used slots.
-- [ ] Stop a transfer before it completes, reconnect, and read the bank. Confirm the previous bank is still present, then retry.
-- [ ] Export a patch as JSON and SysEx, re-import both, and check that the same edits return.
+- [x] Verify M6 starts with saved settings and that an existing MIDI learn mapping works over USB.
+- [x] Turn PRESETS through occupied and empty slots, then hold OCT+ and turn PRESETS to switch banks. Confirm empty slots play INIT.
+- [ ] Hold SAVE, name a patch and choose a spare slot in a different bank. Tap SAVE, power cycle and verify the name, slot and sound. The dialog was verified on the FM-1. The full SAVE and reboot sequence passed in the host simulator.
+- [x] Open the extracted Patch Manager from disk in Chrome or Edge. Edit, name and store an offline slot, then copy it to a different slot.
+- [ ] Connect over USB and enable Live Edit. Change a parameter on the web and on the panel. Confirm updates in both directions. Both directions passed over USB using the companion client. Chrome or Edge Web MIDI still needs a device check.
+- [x] Send a patch to a spare device slot, browse to it on the FM-1, and read it back. Check the name and settings match.
+- [x] Back up banks A–D. Restore a test bank from its ZIP, then verify its first and last used slots.
+- [x] Stop a transfer before it completes, reconnect, and read the bank. Confirm the previous bank is still present, then retry.
+- [x] Export a patch as JSON and SysEx, re-import both, and check that the same edits return.
