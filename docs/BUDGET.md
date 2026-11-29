@@ -281,4 +281,22 @@ The matrix fixtures render at their two-core allocator caps on one host CPU. One
 
 Matrix sends use the previous sample. The last fixture uses XMOD, feedback and noise sends, driven Moog F1 and Biquad F2 in parallel blend, stereo Hard distortion, and stereo Sallen-Key F3 with ring-driven cutoff. Muted auxiliary sources render on demand. There is no oscillator oversampling in this build. F3 and distortion skip processing when bypassed. The fallback budget and 78% timing guard remain enabled.
 
-Use `M3 T24` for peaks by active voice count, `M3 CORE2` for worker failures and xruns, and `M3 ROUTE` for the current routing, global stages, coupling flag, and worker stack high-water mark. A 256-frame block at 44.1 kHz has a deadline of about 139,320 ticks. Multiply by 15 for elapsed device cycles at 360 MHz. The measured M3 device headroom is pending the owner’s run.
+Use `M3 T24` for peaks by active voice count, `M3 CORE2` for worker failures and xruns, and `M3 ROUTE` for the current routing, global stages, coupling flag, and worker stack high-water mark. A 256-frame block at 44.1 kHz has a deadline of about 139,320 ticks. Multiply by 15 for elapsed device cycles at 360 MHz.
+
+### M3 USB hardware smoke test
+
+The owner authorized this run on the B36014 FM-1 at 360 MHz. With eight voices requested, the uncoupled three-oscillator patch settled at six effective voices. The highest block in that trial took 131,551 ticks (5.48 ms, 94% of the block deadline) at seven active voices before the timing guard reduced the limit. The coupled patch with F2, F3 and Hard distortion held two effective voices. Its two-voice peak during the trial was 104,965 ticks (4.37 ms, 75% of the deadline). These are peak block timings from the diagnostic, with the second trial starting from the first trial's cumulative counters. Core 2 remained active with zero failures and zero xruns. Live parameters were restored after the test.
+
+## M4 build and modulation cost
+
+Measured from `FM-1_84400`. This build used 217,072 bytes of app flash, 4,052 bytes of RAM code, 84,684 of 98,304 bytes of static RAM, and 300,376 of 344,064 bytes of pool RAM. The saved settings record has 440 parameter entries. Its maximum size with all 120 learned CCs is 2,244 bytes, within the 3,840-byte store object limit.
+
+Native host timing uses the same Intel Core i5-4590 and TSC scale as M3. Each row is the median of three 524,288-iteration runs.
+
+| Operation | ns/call | Host reference cycles/call |
+| --- | ---: | ---: |
+| Extended envelope, one sample | 23.7 | 77.9 |
+| LFO, one 256-frame control block | 11.2 | 36.8 |
+| Engine coefficient preparation, one patch or modulated voice | 232.2 | 764.5 |
+
+An eight-voice uncoupled M3 fixture took 647.0 ns/frame on this M4 host build. The M3 fixture with two coupled voices and both global stages took 315.0 ns/frame. For enabled matrix or macro routes the allocator reserves 10 of 104 two-core points for global control work or 19 points for per-voice work. The corresponding one-core budgets are 50 and 45, down from 56. LFOs set to VOICE use their global instance above four active voices. The 78% render guard remains enabled. Isolated FM-1 timing and M4 sustained voice counts are pending hardware testing.

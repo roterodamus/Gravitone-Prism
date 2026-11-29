@@ -65,15 +65,17 @@ def c_table(rows, pages):
     lines += labels + ["", "static const plat_param_t param_defs[PARAM_COUNT] = {", *entries, "};", ""]
     lines += ["static const char *const param_groups[] = {" + ", ".join(map(q, groups)) + "};"]
     lines += ["static const char *const param_pages[] = {" + ", ".join(map(q, pages)) + "};"]
-    lines += ["static const uint8_t param_knobs[PARAM_PAGE_COUNT][4] = {"]
+    lines += ["static const uint16_t param_knobs[PARAM_PAGE_COUNT][4] = {"]
     lines += ["    {" + ", ".join(mapping.get((page, k), "PARAM_COUNT") for k in range(1, 5)) + "},"
               for page in range(1, len(pages) + 1)]
+    lines += ["};", "", "static const uint16_t mod_targets[] = {"]
+    lines += [f"    {key}," for p, key in zip(rows, keys) if p["mod"]]
     return "\n".join(lines + ["};", ""])
 
 
 def parameter_doc(rows):
     lines = ["<!-- SPDX-License-Identifier: GPL-3.0-only -->", "# Parameters", "",
-             "Generated from `firmware/engine/params.tsv`. The LFO and MACROS controls are reserved for later milestones.", "",
+             "Generated from `firmware/engine/params.tsv`. Matrix destinations use stable parameter IDs. Zero disables the destination.", "",
              "| ID | Page | Knob | Name | Min | Max | Default | Unit | Labels | Modulatable target |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for p in rows:

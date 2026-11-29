@@ -59,7 +59,19 @@ static void param_text(unsigned index, char *out)
 {
     const plat_param_t *param = &param_defs[index];
     int value = (int)values[index];
-    if (index == PARAM_FILTER_MODE || index == PARAM_F2_MODE || index == PARAM_F3_MODE) {
+    if (is_destination(index)) {
+        int destination = target_index(value);
+        if (destination < 0) {
+            append_text(out, "OFF");
+        } else {
+            const plat_param_t *target = &param_defs[destination];
+            append_text(append_number(out, value, 1), " ");
+            char *tail = out + prism_text_length(out);
+            for (unsigned i = 0; target->name[i] && i < 9; i++)
+                *tail++ = target->name[i];
+            *tail = 0;
+        }
+    } else if (index == PARAM_FILTER_MODE || index == PARAM_F2_MODE || index == PARAM_F3_MODE) {
         int model = filter_page_model(index);
         int mode = prism_filter_mode(model, value);
         const char *name = param->labels[mode];
@@ -132,6 +144,13 @@ static void panel_keys(uint32_t keys)
         if (!(changed & bit))
             continue;
         unsigned velocity = keys & bit ? 100u : 0u;
+#ifndef PLAT_HOST
+        if (velocity) {
+            unsigned sensed = touch_sensed(i) ? touch_vel(i) : touch_vel_contact(i);
+            if (sensed)
+                velocity = sensed;
+        }
+#endif
         if (velocity)
             prism_ui.key_notes[i] = (uint8_t)(53 + (int)i + 12 * values[PARAM_OCTAVE]);
         unsigned note = prism_ui.key_notes[i];
@@ -155,7 +174,7 @@ static void open_page(unsigned page)
 }
 
 struct page_section {
-    uint8_t count, pages[4];
+    uint8_t count, pages[8];
 };
 
 /* Only synth parameter pages enter this order. Global and performance menus keep their own navigation. */
@@ -172,17 +191,41 @@ static const struct page_section page_sections[] = {
     {3, {PAGE_FM_TO_OSC3, PAGE_FM3_TYPES, PAGE_FM3_AUX}},
     {3, {PAGE_FILTER_1, PAGE_F1_SETUP, PAGE_F1_FM}},
     {3, {PAGE_FILTER_2, PAGE_F2_SETUP, PAGE_F2_FM}},
-    {1, {PAGE_ROUTING}},
+    {2, {PAGE_ROUTING, PAGE_FILTER_DRIFT}},
     {2, {PAGE_DISTORTION, PAGE_DIST_SHAPE}},
     {3, {PAGE_FILTER_3, PAGE_F3_SETUP, PAGE_F3_FM}},
-    {1, {PAGE_AMP}},
-    {1, {PAGE_FILTER_ENV}},
-    {2, {PAGE_ENV5, PAGE_ENV5_GATE}},
-    {1, {PAGE_LFO}},
+    {4, {PAGE_AMP, PAGE_AMP_TIME, PAGE_AMP_CURVE, PAGE_AMP_RESET}},
+    {4, {PAGE_FILTER_ENV, PAGE_FENV_TIME, PAGE_FENV_CURVE, PAGE_FENV_RESET}},
+    {4, {PAGE_ENV3, PAGE_ENV3_TIME, PAGE_ENV3_CURVE, PAGE_ENV3_RESET}},
+    {4, {PAGE_ENV4, PAGE_ENV4_TIME, PAGE_ENV4_CURVE, PAGE_ENV4_RESET}},
+    {5, {PAGE_ENV5, PAGE_ENV5_GATE, PAGE_ENV5_TIME, PAGE_ENV5_CURVE, PAGE_ENV5_RESET}},
+    {4, {PAGE_LFO, PAGE_LFO1_SHAPE, PAGE_LFO1_CLOCK, PAGE_LFO1_ENV}},
+    {4, {PAGE_LFO2, PAGE_LFO2_SHAPE, PAGE_LFO2_CLOCK, PAGE_LFO2_ENV}},
+    {4, {PAGE_LFO3, PAGE_LFO3_SHAPE, PAGE_LFO3_CLOCK, PAGE_LFO3_ENV}},
+    {3, {PAGE_LFO4, PAGE_LFO4_SHAPE, PAGE_LFO4_CLOCK}},
+    {3, {PAGE_LFO5, PAGE_LFO5_SHAPE, PAGE_LFO5_CLOCK}},
+    {3, {PAGE_LFO6, PAGE_LFO6_SHAPE, PAGE_LFO6_CLOCK}},
+    {2, {PAGE_MOD_1, PAGE_MOD_1_CURVE}},
+    {2, {PAGE_MOD_2, PAGE_MOD_2_CURVE}},
+    {2, {PAGE_MOD_3, PAGE_MOD_3_CURVE}},
+    {2, {PAGE_MOD_4, PAGE_MOD_4_CURVE}},
+    {2, {PAGE_MOD_5, PAGE_MOD_5_CURVE}},
+    {2, {PAGE_MOD_6, PAGE_MOD_6_CURVE}},
+    {2, {PAGE_MOD_7, PAGE_MOD_7_CURVE}},
+    {2, {PAGE_MOD_8, PAGE_MOD_8_CURVE}},
+    {2, {PAGE_MOD_9, PAGE_MOD_9_CURVE}},
+    {2, {PAGE_MOD_10, PAGE_MOD_10_CURVE}},
+    {8, {PAGE_MAC_1_MAP_1, PAGE_MAC_1_MAP_2, PAGE_MAC_1_MAP_3, PAGE_MAC_1_MAP_4, PAGE_MAC_1_MAP_5, PAGE_MAC_1_MAP_6, PAGE_MAC_1_MAP_7, PAGE_MAC_1_MAP_8}},
+    {8, {PAGE_MAC_2_MAP_1, PAGE_MAC_2_MAP_2, PAGE_MAC_2_MAP_3, PAGE_MAC_2_MAP_4, PAGE_MAC_2_MAP_5, PAGE_MAC_2_MAP_6, PAGE_MAC_2_MAP_7, PAGE_MAC_2_MAP_8}},
+    {8, {PAGE_MAC_3_MAP_1, PAGE_MAC_3_MAP_2, PAGE_MAC_3_MAP_3, PAGE_MAC_3_MAP_4, PAGE_MAC_3_MAP_5, PAGE_MAC_3_MAP_6, PAGE_MAC_3_MAP_7, PAGE_MAC_3_MAP_8}},
+    {8, {PAGE_MAC_4_MAP_1, PAGE_MAC_4_MAP_2, PAGE_MAC_4_MAP_3, PAGE_MAC_4_MAP_4, PAGE_MAC_4_MAP_5, PAGE_MAC_4_MAP_6, PAGE_MAC_4_MAP_7, PAGE_MAC_4_MAP_8}},
+    {1, {PAGE_MOD_CLOCK}},
 };
 
 enum { FIRST_SEL_SECTION = 1, LAST_SEL_SECTION = 9, FIRST_SEQ_SECTION = 10, LAST_SEQ_SECTION = 14,
-       FIRST_ENV_SECTION = 15, LAST_ENV_SECTION = 17, SECTION_COUNT = sizeof page_sections / sizeof *page_sections };
+       FIRST_ENV_SECTION = 15, LAST_ENV_SECTION = 19, FIRST_LFO_SECTION = 20, LAST_LFO_SECTION = 25,
+       FIRST_MOD_SECTION = 26, LAST_MOD_SECTION = 35, FIRST_MAC_SECTION = 36, LAST_MAC_SECTION = 39,
+       SECTION_COUNT = sizeof page_sections / sizeof *page_sections };
 
 static unsigned find_section(unsigned *position)
 {
@@ -244,7 +287,14 @@ static void change_param(unsigned index, int32_t turn, int step)
     prism_ui.status = 0;
     prism_ui.redraw = 1;
     int value_at = values[index];
-    if (index == PARAM_FILTER_MODE || index == PARAM_F2_MODE || index == PARAM_F3_MODE) {
+    if (is_destination(index)) {
+        unsigned count = sizeof mod_targets / sizeof *mod_targets, position = 0;
+        for (unsigned i = 0; i < count; i++)
+            if (param_defs[mod_targets[i]].id == value_at)
+                position = i + 1;
+        int next = clamp((int)position + clamp(turn, -1024, 1024), 0, (int)count);
+        value_at = next ? param_defs[mod_targets[next-1]].id : 0;
+    } else if (index == PARAM_FILTER_MODE || index == PARAM_F2_MODE || index == PARAM_F3_MODE) {
         int model = filter_page_model(index);
         value_at = prism_filter_mode(model, value_at);
         int direction = turn > 0 ? 1 : -1;
@@ -269,7 +319,19 @@ void app_input_only(void)
     uint32_t pressed = buttons & ~prism_ui.buttons;
     uint32_t released = prism_ui.buttons & ~buttons;
     prism_ui.buttons = buttons;
+#ifdef PLAT_HOST
     panel_keys(plat_keys());
+#else
+    touch_poll();
+    panel_keys(touch_keys());
+    unsigned max_pressure = 0;
+    for (unsigned k = 0; k < NKEYS; k++) {
+        unsigned reading = touch_pressure(k);
+        if (reading > max_pressure)
+            max_pressure = reading;
+    }
+    panel_pressure = max_pressure;
+#endif
     if ((pressed & (1u << B_GLO)) && FM1B_BLE_CENTRAL) {
         if (prism_ui.ble_page) {
             open_page(prism_ui.page);
@@ -280,8 +342,28 @@ void app_input_only(void)
             say_page();
         }
     }
-    if (pressed & (1u << B_HOME))
-        open_page(PAGE_MACROS);
+    if (pressed & (1u << B_HOME)) {
+        unsigned position;
+        unsigned group = find_section(&position);
+        if (!prism_ui.ble_page && prism_ui.page == PAGE_MACROS)
+            open_page(PAGE_MAC_1_MAP_1);
+        else if (!prism_ui.ble_page && group >= FIRST_MAC_SECTION && group < LAST_MAC_SECTION)
+            open_page(page_sections[group + 1u].pages[0]);
+        else
+            open_page(PAGE_MACROS);
+    }
+    if (pressed & (1u << B_REC)) {
+        uint32_t lock = plat_lock();
+        learn_target = last_learned = 0;
+        plat_unlock(lock);
+    }
+    if (last_learned) {
+        uint32_t lock = plat_lock();
+        last_learned = 0;
+        plat_unlock(lock);
+        prism_ui.status = "CC LEARNED";
+        app_say("MIDI LEARN", "CC LEARNED");
+    }
     if (pressed & (1u << B_SEL))
         next_bookmark(FIRST_SEL_SECTION, LAST_SEL_SECTION);
     if (pressed & (1u << B_SEQ))
@@ -289,7 +371,9 @@ void app_input_only(void)
     if (pressed & (1u << B_ENV))
         next_bookmark(FIRST_ENV_SECTION, LAST_ENV_SECTION);
     if (pressed & (1u << B_LFO))
-        open_page(PAGE_LFO);
+        next_bookmark(FIRST_LFO_SECTION, LAST_LFO_SECTION);
+    if (pressed & (1u << B_EDIT))
+        next_bookmark(FIRST_MOD_SECTION, LAST_MOD_SECTION);
     if (pressed & (1u << B_OCTUP))
         prism_ui.oct_fine = 0;
     for (unsigned i = 0; i < NE; i++) {
@@ -336,6 +420,25 @@ void app_input_only(void)
             int fine = (buttons & (1u << B_OCTUP)) != 0;
             if (fine)
                 prism_ui.oct_fine = 1;
+            if ((buttons & (1u << B_REC)) && !is_destination(index)) {
+                uint32_t lock = plat_lock();
+                if (fine) {
+                    for (unsigned cc = 0; cc < 120; cc++) {
+                        if (learned_cc[cc] == index + 1u) {
+                            learned_cc[cc] = 0;
+                            prism_ui.dirty = 1;
+                        }
+                    }
+                    learn_target = 0;
+                } else {
+                    learn_target = (uint16_t)(index + 1u);
+                }
+                plat_unlock(lock);
+                prism_ui.status = fine ? "CC CLEARED" : "MOVE MIDI CC";
+                prism_ui.redraw = 1;
+                app_say("MIDI LEARN", prism_ui.status);
+                continue;
+            }
             int step = !param->labels && param->max - param->min > 30 && !fine ? 5 : 1;
             change_param(index, turn, step);
         }
@@ -482,6 +585,12 @@ int app_expect(const char *what, int *got)
             *got += synth.voice[i].stage != PRISM_IDLE && synth.voice[i].stage != PRISM_RELEASE;
     } else if (!strcmp(what, "effective"))
         *got = (int)effective_voices;
+    else if (!strcmp(what, "mod_routes"))
+        *got = (int)modulation_count;
+    else if (!strcmp(what, "mod_cutoff"))
+        *got = (int)(active_params.filter[0].position * 100.0f + 0.5f);
+    else if (!strcmp(what, "learned"))
+        *got = learned_cc[74] ? param_defs[learned_cc[74] - 1u].id : 0;
     else if (!strcmp(what, "global_page")) {
         unsigned position;
         unsigned group = find_section(&position);

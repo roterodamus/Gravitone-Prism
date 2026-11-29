@@ -130,8 +130,8 @@ wait 50
 expect ble_page 0
 expect page 5
 turn SELECT -2
-expect page 4
-expect global_page 46
+expect page 136
+expect global_page 137
 turn SELECT 1
 expect page 1
 expect global_page 1
@@ -160,8 +160,48 @@ expect page 2
 tap ENV
 expect page 34
 tap ENV
+expect page 53
+tap ENV
+expect page 57
+tap ENV
 expect page 35
 turn SELECT 1
 expect page 36
 tap ENV
 expect page 2
+tap LFO
+said LFO RATE
+tap LFO
+said LFO2 RATE
+tap EDIT
+said MOD 1 SOURCE
+turn K2 1
+said DEST 9 CUTOFF
+turn SELECT 1
+said MOD 1 CURVE
+tap EDIT
+said MOD 2 SOURCE
+tap HOME
+tap HOME
+said MAC 1 MAP 1
+turn SELECT 1
+said MAC 1 MAP 2
+tap HOME
+said MAC 2 MAP 1
+tap SEQ
+press REC
+turn K1 1
+release REC
+said MIDI LEARN MOVE MIDI CC
+midi USB B0 4A 20
+wait 50
+said MIDI LEARN CC LEARNED
+expect learned 9
+tap SAVE
+wait 50
+reboot
+wait 700
+expect learned 9
+midi USB B0 4A 7F
+wait 50
+expect mod_cutoff 100

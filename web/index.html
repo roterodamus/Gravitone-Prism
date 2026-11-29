@@ -27,7 +27,7 @@ th { color: #99ecdc; }
 <body>
 <main>
   <h1>PRISM-FM1</h1>
-  <p>M3 firmware for the M-VAVE FM-1 with three filters, stereo distortion and audio-rate FM/XMOD.</p>
+  <p>M4 firmware for the M-VAVE FM-1 with five envelopes, six LFOs, modulation routing and MIDI learn.</p>
   <nav aria-label="Firmware and tools">
     <a class="primary" href="install/index.html">Install firmware</a>
     <a href="emu/index.html">Open emulator</a>
@@ -64,7 +64,11 @@ th { color: #99ecdc; }
   <p>Press SEQ to cycle through FILTER 1, FILTER 2, ROUTING, DISTORTION and FILTER 3. The filter’s SETUP page selects its model, key tracking and envelope amount. ALGORITHM changes the filter model. ROUTING starts in SINGLE, which uses F1. For a stereo test, choose STEREO and set different cutoffs on F1 and F2.</p>
   <p>Use the FM TO OSC pages for the bipolar sends from OSC1–3, then SELECT to set each send to FM (phase) or XMOD (pitch). The AUX page adds one send from SUB, NOISE or RING. Source oscillators can modulate a destination with their mixer level at zero. Each filter has its own FM source and amount.</p>
   <p>Distortion runs after the voice sum. To enable it, choose a type and raise INTENSITY. Enable F3 in F3 SETUP to filter the distorted stereo signal. Press ENV to cycle AMP, FILTER ENV and ENV5. ENV5 GATE selects every note, first note or overlapping notes as the trigger, with last-note or highest-note key tracking.</p>
-  <p>The companion edits the <a href="params.json">parameter table</a> over USB. The LFO and MACROS controls are reserved for later milestones.</p>
+  <h2>Modulation and MIDI learn</h2>
+  <p>Press ENV to cycle through AMP, FILTER ENV, ENV3, ENV4 and ENV5, then use SELECT for timing, curve and reset pages. F1 and F2 can take ENV3 or ENV4 as their cutoff envelope.</p>
+  <p>Press LFO to cycle through six LFOs. Set DEPTH above zero and use EDIT to choose a modulation slot. Set SOURCE, DEST and AMOUNT. The DEST display includes the stable parameter ID from the <a href="params.json">companion parameter table</a>. Use VIA to scale the slot by another source and SELECT to reach its curve page.</p>
+  <p>Press HOME for the four macro knobs. Press HOME again for Macro 1 assignments, then SELECT through its eight assignments. Press HOME to go to the next macro group. Set a destination, depth and polarity on each assignment.</p>
+  <p>Hold REC and turn the knob you want to assign. Release REC and move the MIDI controller. Press SAVE to keep the mapping. Hold REC and OCT+ while turning the assigned knob to clear its mappings.</p>
   <h2>Installation and recovery</h2>
   <p>Back up the currently installed firmware’s data with its own companion or backup tool. Connect the FM-1 via USB and open the installer in Chrome or Edge. Keep the cable connected until the unit restarts.</p>
   <p>The installer uses classic USB-MIDI transfers. The optional m-bootloader adds a recovery menu on FM-1 units with Puya P25Q80 flash. If you select it, the installer verifies the chip and installs it after PRISM-FM1. With m-bootloader installed, hold PLAY while switching on to open the recovery menu.</p>

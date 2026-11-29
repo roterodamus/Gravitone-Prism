@@ -65,14 +65,30 @@ Use [the M2.1 offline installer](../build/prism-fm1-m2.1-offline.zip) with m-boo
 
 ## M3
 
+USB smoke test completed on the connected B36014 unit. The device reported six uncoupled voices and two coupled voices with zero xruns and zero core failures. The owner confirmed the panel, sound, and power-cycle checks. [Device timings](BUDGET.md#m3-usb-hardware-smoke-test)
+
 Use [the M3 offline installer](../build/prism-fm1-m3-offline.zip) with **Also install m-bootloader** unchecked. Start with MASTER low when trying new routes and distortion. Send **Report a problem** from the installer after the CPU checks.
 
-- [ ] Flash M3, check that saved M2.1 settings return, and play a familiar patch in SINGLE with distortion and F3 off.
-- [ ] Press SEQ through F1, F2, ROUTING, DISTORTION and F3. Check that SELECT reaches their setup and FM pages, with section and global page counters.
-- [ ] Hold a note and try the seven filter models on F1. Change cutoff and resonance, morph the FORMANT shape, and compare POS and NEG on COMB.
-- [ ] Compare SERIAL4, SERIAL6, PARALLEL and SPLIT. In headphones, try STEREO with low F1 cutoff and high F2 cutoff. Turn LINK and confirm F2 changes.
-- [ ] On FM TO OSC1, raise the OSC2 send with OSC2 LEVEL at zero. Compare FM and XMOD, try negative amounts and add a filter FM source.
-- [ ] Set HARD distortion, raise INTENSITY and compare dry and wet using MIX. Enable F3, lower its cutoff and confirm it filters the distorted sound.
-- [ ] Give F3 a positive ENV AMT and set a slow ENV5 attack. Try EVERY NOTE, FIRST NOTE and LEGATO ONLY using isolated and overlapping notes, then try LAST and HIGH key priority.
-- [ ] With VOICES at 8, compare an uncoupled three-oscillator patch against FM/XMOD plus F2, F3 and distortion. Report EFFECTIVE VOICES, CPU and any XRUN warning for both.
-- [ ] Save a changed route and matrix amount, power-cycle, and confirm both values return.
+- [x] Flash M3, check that saved M2.1 settings return, and play a familiar patch in SINGLE with distortion and F3 off.
+- [x] Press SEQ through F1, F2, ROUTING, DISTORTION and F3. Check that SELECT reaches their setup and FM pages, with section and global page counters.
+- [x] Hold a note and try the seven filter models on F1. Change cutoff and resonance, morph the FORMANT shape, and compare POS and NEG on COMB.
+- [x] Compare SERIAL4, SERIAL6, PARALLEL and SPLIT. In headphones, try STEREO with low F1 cutoff and high F2 cutoff. Turn LINK and confirm F2 changes.
+- [x] On FM TO OSC1, raise the OSC2 send with OSC2 LEVEL at zero. Compare FM and XMOD, try negative amounts and add a filter FM source.
+- [x] Set HARD distortion, raise INTENSITY and compare dry and wet using MIX. Enable F3, lower its cutoff and confirm it filters the distorted sound.
+- [x] Give F3 a positive ENV AMT and set a slow ENV5 attack. Try EVERY NOTE, FIRST NOTE and LEGATO ONLY using isolated and overlapping notes, then try LAST and HIGH key priority.
+- [x] With VOICES at 8, compare an uncoupled three-oscillator patch against FM/XMOD plus F2, F3 and distortion. Record effective voices, peak audio block time and xruns over USB.
+- [x] Save a changed route and matrix amount, power-cycle, and confirm both values return.
+
+## M4
+
+Use [the M4 offline installer](../build/prism-fm1-m4-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] Flash M4, confirm the saved M3 patch returns and play both sensed and top-row panel keys.
+- [ ] Try AMP and FILTER ENV delay, hold, slope and AD loop. Route ENV3 and ENV4 to filter cutoff.
+- [ ] Give F3 a positive envelope amount and confirm ENV5 still responds to its gate settings.
+- [ ] Route LFO1 to cutoff on MOD 1, raise its depth, then try every waveform, note reset and MIDI-clock divisions.
+- [ ] Test VOICE-scope LFO on separate notes. On an eight-voice patch compare CPU and EFFECTIVE VOICES against the patch with modulation bypassed.
+- [ ] Use one matrix slot with a second source in VIA, and try LINEAR, EXP and STEP.
+- [ ] Assign MACRO1 to two targets. Turn it on the MACROS page and confirm both changes are audible.
+- [ ] Hold REC, turn the cutoff knob, then send a MIDI CC. Press SAVE, power cycle and confirm the mapping still works.
+- [ ] Use PRESSURE as a source with the analog panel keys and MIDI aftertouch. Report CPU, XRUN and the installer’s **Report a problem** output after the run.

@@ -4,7 +4,7 @@
 
 #define APP_NAME "PRISM-FM1"
 #ifndef APP_VERSION
-#define APP_VERSION "M3"
+#define APP_VERSION "M4"
 #endif
 #define APP_SPLASH_RGB RGB(93, 219, 193)
 #define APP_BLOCK 256u
@@ -13,14 +13,16 @@
 #define APP_BATTERY_RAW
 #define APP_CPU_KHZ
 #define APP_LOG
+#define APP_TOUCH
+#include "touch.h"
 #define APP_PARAMS
-#define APP_PARAM_MAX 192u
+#define APP_PARAM_MAX 512u
 #define APP_HOST_EXPECT
 
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
 #define APP_STORE_MAP {0x97000u, 0xDC000u, 0xDE000u}
 #define APP_FILE_OBJS {{OBJ_SETTINGS, PLAT_FK_SETTINGS, PLAT_FF_READ, "settings"}}
-#define APP_FILE_OBJ_MAX 768u
+#define APP_FILE_OBJ_MAX 3072u
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

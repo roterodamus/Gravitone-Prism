@@ -7,6 +7,7 @@ Licence: **GPL-3.0-only** for original firmware and project code. Keep third-par
 - **Human (owner):** the only one with an FM-1. Tests on hardware, reports "works / broken + what I saw". Gives little input.
 - **You (agent):** design, build, simulate, measure, document. Make decisions yourself; record each in `docs/DECISIONS.md`
   (one line: decision, why, alternative). Ask the human only when blocked on hardware facts only a device can answer.
+  Run tests against the physical FM-1 only when the owner explicitly asks for that test session.
 
 ## Reference repos (clone into `/ref`, read-only, never vendored blindly)
 | Repo | Use it for | Licence care |

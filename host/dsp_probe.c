@@ -737,3 +737,75 @@ int probe_m3_coupling(void)
         return 5;
     return 0;
 }
+
+#include "../firmware/engine/modulation.h"
+
+int probe_m4(void)
+{
+    struct prism_contour env = {0};
+    int settings[] = {0, 0, 50, 0};
+    struct prism_envelope_control extra = {.delay=10, .hold=10, .velocity=100, .slope={50,-50,50}};
+    struct prism_adsr rates = prism_contour_rates(settings, &extra);
+    prism_contour_gate(&env, 1, 1);
+    if (prism_contour_advance(&env, &rates, 200, 60, 0.5f) != 0.0f || env.stage != PRISM_DELAY)
+        return 1;
+    float attack = prism_contour_advance(&env, &rates, 320, 60, 0.5f);
+    if (!(attack > 0.0f && attack < 0.5f) || env.stage != PRISM_ATTACK)
+        return 2;
+    if (prism_contour_advance(&env, &rates, 512, 60, 0.5f) != 0.5f || env.stage != PRISM_HOLD)
+        return 3;
+    if (prism_contour_advance(&env, &rates, 650, 60, 0.5f) != 0.25f || env.stage != PRISM_SUSTAIN)
+        return 4;
+    prism_contour_gate(&env, 0, 0);
+    if (prism_contour_advance(&env, &rates, 768, 60, 0.5f) != 0.0f || env.stage != PRISM_IDLE)
+        return 5;
+    uint32_t rng = 3177;
+    struct prism_lfo lfo = {.random=91};
+    for (unsigned i = 0; i < PRISM_RATE * 10u / 64u; i++) {
+        float rnd = 0.5f * (1.0f + random_bipolar(&rng));
+        rates.delay = rates.hold = 4000.0f * rnd;
+        rates.key = 0.04f * random_bipolar(&rng);
+        rates.loop = (i & 2u) != 0;
+        rates.slope[0] = random_bipolar(&rng);
+        prism_contour_gate(&env, i % 75u == 0, i % 150u < 118u);
+        float e = prism_contour_advance(&env, &rates, 64, (int)(i % 128u), rnd);
+        struct prism_lfo_config config = {.shape=(int)(i%8u), .reset=(int)(i%3u), .speed=20.0f*rnd,
+            .phase=rnd, .depth=1.0f, .symmetry=0.05f+0.9f*rnd, .fade=0.001f+rnd,
+            .attack=0.001f+rnd, .decay=0.001f+rnd, .env=rnd, .key=0.01f*rnd};
+        float y = lfo_step(&lfo, &config, 64.0f/PRISM_RATE, (int)(i%128u), i%75u==0, i/100u);
+        if (!(e>=0.0f && e<=1.0f && y>=-1.0f && y<=1.0f))
+            return 6;
+    }
+    return mod_curve(-0.5f, 1) == -0.25f && mod_curve(0.59f, 2) == 0.5f ? 0 : 7;
+}
+
+void probe_m4_cost(unsigned kind, float *ns, float *ticks)
+{
+    enum { ITERATIONS = 1u << 19 };
+    struct prism_lfo lfo = {.random=91};
+    struct prism_contour env = {0};
+    struct prism_lfo_config config = {.shape=7, .reset=1, .speed=10.0f, .depth=1.0f,
+        .symmetry=0.5f, .fade=0.01f, .attack=0.1f, .decay=0.2f, .env=0.5f};
+    int settings[] = {4, 8, 40, 20};
+    struct prism_envelope_control extra = {.delay=5, .hold=5, .velocity=60, .key=25, .slope={20,-50,50}};
+    struct prism_adsr rates = prism_contour_rates(settings, &extra);
+    struct prism_controls controls = m3_patch();
+    struct prism_render_params p;
+    volatile float result = 0;
+    uint64_t start = nanos(), begin = reference_ticks();
+    for (unsigned i = 0; i < ITERATIONS; i++) {
+        if (kind == 0) {
+            prism_contour_gate(&env, i % 1024u == 0, i % 1024u < 900u);
+            result = prism_contour_advance(&env, &rates, 1, 72, 0.8f);
+        } else if (kind == 1) {
+            result = lfo_step(&lfo, &config, 256.0f/PRISM_RATE, 60, i % 300u == 0, i / 100u);
+        } else {
+            controls.cutoff = (int)(i % 101u);
+            prism_prepare(&controls, &p);
+            result = p.filter[0].g[0];
+        }
+    }
+    (void)result;
+    *ticks = (float)(reference_ticks() - begin) / ITERATIONS;
+    *ns = (float)(nanos() - start) / ITERATIONS;
+}

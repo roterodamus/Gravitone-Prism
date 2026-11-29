@@ -19,15 +19,24 @@ enum prism_distortion { PRISM_DIST_OFF, PRISM_LIGHT, PRISM_SOFT, PRISM_MIDDLE, P
     PRISM_DIGITAL, PRISM_SHAPER, PRISM_RECTIFY, PRISM_BITS, PRISM_RATE_REDUCE, PRISM_LP_DIST, PRISM_HP_DIST };
 
 struct prism_filter_control {
-    int model, mode, cutoff, resonance, drive, env_amt, key, fm_src, fm_amt, shape, shift, env_source;
+    int model, mode, cutoff, resonance, drive, env_amt, key, fm_src, fm_amt, shape, shift, env_source, drift;
 };
 
-struct prism_adsr { float attack, decay, sustain, release; };
-struct prism_contour { float value, release; unsigned stage; };
+enum prism_stage { PRISM_IDLE, PRISM_ATTACK, PRISM_DECAY, PRISM_SUSTAIN, PRISM_RELEASE, PRISM_DELAY, PRISM_HOLD };
+struct prism_envelope_control { int delay, hold, velocity, key, slope[3], loop, retrig; };
+struct prism_adsr {
+    float attack, decay, sustain, release, delay, hold, velocity, key, slope[3];
+    int loop, retrig, extended;
+};
+struct prism_contour { float value, release, elapsed, from, output; unsigned stage; };
+struct prism_adsr prism_contour_rates(const int settings[4], const struct prism_envelope_control *extra);
+void prism_contour_gate(struct prism_contour *env, int trigger, int held);
+float prism_contour_advance(struct prism_contour *env, const struct prism_adsr *p, unsigned frames,
+                           int note, float velocity);
 
 struct prism_filter {
     int model, mode, fm_src;
-    float position, resonance, drive, env_amt, key, fm_amt, shape, shift;
+    float position, resonance, drive, env_amt, key, fm_amt, shape, shift, drift;
     float g[4], inv[3], pole, feedback, feedback_gain, q, delay;
 };
 
@@ -56,6 +65,7 @@ struct prism_controls {
     struct prism_filter_control filter[3]; /* F1 cutoff, resonance, drive and mode use the legacy fields above. */
     int route, filter_mix, filter_link, f3_on, env5_trigger, env5_key;
     int filter_adsr[4], env5_adsr[4];
+    struct prism_envelope_control envelope[3];
     int dist_type, dist_amount, dist_boost, dist_mix, dist_shape;
     int fm_amount[PRISM_OSCS][PRISM_OSCS], fm_type[PRISM_OSCS][PRISM_OSCS];
     int aux_source[PRISM_OSCS], aux_amount[PRISM_OSCS], aux_type[PRISM_OSCS];
@@ -97,7 +107,8 @@ struct prism_voice {
     uint32_t age;
     float velocity, env, release_step, last, tail;
     struct prism_filter_state filters[2];
-    struct prism_contour filter_env;
+    struct prism_contour filter_env, amp_env;
+    float extra_env[2];
     float previous[PRISM_SOURCES];
     float sub_phase, noise_state, noise_previous;
     uint32_t random;
@@ -105,7 +116,7 @@ struct prism_voice {
     float pitch_note, glide_start;
     unsigned glide_elapsed, glide_total;
     float cents, pan_l, pan_r, group_gain;
-    enum { PRISM_IDLE, PRISM_ATTACK, PRISM_DECAY, PRISM_SUSTAIN, PRISM_RELEASE } stage;
+    enum prism_stage stage;
     struct prism_osc osc[PRISM_OSCS];
 };
 
@@ -121,6 +132,8 @@ struct prism_synth {
     struct prism_dist_state distortion[2];
     struct prism_contour env5;
     int env5_note;
+    float env5_velocity, filter_drift;
+    uint32_t filter_random;
     unsigned global_tag, dist_tag;
     float global_dc[2];
 };
@@ -137,7 +150,7 @@ struct prism_render_params {
     enum prism_wave waves[PRISM_OSCS];
     float tune, attack, decay, sustain, release;
     struct prism_filter filter[3];
-    struct prism_adsr filter_adsr, env5_adsr;
+    struct prism_adsr amp_adsr, filter_adsr, env5_adsr;
     int route, global_source, global_cost, filter_env, filter_env_source[2], env5_key;
     float mix, ring_mod;
     int ring_src;
@@ -180,3 +193,6 @@ void prism_output_fx(struct prism_synth *synth, const struct prism_render_params
 struct prism_delay_window prism_comb_window(const struct prism_voice *voice,
                                              const struct prism_render_params *params, unsigned filter);
 int prism_filter_mode(int model, int mode);
+void prism_render_lane_mod(struct prism_voice *voices, unsigned count, const struct prism_render_params *p,
+                           const struct prism_render_params *const *per_voice,
+                           float *mix, float *right, float *mod, unsigned frames);

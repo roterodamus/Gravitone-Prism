@@ -67,6 +67,22 @@ def main(executable):
         link.run(100)
         saved = dict(struct.iter_unpack("<Hh", device.read(settings["index"])[4:]))
         assert {key: saved[key] for key in updated} == updated
+        assert device.set(fields["MOD1_DEST"]["id"], 1023) == 0
+        for key, value in {"CUTOFF": 20, "MOD1_DEST": fields["CUTOFF"]["id"], "MOD1_SRC": 24,
+                           "MOD1_AMT": 40, "MAC1_1_DEST": fields["CUTOFF"]["id"],
+                           "MAC1_1_AMT": 30, "MACRO1": 100}.items():
+            assert device.set(fields[key]["id"], value) == value
+        link.run(100)
+        for field, expected in (("mod_routes", 2), ("mod_cutoff", 90)):
+            assert any(f"{field} == {expected}" in line for line in link.cmd(f"expect {field} {expected}"))
+        assert device.get([fields["CUTOFF"]["id"]])[fields["CUTOFF"]["id"]] == 20
+        for key, value in {"MOD1_SRC": 1, "MOD1_VIA": 14, "SHAPE": 2, "DEPTH": 100,
+                           "RATE": 0, "MAC1_1_AMT": 0}.items():
+            assert device.set(fields[key]["id"], value) == value
+        link.cmd("midi USB B0 01 40")
+        link.run(100)
+        assert any("mod_cutoff == 40" in line for line in link.cmd("expect mod_cutoff 40"))
+        print("M4 companion matrix, LFO via mod wheel, and macro routing preserve base values")
         print("M3 routing, distortion, matrix and ENV5 settings round-trip over companion")
     finally:
         link.close()

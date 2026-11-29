@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Parameters
 
-Generated from `firmware/engine/params.tsv`. The LFO and MACROS controls are reserved for later milestones.
+Generated from `firmware/engine/params.tsv`. Matrix destinations use stable parameter IDs. Zero disables the destination.
 
 | ID | Page | Knob | Name | Min | Max | Default | Unit | Labels | Modulatable target |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Generated from `firmware/engine/params.tsv`. The LFO and MACROS controls are res
 | 12 | FILTER 1 | K4 | MODE | 0 | 8 | 0 |  | LP24, BP, HP, LP12, LP6, NOTCH, PEAK, LOW SHELF, HIGH SHELF | 0 |
 | 13 | LFO | K1 | RATE | 0 | 100 | 35 | % |  | 1 |
 | 14 | LFO | K2 | DEPTH | 0 | 100 | 0 | % |  | 1 |
-| 15 | LFO | K3 | SHAPE | 0 | 2 | 0 |  | SINE, TRI, SQ | 0 |
+| 15 | LFO | K3 | SHAPE | 0 | 7 | 0 |  | SINE, TRI, SQ, SAW UP, SAW DOWN, S&H, S&GLIDE, SMOOTH | 0 |
 | 16 | LFO | K4 | PHASE | 0 | 100 | 0 | % |  | 1 |
 | 17 | MACROS | K1 | MACRO1 | 0 | 100 | 0 | % |  | 1 |
 | 18 | MACROS | K2 | MACRO2 | 0 | 100 | 0 | % |  | 1 |
@@ -87,7 +87,7 @@ Generated from `firmware/engine/params.tsv`. The LFO and MACROS controls are res
 | 120 | F1 SETUP | K1 | MODEL | 0 | 6 | 0 |  | MOOG, POLYVOX, DIODE, BIQUAD, SALLEN-KEY, FORMANT, COMB | 0 |
 | 121 | F1 SETUP | K2 | KEY | 0 | 100 | 0 | % |  | 1 |
 | 122 | F1 SETUP | K3 | ENV AMT | -100 | 100 | 0 | % |  | 1 |
-| 123 | F1 SETUP | K4 | ENV SRC | 0 | 1 | 0 |  | FILTER, AMP | 0 |
+| 123 | F1 SETUP | K4 | ENV SRC | 0 | 3 | 0 |  | FILTER, AMP, ENV3, ENV4 | 0 |
 | 124 | F1 FM | K1 | SOURCE | 0 | 8 | 0 |  | OFF, OSC1, OSC2, OSC3, SUB, NOISE, F1, F2, RING | 0 |
 | 125 | F1 FM | K2 | AMOUNT | -100 | 100 | 0 | % |  | 1 |
 | 126 | F1 FM | K3 | SHAPE | 0 | 100 | 50 | % |  | 1 |
@@ -99,7 +99,7 @@ Generated from `firmware/engine/params.tsv`. The LFO and MACROS controls are res
 | 132 | F2 SETUP | K1 | MODEL | 0 | 6 | 0 |  | MOOG, POLYVOX, DIODE, BIQUAD, SALLEN-KEY, FORMANT, COMB | 0 |
 | 133 | F2 SETUP | K2 | KEY | 0 | 100 | 0 | % |  | 1 |
 | 134 | F2 SETUP | K3 | ENV AMT | -100 | 100 | 0 | % |  | 1 |
-| 135 | F2 SETUP | K4 | ENV SRC | 0 | 1 | 0 |  | FILTER, AMP | 0 |
+| 135 | F2 SETUP | K4 | ENV SRC | 0 | 3 | 0 |  | FILTER, AMP, ENV3, ENV4 | 0 |
 | 136 | F2 FM | K1 | SOURCE | 0 | 8 | 0 |  | OFF, OSC1, OSC2, OSC3, SUB, NOISE, F1, F2, RING | 0 |
 | 137 | F2 FM | K2 | AMOUNT | -100 | 100 | 0 | % |  | 1 |
 | 138 | F2 FM | K3 | SHAPE | 0 | 100 | 50 | % |  | 1 |
@@ -163,3 +163,285 @@ Generated from `firmware/engine/params.tsv`. The LFO and MACROS controls are res
 | 196 | FM3 AUX | K3 | TYPE | 0 | 1 | 0 |  | FM, XMOD | 0 |
 | 197 | RING MOD | K1 | SOURCE | 0 | 8 | 0 |  | OFF, OSC1, OSC2, OSC3, SUB, NOISE, F1, F2, RING | 0 |
 | 198 | RING MOD | K2 | AMOUNT | -100 | 100 | 0 | % |  | 1 |
+| 220 | AMP TIME | K1 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 221 | AMP TIME | K2 | HOLD | 0 | 100 | 0 | % |  | 0 |
+| 222 | AMP TIME | K3 | VEL | 0 | 100 | 0 | % |  | 0 |
+| 223 | AMP TIME | K4 | KEY | -100 | 100 | 0 | % |  | 0 |
+| 224 | AMP CURVE | K1 | A SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 225 | AMP CURVE | K2 | D SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 226 | AMP CURVE | K3 | R SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 227 | AMP CURVE | K4 | LOOP | 0 | 1 | 0 |  | OFF, AD | 0 |
+| 228 | AMP RESET | K1 | RETRIGGER | 0 | 2 | 0 |  | AUTO, NOTE, LEGATO | 0 |
+| 229 | FENV TIME | K1 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 230 | FENV TIME | K2 | HOLD | 0 | 100 | 0 | % |  | 0 |
+| 231 | FENV TIME | K3 | VEL | 0 | 100 | 0 | % |  | 0 |
+| 232 | FENV TIME | K4 | KEY | -100 | 100 | 0 | % |  | 0 |
+| 233 | FENV CURVE | K1 | A SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 234 | FENV CURVE | K2 | D SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 235 | FENV CURVE | K3 | R SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 236 | FENV CURVE | K4 | LOOP | 0 | 1 | 0 |  | OFF, AD | 0 |
+| 237 | FENV RESET | K1 | RETRIGGER | 0 | 2 | 0 |  | AUTO, NOTE, LEGATO | 0 |
+| 238 | ENV3 | K1 | ATTACK | 0 | 100 | 0 | % |  | 1 |
+| 239 | ENV3 | K2 | DECAY | 0 | 100 | 0 | % |  | 1 |
+| 240 | ENV3 | K3 | SUSTAIN | 0 | 100 | 100 | % |  | 1 |
+| 241 | ENV3 | K4 | REL | 0 | 100 | 0 | % |  | 1 |
+| 242 | ENV3 TIME | K1 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 243 | ENV3 TIME | K2 | HOLD | 0 | 100 | 0 | % |  | 0 |
+| 244 | ENV3 TIME | K3 | VEL | 0 | 100 | 0 | % |  | 0 |
+| 245 | ENV3 TIME | K4 | KEY | -100 | 100 | 0 | % |  | 0 |
+| 246 | ENV3 CURVE | K1 | A SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 247 | ENV3 CURVE | K2 | D SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 248 | ENV3 CURVE | K3 | R SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 249 | ENV3 CURVE | K4 | LOOP | 0 | 1 | 0 |  | OFF, AD | 0 |
+| 250 | ENV3 RESET | K1 | RETRIGGER | 0 | 2 | 0 |  | AUTO, NOTE, LEGATO | 0 |
+| 251 | ENV4 | K1 | ATTACK | 0 | 100 | 0 | % |  | 1 |
+| 252 | ENV4 | K2 | DECAY | 0 | 100 | 0 | % |  | 1 |
+| 253 | ENV4 | K3 | SUSTAIN | 0 | 100 | 100 | % |  | 1 |
+| 254 | ENV4 | K4 | REL | 0 | 100 | 0 | % |  | 1 |
+| 255 | ENV4 TIME | K1 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 256 | ENV4 TIME | K2 | HOLD | 0 | 100 | 0 | % |  | 0 |
+| 257 | ENV4 TIME | K3 | VEL | 0 | 100 | 0 | % |  | 0 |
+| 258 | ENV4 TIME | K4 | KEY | -100 | 100 | 0 | % |  | 0 |
+| 259 | ENV4 CURVE | K1 | A SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 260 | ENV4 CURVE | K2 | D SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 261 | ENV4 CURVE | K3 | R SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 262 | ENV4 CURVE | K4 | LOOP | 0 | 1 | 0 |  | OFF, AD | 0 |
+| 263 | ENV4 RESET | K1 | RETRIGGER | 0 | 2 | 0 |  | AUTO, NOTE, LEGATO | 0 |
+| 264 | ENV5 TIME | K1 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 265 | ENV5 TIME | K2 | HOLD | 0 | 100 | 0 | % |  | 0 |
+| 266 | ENV5 TIME | K3 | VEL | 0 | 100 | 0 | % |  | 0 |
+| 267 | ENV5 TIME | K4 | KEY | -100 | 100 | 0 | % |  | 0 |
+| 268 | ENV5 CURVE | K1 | A SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 269 | ENV5 CURVE | K2 | D SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 270 | ENV5 CURVE | K3 | R SLOPE | -100 | 100 | 0 | % |  | 0 |
+| 271 | ENV5 CURVE | K4 | LOOP | 0 | 1 | 0 |  | OFF, AD | 0 |
+| 272 | ENV5 RESET | K1 | RETRIGGER | 0 | 2 | 0 |  | AUTO, NOTE, LEGATO | 0 |
+| 273 | LFO1 SHAPE | K1 | SYM | 0 | 100 | 50 | % |  | 0 |
+| 274 | LFO1 SHAPE | K2 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 275 | LFO1 SHAPE | K3 | FADE | 0 | 100 | 0 | % |  | 0 |
+| 276 | LFO1 SHAPE | K4 | KEY | 0 | 100 | 0 | % |  | 0 |
+| 277 | LFO1 CLOCK | K1 | SCOPE | 0 | 1 | 0 |  | GLOBAL, VOICE | 0 |
+| 278 | LFO1 CLOCK | K2 | RESET | 0 | 2 | 0 |  | FREE, NOTE, CLOCK | 0 |
+| 279 | LFO1 CLOCK | K3 | CLOCK | 0 | 2 | 0 |  | FREE, INTERNAL, MIDI | 0 |
+| 280 | LFO1 CLOCK | K4 | DIVISION | 0 | 6 | 3 |  | 4 BEATS, 2 BEATS, 1 BEAT, 1/2 BEAT, 1/4 BEAT, 1/8 BEAT, TRIPLET | 0 |
+| 281 | LFO1 ENV | K1 | ATTACK | 0 | 100 | 0 | % |  | 0 |
+| 282 | LFO1 ENV | K2 | DECAY | 0 | 100 | 0 | % |  | 0 |
+| 283 | LFO1 ENV | K3 | ENV AMT | 0 | 100 | 0 | % |  | 0 |
+| 284 | LFO2 | K1 | RATE | 0 | 100 | 35 | % |  | 0 |
+| 285 | LFO2 | K2 | DEPTH | 0 | 100 | 0 | % |  | 0 |
+| 286 | LFO2 | K3 | SHAPE | 0 | 7 | 0 |  | SINE, TRI, SQ, SAW UP, SAW DOWN, S&H, S&GLIDE, SMOOTH | 0 |
+| 287 | LFO2 | K4 | PHASE | 0 | 100 | 0 | % |  | 0 |
+| 288 | LFO2 SHAPE | K1 | SYM | 0 | 100 | 50 | % |  | 0 |
+| 289 | LFO2 SHAPE | K2 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 290 | LFO2 SHAPE | K3 | FADE | 0 | 100 | 0 | % |  | 0 |
+| 291 | LFO2 SHAPE | K4 | KEY | 0 | 100 | 0 | % |  | 0 |
+| 292 | LFO2 CLOCK | K1 | SCOPE | 0 | 1 | 0 |  | GLOBAL, VOICE | 0 |
+| 293 | LFO2 CLOCK | K2 | RESET | 0 | 2 | 0 |  | FREE, NOTE, CLOCK | 0 |
+| 294 | LFO2 CLOCK | K3 | CLOCK | 0 | 2 | 0 |  | FREE, INTERNAL, MIDI | 0 |
+| 295 | LFO2 CLOCK | K4 | DIVISION | 0 | 6 | 3 |  | 4 BEATS, 2 BEATS, 1 BEAT, 1/2 BEAT, 1/4 BEAT, 1/8 BEAT, TRIPLET | 0 |
+| 296 | LFO2 ENV | K1 | ATTACK | 0 | 100 | 0 | % |  | 0 |
+| 297 | LFO2 ENV | K2 | DECAY | 0 | 100 | 0 | % |  | 0 |
+| 298 | LFO2 ENV | K3 | ENV AMT | 0 | 100 | 0 | % |  | 0 |
+| 299 | LFO3 | K1 | RATE | 0 | 100 | 35 | % |  | 0 |
+| 300 | LFO3 | K2 | DEPTH | 0 | 100 | 0 | % |  | 0 |
+| 301 | LFO3 | K3 | SHAPE | 0 | 7 | 0 |  | SINE, TRI, SQ, SAW UP, SAW DOWN, S&H, S&GLIDE, SMOOTH | 0 |
+| 302 | LFO3 | K4 | PHASE | 0 | 100 | 0 | % |  | 0 |
+| 303 | LFO3 SHAPE | K1 | SYM | 0 | 100 | 50 | % |  | 0 |
+| 304 | LFO3 SHAPE | K2 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 305 | LFO3 SHAPE | K3 | FADE | 0 | 100 | 0 | % |  | 0 |
+| 306 | LFO3 SHAPE | K4 | KEY | 0 | 100 | 0 | % |  | 0 |
+| 307 | LFO3 CLOCK | K1 | SCOPE | 0 | 1 | 0 |  | GLOBAL, VOICE | 0 |
+| 308 | LFO3 CLOCK | K2 | RESET | 0 | 2 | 0 |  | FREE, NOTE, CLOCK | 0 |
+| 309 | LFO3 CLOCK | K3 | CLOCK | 0 | 2 | 0 |  | FREE, INTERNAL, MIDI | 0 |
+| 310 | LFO3 CLOCK | K4 | DIVISION | 0 | 6 | 3 |  | 4 BEATS, 2 BEATS, 1 BEAT, 1/2 BEAT, 1/4 BEAT, 1/8 BEAT, TRIPLET | 0 |
+| 311 | LFO3 ENV | K1 | ATTACK | 0 | 100 | 0 | % |  | 0 |
+| 312 | LFO3 ENV | K2 | DECAY | 0 | 100 | 0 | % |  | 0 |
+| 313 | LFO3 ENV | K3 | ENV AMT | 0 | 100 | 0 | % |  | 0 |
+| 314 | LFO4 | K1 | RATE | 0 | 100 | 35 | % |  | 0 |
+| 315 | LFO4 | K2 | DEPTH | 0 | 100 | 0 | % |  | 0 |
+| 316 | LFO4 | K3 | SHAPE | 0 | 7 | 0 |  | SINE, TRI, SQ, SAW UP, SAW DOWN, S&H, S&GLIDE, SMOOTH | 0 |
+| 317 | LFO4 | K4 | PHASE | 0 | 100 | 0 | % |  | 0 |
+| 318 | LFO4 SHAPE | K1 | SYM | 0 | 100 | 50 | % |  | 0 |
+| 319 | LFO4 SHAPE | K2 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 320 | LFO4 SHAPE | K3 | FADE | 0 | 100 | 0 | % |  | 0 |
+| 321 | LFO4 SHAPE | K4 | KEY | 0 | 100 | 0 | % |  | 0 |
+| 322 | LFO4 CLOCK | K1 | SCOPE | 0 | 1 | 0 |  | GLOBAL, VOICE | 0 |
+| 323 | LFO4 CLOCK | K2 | RESET | 0 | 2 | 0 |  | FREE, NOTE, CLOCK | 0 |
+| 324 | LFO4 CLOCK | K3 | CLOCK | 0 | 2 | 0 |  | FREE, INTERNAL, MIDI | 0 |
+| 325 | LFO4 CLOCK | K4 | DIVISION | 0 | 6 | 3 |  | 4 BEATS, 2 BEATS, 1 BEAT, 1/2 BEAT, 1/4 BEAT, 1/8 BEAT, TRIPLET | 0 |
+| 326 | LFO5 | K1 | RATE | 0 | 100 | 35 | % |  | 0 |
+| 327 | LFO5 | K2 | DEPTH | 0 | 100 | 0 | % |  | 0 |
+| 328 | LFO5 | K3 | SHAPE | 0 | 7 | 0 |  | SINE, TRI, SQ, SAW UP, SAW DOWN, S&H, S&GLIDE, SMOOTH | 0 |
+| 329 | LFO5 | K4 | PHASE | 0 | 100 | 0 | % |  | 0 |
+| 330 | LFO5 SHAPE | K1 | SYM | 0 | 100 | 50 | % |  | 0 |
+| 331 | LFO5 SHAPE | K2 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 332 | LFO5 SHAPE | K3 | FADE | 0 | 100 | 0 | % |  | 0 |
+| 333 | LFO5 SHAPE | K4 | KEY | 0 | 100 | 0 | % |  | 0 |
+| 334 | LFO5 CLOCK | K1 | SCOPE | 0 | 1 | 0 |  | GLOBAL, VOICE | 0 |
+| 335 | LFO5 CLOCK | K2 | RESET | 0 | 2 | 0 |  | FREE, NOTE, CLOCK | 0 |
+| 336 | LFO5 CLOCK | K3 | CLOCK | 0 | 2 | 0 |  | FREE, INTERNAL, MIDI | 0 |
+| 337 | LFO5 CLOCK | K4 | DIVISION | 0 | 6 | 3 |  | 4 BEATS, 2 BEATS, 1 BEAT, 1/2 BEAT, 1/4 BEAT, 1/8 BEAT, TRIPLET | 0 |
+| 338 | LFO6 | K1 | RATE | 0 | 100 | 35 | % |  | 0 |
+| 339 | LFO6 | K2 | DEPTH | 0 | 100 | 0 | % |  | 0 |
+| 340 | LFO6 | K3 | SHAPE | 0 | 7 | 0 |  | SINE, TRI, SQ, SAW UP, SAW DOWN, S&H, S&GLIDE, SMOOTH | 0 |
+| 341 | LFO6 | K4 | PHASE | 0 | 100 | 0 | % |  | 0 |
+| 342 | LFO6 SHAPE | K1 | SYM | 0 | 100 | 50 | % |  | 0 |
+| 343 | LFO6 SHAPE | K2 | DELAY | 0 | 100 | 0 | % |  | 0 |
+| 344 | LFO6 SHAPE | K3 | FADE | 0 | 100 | 0 | % |  | 0 |
+| 345 | LFO6 SHAPE | K4 | KEY | 0 | 100 | 0 | % |  | 0 |
+| 346 | LFO6 CLOCK | K1 | SCOPE | 0 | 1 | 0 |  | GLOBAL, VOICE | 0 |
+| 347 | LFO6 CLOCK | K2 | RESET | 0 | 2 | 0 |  | FREE, NOTE, CLOCK | 0 |
+| 348 | LFO6 CLOCK | K3 | CLOCK | 0 | 2 | 0 |  | FREE, INTERNAL, MIDI | 0 |
+| 349 | LFO6 CLOCK | K4 | DIVISION | 0 | 6 | 3 |  | 4 BEATS, 2 BEATS, 1 BEAT, 1/2 BEAT, 1/4 BEAT, 1/8 BEAT, TRIPLET | 0 |
+| 350 | MOD 1 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 351 | MOD 1 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 352 | MOD 1 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 353 | MOD 1 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 354 | MOD 1 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 355 | MOD 2 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 356 | MOD 2 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 357 | MOD 2 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 358 | MOD 2 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 359 | MOD 2 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 360 | MOD 3 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 361 | MOD 3 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 362 | MOD 3 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 363 | MOD 3 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 364 | MOD 3 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 365 | MOD 4 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 366 | MOD 4 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 367 | MOD 4 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 368 | MOD 4 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 369 | MOD 4 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 370 | MOD 5 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 371 | MOD 5 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 372 | MOD 5 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 373 | MOD 5 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 374 | MOD 5 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 375 | MOD 6 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 376 | MOD 6 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 377 | MOD 6 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 378 | MOD 6 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 379 | MOD 6 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 380 | MOD 7 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 381 | MOD 7 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 382 | MOD 7 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 383 | MOD 7 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 384 | MOD 7 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 385 | MOD 8 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 386 | MOD 8 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 387 | MOD 8 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 388 | MOD 8 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 389 | MOD 8 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 390 | MOD 9 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 391 | MOD 9 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 392 | MOD 9 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 393 | MOD 9 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 394 | MOD 9 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 395 | MOD 10 | K1 | SOURCE | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 396 | MOD 10 | K2 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 397 | MOD 10 | K3 | AMOUNT | -100 | 100 | 0 | % |  | 0 |
+| 398 | MOD 10 | K4 | VIA | 0 | 24 | 0 |  | OFF, LFO1, LFO2, LFO3, LFO4, LFO5, LFO6, AMP, FILTER, ENV3, ENV4, ENV5, VELOCITY, PRESSURE, MOD WHEEL, BEND, KEY, RANDOM, MACRO1, MACRO2, MACRO3, MACRO4, CC A, CC B, CONSTANT | 0 |
+| 399 | MOD 10 CURVE | K1 | CURVE | 0 | 2 | 0 |  | LINEAR, EXP, STEP | 0 |
+| 400 | MAC 1 MAP 1 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 401 | MAC 1 MAP 1 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 402 | MAC 1 MAP 1 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 403 | MAC 1 MAP 2 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 404 | MAC 1 MAP 2 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 405 | MAC 1 MAP 2 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 406 | MAC 1 MAP 3 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 407 | MAC 1 MAP 3 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 408 | MAC 1 MAP 3 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 409 | MAC 1 MAP 4 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 410 | MAC 1 MAP 4 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 411 | MAC 1 MAP 4 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 412 | MAC 1 MAP 5 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 413 | MAC 1 MAP 5 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 414 | MAC 1 MAP 5 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 415 | MAC 1 MAP 6 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 416 | MAC 1 MAP 6 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 417 | MAC 1 MAP 6 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 418 | MAC 1 MAP 7 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 419 | MAC 1 MAP 7 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 420 | MAC 1 MAP 7 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 421 | MAC 1 MAP 8 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 422 | MAC 1 MAP 8 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 423 | MAC 1 MAP 8 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 424 | MAC 2 MAP 1 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 425 | MAC 2 MAP 1 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 426 | MAC 2 MAP 1 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 427 | MAC 2 MAP 2 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 428 | MAC 2 MAP 2 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 429 | MAC 2 MAP 2 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 430 | MAC 2 MAP 3 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 431 | MAC 2 MAP 3 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 432 | MAC 2 MAP 3 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 433 | MAC 2 MAP 4 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 434 | MAC 2 MAP 4 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 435 | MAC 2 MAP 4 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 436 | MAC 2 MAP 5 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 437 | MAC 2 MAP 5 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 438 | MAC 2 MAP 5 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 439 | MAC 2 MAP 6 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 440 | MAC 2 MAP 6 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 441 | MAC 2 MAP 6 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 442 | MAC 2 MAP 7 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 443 | MAC 2 MAP 7 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 444 | MAC 2 MAP 7 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 445 | MAC 2 MAP 8 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 446 | MAC 2 MAP 8 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 447 | MAC 2 MAP 8 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 448 | MAC 3 MAP 1 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 449 | MAC 3 MAP 1 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 450 | MAC 3 MAP 1 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 451 | MAC 3 MAP 2 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 452 | MAC 3 MAP 2 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 453 | MAC 3 MAP 2 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 454 | MAC 3 MAP 3 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 455 | MAC 3 MAP 3 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 456 | MAC 3 MAP 3 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 457 | MAC 3 MAP 4 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 458 | MAC 3 MAP 4 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 459 | MAC 3 MAP 4 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 460 | MAC 3 MAP 5 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 461 | MAC 3 MAP 5 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 462 | MAC 3 MAP 5 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 463 | MAC 3 MAP 6 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 464 | MAC 3 MAP 6 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 465 | MAC 3 MAP 6 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 466 | MAC 3 MAP 7 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 467 | MAC 3 MAP 7 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 468 | MAC 3 MAP 7 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 469 | MAC 3 MAP 8 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 470 | MAC 3 MAP 8 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 471 | MAC 3 MAP 8 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 472 | MAC 4 MAP 1 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 473 | MAC 4 MAP 1 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 474 | MAC 4 MAP 1 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 475 | MAC 4 MAP 2 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 476 | MAC 4 MAP 2 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 477 | MAC 4 MAP 2 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 478 | MAC 4 MAP 3 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 479 | MAC 4 MAP 3 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 480 | MAC 4 MAP 3 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 481 | MAC 4 MAP 4 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 482 | MAC 4 MAP 4 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 483 | MAC 4 MAP 4 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 484 | MAC 4 MAP 5 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 485 | MAC 4 MAP 5 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 486 | MAC 4 MAP 5 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 487 | MAC 4 MAP 6 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 488 | MAC 4 MAP 6 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 489 | MAC 4 MAP 6 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 490 | MAC 4 MAP 7 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 491 | MAC 4 MAP 7 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 492 | MAC 4 MAP 7 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 493 | MAC 4 MAP 8 | K1 | DEST | 0 | 1023 | 0 |  |  | 0 |
+| 494 | MAC 4 MAP 8 | K2 | DEPTH | -100 | 100 | 0 | % |  | 0 |
+| 495 | MAC 4 MAP 8 | K3 | POLARITY | 0 | 2 | 0 |  | UNI+, UNI-, BIPOLAR | 0 |
+| 496 | MOD CLOCK | K1 | BPM | 30 | 300 | 120 | BPM |  | 0 |
+| 497 | MOD CLOCK | K2 | CC A | 0 | 119 | 16 |  |  | 0 |
+| 498 | MOD CLOCK | K3 | CC B | 0 | 119 | 17 |  |  | 0 |
+| 520 | FILTER DRIFT | K1 | F1 DEPTH | 0 | 100 | 0 | % |  | 1 |
+| 521 | FILTER DRIFT | K2 | F2 DEPTH | 0 | 100 | 0 | % |  | 1 |
+| 522 | FILTER DRIFT | K3 | F3 DEPTH | 0 | 100 | 0 | % |  | 1 |

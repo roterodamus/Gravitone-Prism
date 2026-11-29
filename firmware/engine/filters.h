@@ -59,6 +59,7 @@ static void filter_prepare(struct prism_filter *f, const struct prism_filter_con
         .model = c->model, .mode = prism_filter_mode(c->model, c->mode), .fm_src = c->fm_amt ? c->fm_src : 0,
         .resonance = (float)c->resonance * 0.01f, .drive = 1.0f + (float)c->drive * 0.03f,
         .env_amt = (float)c->env_amt * 0.006f, .key = (float)c->key / 11800.0f,
+        .drift = (float)c->drift * 0.00001f,
         .fm_amt = (float)c->fm_amt * 0.003f, .shape = (float)c->shape * 0.01f, .shift = (float)c->shift * 0.01f,
     };
     f->feedback = f->resonance * (f->model == PRISM_DIODE ? 3.35f : f->model == PRISM_POLYVOX ? 3.80f : 3.70f);
@@ -189,10 +190,10 @@ static inline float filter_sample(struct prism_filter_state *s, const struct pri
 }
 
 static void filter_update(struct prism_filter *f, struct prism_filter_state *s,
-                          const struct prism_filter *base, float note, float env, float source)
+                          const struct prism_filter *base, float note, float env, float source, float drift)
 {
     float target = bounded(base->position + base->key * (note - 60.0f) + base->env_amt * env
-                           + base->fm_amt * bounded(source, -1.0f, 1.0f), 0.0f, 1.0f);
+                           + base->fm_amt * bounded(source, -1.0f, 1.0f) + base->drift * drift, 0.0f, 1.0f);
     s->position += 0.55f * (target - s->position);
     filter_tune(f, s->position);
 }
