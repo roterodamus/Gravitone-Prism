@@ -97,14 +97,16 @@ Use [the M4 offline installer](../build/prism-fm1-m4-offline.zip) with **Also in
 
 ## M5
 
+USB tests verified the saved M4 patch, FX navigation, effects audio and Spectral switching. The dry polyphony trial logged one xrun as the timing guard reduced the cap to six. With all effects enabled, the cap settled at four with zero additional xruns. Core 2 reported zero failures. All 470 live parameters and the starting page were restored. The saved settings file matched its pre-test contents. [M5 device measurements](BUDGET.md#m5-usb-hardware-test)
+
 Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also install m-bootloader** unchecked. Start with MASTER low.
 
-- [ ] Flash M5 and confirm an M4 patch plays with all effects bypassed.
-- [ ] Press FX through CHORUS, PHASER, DELAY, REVERB and COMPRESSOR. Check their setup pages and SELECT counters.
-- [ ] Try chorus on a sustained note and compare the 4-, 6- and 8-stage phaser in headphones.
-- [ ] Use a short note with delay SPREAD at 100%. Confirm left/right repeats and try free time, internal tempo and MIDI clock.
-- [ ] Listen to the reverb tail after release. Compare small and large SIZE, DAMP and PRE DELAY.
-- [ ] Toggle the compressor on a loud patch. Try THRESHOLD, attack, release and makeup. Confirm MASTER still mutes the full effect tail.
-- [ ] Select EVO TABLE and switch TABLE from MORPH to SPECTRAL on the oscillator's KEY page. Compare sustained notes and check for clicks when switching.
-- [ ] With eight voices requested, compare all effects bypassed against all effects active. Note effective voices, CPU and xruns. Capture **Report a problem** after the run.
-- [ ] Save an effect setting and a Spectral-table variant. Power cycle and confirm both return.
+- [x] Confirm M5 boots and the saved M4 patch plays with all effects bypassed.
+- [x] Verify FX bookmarks and setup pages using the device screen reader. Verify SELECT counters in the host simulator.
+- [x] Verify stereo chorus and compare 4-, 6- and 8-stage phaser over USB audio.
+- [x] Use a short note with delay SPREAD at 100%. Confirm left/right repeats and try free time, internal tempo and MIDI clock.
+- [x] Listen to the reverb tail after release. Compare small and large SIZE, DAMP and PRE DELAY.
+- [x] Toggle the compressor on a loud patch. Try THRESHOLD, attack, release and makeup. Confirm MASTER still mutes the full effect tail.
+- [x] Select EVO TABLE and switch TABLE from MORPH to SPECTRAL on the oscillator's KEY page. Compare sustained notes and check for clicks when switching.
+- [ ] With eight voices requested, compare all effects bypassed against all effects active. The initial dry ramp logged one xrun at seven active voices. This check remains open.
+- [ ] Save an effect setting and a Spectral-table variant. Power cycle the FM-1 and confirm both return. This passed in the simulator.

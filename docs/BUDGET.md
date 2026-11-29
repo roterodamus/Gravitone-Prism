@@ -342,7 +342,7 @@ Native Intel Core i5-4590, medians of three 524,288-frame stereo runs. Each row 
 | Linked compressor | 13.6 | 44.7 |
 | Full chain | 131.9 | 434.3 |
 
-Enabled effects reserve 6 points for chorus, 7–11 for phaser depending on stage count, 5 for delay, 7 for reverb and 4 for compression. All five with the six-stage phaser reserve 31 points. This limits the uncoupled three-oscillator fixture to five voices on two cores. The heavy coupled M3 fixture is limited to one with the full chain. These are allocator caps before the 78% render guard. Physical CPU and sustained counts are pending the M5 hardware run. The diagnostic adds `M5 FX MASK` and `COST` beside the usual timing and xrun counters.
+Enabled effects reserve 6 points for chorus, 7–11 for phaser depending on stage count, 5 for delay, 7 for reverb and 4 for compression. All five with the six-stage phaser reserve 31 points. This limits the uncoupled three-oscillator fixture to five voices on two cores. The heavy coupled M3 fixture is limited to one with the full chain. These are allocator caps before the 78% render guard. The M5 USB hardware results below record peak block times and sustained limits. The diagnostic adds `M5 FX MASK` and `COST` beside the usual timing and xrun counters.
 
 ### Evolving oscillator comparison
 
@@ -356,3 +356,18 @@ All four rows use the same one-oscillator render path and Moog filter. Timings a
 | Spectral Drift | 58.9 | −40.8 dB | 292–348 Hz |
 
 Walker stayed close to the fundamental in this fixture, Feedback added a modest overtone band, and the two tables produced the most high-frequency energy. Spectral Drift moved through a wider centroid range than Morphtable. Run `sh tools/test.sh` to render the four 110 Hz clips in order to `firmware/build/host/m5-evolving-comparison.wav`. The three existing model slots stay intact. The TABLE variant adds Spectral Drift without changing existing Morphtable patches. The two shared spectral tables use 1,024 static bytes, bringing the evolving tables to 3,072 bytes. The spectral recipe interpolates toward a sine for high notes to stay within the available bandwidth.
+
+### M5 USB hardware test
+
+Owner-authorized test on the B36014 FM-1 at 360 MHz with eight requested voices. The diagnostic began with zero xruns. The block deadline is about 139,320 ticks at 24 MHz.
+
+| Patch | Effective voices | Peak reported during the ramp | New xruns |
+| --- | ---: | --- | ---: |
+| Three oscillators with effects bypassed | 6 | 140,123 ticks at seven active voices (5.84 ms) | 1 |
+| Same patch with all five effects and six-stage phaser | 4 | 135,237 ticks at five active voices (5.63 ms) | 0 |
+
+Core 2 stayed available with zero failures and reported a 1,216-byte worker stack high-water mark. These are diagnostic peak block times. The test left the xrun counter intact.
+
+USB stereo capture measured alternating echoes spaced by 150 ms in free mode, 250 ms with an internal 120 BPM half-beat, and about 210 ms with a 150 BPM MIDI half-beat. The larger reverb produced a longer decay and the 85 ms pre-delay shifted its onset by about 90 ms. Stereo chorus and each phaser stage count changed the output. Compression reduced steady RMS from 144.2 to 10.8 PCM counts with the tested threshold and ratio. Raising makeup increased it to 33.7 counts. MASTER muted the delay tail. Switching MORPH and SPECTRAL mid-note produced no large sample discontinuity in the capture.
+
+M5 read the previous settings record containing 440 M4 parameter entries and one MIDI mapping entry. The saved M4 patch played with effects bypassed. All 470 live values were verified after restoration and the saved record was unchanged. SAVE and reboot of M5 effect and table values passed in the host simulator. Physical save and power cycle are open.
