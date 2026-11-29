@@ -27,7 +27,7 @@ th { color: #99ecdc; }
 <body>
 <main>
   <h1>PRISM-FM1</h1>
-  <p>M5.1 firmware for the M-VAVE FM-1 with stereo effects, compression and the Spectral Drift oscillator variant.</p>
+  <p>M5.2 firmware for the M-VAVE FM-1 with stereo effects, compression and the Spectral Drift oscillator variant.</p>
   <nav aria-label="Firmware and tools">
     <a class="primary" href="install/index.html">Install firmware</a>
     <a href="emu/index.html">Open emulator</a>
@@ -36,7 +36,7 @@ th { color: #99ecdc; }
   </nav>
   <hr>
   <h2>Panel controls</h2>
-  <p>PLAY opens at power-on with level, octave, tuning and pan. Tap HOME to return to PLAY. Turn a knob while holding OCT+ for single steps, or tap OCT+ or OCT− to transpose the panel keys.</p>
+  <p>MACROS opens at power-on and is the first global page. Tap HOME from another global page to return to the four macro knobs. Turn SELECT once clockwise to reach PLAY with level, octave, tuning and pan. Turn a knob while holding OCT+ for single steps, or tap OCT+ or OCT− to transpose the panel keys.</p>
   <p>Press SAVE on a parameter page to keep your settings. Press GLO to scan for Bluetooth MIDI keyboards. Turn SELECT to choose a device, then press SAVE to connect or disconnect. Press HOME to return.</p>
   <p>Press SEL to cycle through OSC 1–3, SUB, NOISE, VOICE and the FM destinations. SELECT scrolls through every synth parameter page, across groups. The counter below the title is local to its group. The top-center counter is the position across all synth pages. Global menus such as Bluetooth have their own navigation. On each oscillator’s first page, use ALGORITHM or K1 for the model, then K2 for level. Its shape and key controls follow. Pulse widths follow SUB, and RING follows NOISE.</p>
   <p>On VOICE, choose polyphonic or mono playing, then set unison, detune and stereo spread. SELECT reaches VOICE LIMIT, GLIDE and DRIFT. The effective voice count can fall below your request when a patch uses expensive models. Unison shares that count across its copies. Four voices are requested by default.</p>
@@ -67,7 +67,7 @@ th { color: #99ecdc; }
   <h2>Modulation and MIDI learn</h2>
   <p>Press ENV to cycle through AMP, FILTER ENV, ENV3, ENV4 and ENV5, then use SELECT for timing, curve and reset pages. F1 and F2 can take ENV3 or ENV4 as their cutoff envelope.</p>
   <p>Press LFO to cycle through six LFOs. Set DEPTH above zero and use EDIT to choose a modulation slot. Set SOURCE, DEST and AMOUNT. The DEST display includes the stable parameter ID from the <a href="params.json">companion parameter table</a>. Use VIA to scale the slot by another source and SELECT to reach its curve page.</p>
-  <p>Hold HOME to open the Macro menu with four macro knobs. Turn SELECT to browse the assignment pages inside this menu. Set a destination, depth and polarity for each assignment. Tap HOME or press another parameter section button to leave.</p>
+  <p>Hold HOME to open the Macro assignment menu. Turn SELECT to browse assignments, or tap HOME to jump to the first assignment for the next macro. Press a parameter section button to leave the menu.</p>
   <p>Hold REC and turn the knob you want to assign. Release REC and move the MIDI controller. Press SAVE to keep the mapping. Hold REC and OCT+ while turning the assigned knob to clear its mappings.</p>
   <h2>Stereo effects</h2>
   <p>Press FX to cycle through Chorus, Phaser, Delay, Reverb and Compressor. SELECT reaches Phaser Setup, Delay Clock and Comp Dynamics. The effects run in that order after F3. Set MIX to zero to bypass an effect, or set ACTIVE to OFF on Compressor.</p>

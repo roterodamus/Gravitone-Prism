@@ -116,3 +116,9 @@ Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also in
 - [ ] Hold HOME to open MACROS. Release it and turn SELECT through assignments. Check that the top global page count is absent.
 - [ ] Press SEQ from a macro assignment, then turn SELECT through the synth pages. Confirm the global counter returns and macro pages are skipped.
 - [ ] Open MACROS again and tap HOME to return to PLAY.
+
+## M5.2 Macro controls
+
+- [ ] At boot, confirm the four macro knobs are on global page 1. Turn SELECT one step to reach PLAY.
+- [ ] Hold HOME to open Macro 1 assignments. Turn SELECT to another assignment, then tap HOME to jump to Macro 2. Repeat through Macro 4 and verify the wrap.
+- [ ] Press SEQ to leave the assignment menu. Tap HOME to return to the four macro knobs.

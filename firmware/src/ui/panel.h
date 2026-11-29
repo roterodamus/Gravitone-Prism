@@ -179,7 +179,7 @@ struct page_section {
 
 /* Only synth parameter pages enter this order. Global and performance menus keep their own navigation. */
 static const struct page_section page_sections[] = {
-    {1, {PAGE_PLAY}},
+    {2, {PAGE_MACROS, PAGE_PLAY}},
     {3, {PAGE_OSC_1, PAGE_OSC_1_SHP, PAGE_OSC_1_KEY}},
     {3, {PAGE_OSC_2, PAGE_OSC_2_SHP, PAGE_OSC_2_KEY}},
     {3, {PAGE_OSC_3, PAGE_OSC_3_SHP, PAGE_OSC_3_KEY}},
@@ -224,7 +224,6 @@ static const struct page_section page_sections[] = {
 };
 
 static const struct page_section macro_sections[] = {
-    {1, {PAGE_MACROS}},
     {8, {PAGE_MAC_1_MAP_1, PAGE_MAC_1_MAP_2, PAGE_MAC_1_MAP_3, PAGE_MAC_1_MAP_4, PAGE_MAC_1_MAP_5, PAGE_MAC_1_MAP_6, PAGE_MAC_1_MAP_7, PAGE_MAC_1_MAP_8}},
     {8, {PAGE_MAC_2_MAP_1, PAGE_MAC_2_MAP_2, PAGE_MAC_2_MAP_3, PAGE_MAC_2_MAP_4, PAGE_MAC_2_MAP_5, PAGE_MAC_2_MAP_6, PAGE_MAC_2_MAP_7, PAGE_MAC_2_MAP_8}},
     {8, {PAGE_MAC_3_MAP_1, PAGE_MAC_3_MAP_2, PAGE_MAC_3_MAP_3, PAGE_MAC_3_MAP_4, PAGE_MAC_3_MAP_5, PAGE_MAC_3_MAP_6, PAGE_MAC_3_MAP_7, PAGE_MAC_3_MAP_8}},
@@ -330,12 +329,18 @@ static void home_button(uint32_t buttons, uint32_t pressed, uint32_t released)
         prism_ui.home_pending = 0;
     if (!prism_ui.home_pending)
         return;
-    if (released & (1u << B_HOME)) {
+    if (now - prism_ui.home_started >= HOME_HOLD_MS &&
+        ((buttons | released) & (1u << B_HOME))) {
         prism_ui.home_pending = 0;
-        open_page(now - prism_ui.home_started >= HOME_HOLD_MS ? PAGE_MACROS : PAGE_PLAY);
-    } else if ((buttons & (1u << B_HOME)) && now - prism_ui.home_started >= HOME_HOLD_MS) {
+        open_page(macro_sections[0].pages[0]);
+    } else if (released & (1u << B_HOME)) {
         prism_ui.home_pending = 0;
-        open_page(PAGE_MACROS);
+        unsigned position;
+        unsigned group = find_page(macro_sections, MACRO_SECTION_COUNT, &position);
+        if (!prism_ui.ble_page && group < MACRO_SECTION_COUNT)
+            open_page(macro_sections[(group + 1u) % MACRO_SECTION_COUNT].pages[0]);
+        else
+            open_page(PAGE_MACROS);
     }
 }
 
@@ -396,7 +401,7 @@ void app_input_only(void)
             open_page(prism_ui.page);
         } else {
             if (in_macro_menu())
-                prism_ui.page = PAGE_PLAY;
+                prism_ui.page = PAGE_MACROS;
             prism_ui.ble_page = prism_ui.redraw = 1;
             prism_ui.status = 0;
             btdev_page(1);
@@ -587,7 +592,7 @@ static void draw_page(void)
             append_number(append_text(text, "EFFECTIVE VOICES "), (int)effective_voices, 1);
             cv_text(12, 176, &FONT_XS, text, C_GRAY);
         } else if (in_macro_menu()) {
-            cv_text(12, 176, &FONT_XS, "SELECT PAGE   HOME EXIT", C_GRAY);
+            cv_text(12, 176, &FONT_XS, "SELECT PAGE   HOME MACRO", C_GRAY);
         } else {
             cv_text(12, 176, &FONT_XS, "SEL OSC   SEQ FILTER   ENV AMP", C_GRAY);
         }
@@ -598,6 +603,7 @@ static void draw_page(void)
 
 void app_ui_init(void)
 {
+    prism_ui.page = PAGE_MACROS;
     prism_ui.battery = -1;
     prism_ui.redraw = 1;
 }
