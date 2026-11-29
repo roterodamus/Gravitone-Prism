@@ -1,0 +1,15 @@
+LCDDot Regular
+Copyright BLackX 2008
+License: Creative Commons Attribution-ShareAlike 3.0 Unported (CC-BY-SA-3.0)
+Original: https://fontstruct.com/fontstructions/show/67177/lcddot
+Download listing: https://font.download/font/lcd-dot
+License text: https://creativecommons.org/licenses/by-sa/3.0/legalcode
+
+LCDDot_Regular_fixed.ttf is a MODIFIED copy: the malformed 'loca' table and 'head' padding were repaired
+so browsers and font tools accept it. Glyph shapes are unchanged.
+
+Distribution notices:
+- Credit the author (BlackX) wherever the font or a derivative is distributed.
+- Indicate that changes were made (the repair above, and any bitmap conversion).
+- Share-alike: distribute the font and derivatives of it (including bitmap fonts generated from it)
+  under the same license.

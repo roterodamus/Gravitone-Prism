@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-only
+wait 700
+expect panel_fixture.0 1
+shot panel-reference.png
+expect panel_fixture.3 1
+shot panel-partial.png
+expect panel_fixture.4 1
+shot panel-full.png
+expect panel_fixture.1 1
+shot panel-percent.png
+expect panel_fixture.2 1
+shot panel-enum.png

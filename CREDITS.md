@@ -12,3 +12,5 @@
 
 See [Copied code](docs/COPIED-CODE.md) for the M0 reference reuse record.
 - The owner supplied the Gravitone boot image in `img/gravitonelogo.png`.
+- BLackX for [LCDDot Regular](https://fontstruct.com/fontstructions/show/67177/lcddot), copyright 2008. The panel uses the repaired font as a thresholded bitmap.
+- The Bitcount Project Authors for [Bitcount](https://github.com/petrvanblokland/TYPETR-Bitcount), copyright 2024. The panel uses the supplied SmallSquares instance for K1–K4.

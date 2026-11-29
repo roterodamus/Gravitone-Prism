@@ -994,11 +994,6 @@ void app_input_only(void)
     plat_lights_mid(octave && !(oct_button & lit) ? oct_button : 0, medium & ~bright);
 }
 
-static void centered(int x, int width, int y, const felucca_font_t *font, const char *text, uint16_t color)
-{
-    cv_text(x + (width - text_w(font, text)) / 2, y, font, text, color);
-}
-
 static void draw_save(void)
 {
     char text[18];
@@ -1036,39 +1031,118 @@ static void draw_presets(void)
     cv_text(12, 193, &FONT_XS, "OCT- / OCT+  BANK", C_GRAY);
 }
 
+#include "parameter_page.h"
+
+static void page_counter(char *text, unsigned position, unsigned count)
+{
+    char *out = append_number(text, (int)position, 1);
+    append_number(append_text(out, "/"), (int)count, 1);
+}
+
+static void describe_parameter(struct panel_parameter *column, unsigned index)
+{
+    if (index == PARAM_COUNT)
+        return;
+    const plat_param_t *param = &param_defs[index];
+    int value = values[index];
+    column->name = param->name;
+    if (panel_hidden(index)) {
+        column->type = PANEL_DISABLED;
+        append_text(column->value, "-");
+    } else if (param->labels || is_destination(index)) {
+        column->type = PANEL_ENUM;
+        param_text(index, column->option);
+        unsigned position = (unsigned)(value - param->min) + 1u;
+        unsigned count = (unsigned)(param->max - param->min) + 1u;
+        int model = filter_page_model(index);
+        if (model >= 0) {
+            count = 1;
+            for (int i = 1; i <= param->max; i++)
+                count += prism_filter_mode(model, i) == i;
+            unsigned mode = (unsigned)prism_filter_mode(model, value);
+            position = 1;
+            for (unsigned i = 1; i <= mode; i++)
+                position += prism_filter_mode(model, (int)i) == (int)i;
+        } else if (is_destination(index)) {
+            count = sizeof mod_targets / sizeof *mod_targets + 1u;
+            int target = target_index(value);
+            position = 1;
+            if (target >= 0)
+                for (unsigned i = 0; i + 1 < count; i++)
+                    if (mod_targets[i] == (unsigned)target) {
+                        position = i + 2;
+                        break;
+                    }
+        }
+        page_counter(column->value, position, count);
+    } else {
+        column->type = panel_text_equal(param->unit, "%") ? PANEL_PERCENT : PANEL_NUMBER;
+        param_text(index, column->value);
+        int range = param->max - param->min;
+        column->segments = range ? (uint8_t)(((value - param->min) * BAR_SEGMENTS + range / 2) / range) : 0;
+    }
+}
+
+static void draw_live_parameters(void)
+{
+    struct parameter_page page = {.title = param_pages[prism_ui.page], .cpu = prism_ui.cpu,
+        .battery = clamp(prism_ui.battery, 0, 3), .xrun = prism_ui.xruns != 0,
+        .low_blink = prism_ui.battery == 0 && (plat_ms() / 500u) % 2u};
+    unsigned position;
+    unsigned group = find_section(&position);
+    unsigned count = 1;
+    if (prism_ui.global_menu) {
+        page.title = global_names[prism_ui.global_at];
+        count = FM1B_BLE_CENTRAL ? GLO_BT + 1 : GLO_BT;
+        position = prism_ui.global_at;
+    } else if (chord_page()) {
+        count = 2;
+        position = prism_ui.page == PAGE_CHORD_SETUP;
+    } else if (group < SECTION_COUNT) {
+        count = page_sections[group].count;
+        page_counter(page.global, global_index(group, position) + 1u, global_count());
+    } else {
+        unsigned section = find_page(macro_sections, MACRO_SECTION_COUNT, &position);
+        if (section < MACRO_SECTION_COUNT)
+            count = macro_sections[section].count;
+    }
+    page_counter(page.local, position + 1u, count);
+    if (selected_slot < 0)
+        append_text(page.patch, "INIT");
+    else {
+        page.patch[0] = (char)('A' + (unsigned)selected_slot / PATCH_SLOTS);
+        char *out = append_number(page.patch + 1, (int)((unsigned)selected_slot % PATCH_SLOTS + 1u), 3);
+        append_text(append_text(out, ":"), selected_name);
+    }
+    for (unsigned i = 0; i < 4; i++)
+        describe_parameter(&page.columns[i], param_knobs[prism_ui.page][i]);
+
+    if (prism_ui.status)
+        append_text(page.footer, prism_ui.status);
+    else if (prism_ui.page == PAGE_PERFORMANCE && values[PARAM_GLOBAL_GUARD])
+        append_text(page.footer, "UNSAFE - DROPOUTS POSSIBLE");
+    else if ((prism_ui.page >= PAGE_VOICE && prism_ui.page <= PAGE_DRIFT) || prism_ui.page == PAGE_PERFORMANCE) {
+        char *out = append_number(append_text(page.footer, "VOICES "), (int)effective_voices, 1);
+        out = append_number(append_text(out, "/"), values[PARAM_POLY], 1);
+        append_text(append_text(out, "  "), limit_reason);
+    } else if (chord_page())
+        chord_label(page.footer, prism_ui.chord_voicing);
+    render_parameter_page(&page);
+}
+
 static void draw_page(void)
 {
+    if (!prism_ui.ble_page && !prism_ui.save_menu && !prism_ui.preset_menu &&
+        !(prism_ui.global_menu && (prism_ui.global_at == GLO_CPU || prism_ui.global_at == GLO_ABOUT))) {
+        draw_live_parameters();
+        return;
+    }
+    parameter_page_visible = 0;
     const uint16_t accent = RGB(93, 219, 193);
     char text[32];
     cv_begin(240, 240, C_BLACK);
     cv_text(12, 10, &FONT_B, prism_ui.ble_page ? "BT MIDI" : prism_ui.save_menu ? "SAVE PATCH" :
-            prism_ui.preset_menu ? "PRESETS" : prism_ui.global_menu ? global_names[prism_ui.global_at] : param_pages[prism_ui.page], C_WHITE);
-    if (!prism_ui.ble_page && !prism_ui.save_menu && !prism_ui.preset_menu) {
-        unsigned position;
-        unsigned group = find_section(&position);
-        unsigned count = 1;
-        if (prism_ui.global_menu) {
-            count = FM1B_BLE_CENTRAL ? GLO_BT + 1 : GLO_BT;
-            position = prism_ui.global_at;
-        } else if (chord_page()) {
-            count = 2;
-            position = prism_ui.page == PAGE_CHORD_SETUP;
-        } else if (group < SECTION_COUNT) {
-            count = page_sections[group].count;
-        } else {
-            unsigned section = find_page(macro_sections, MACRO_SECTION_COUNT, &position);
-            if (section < MACRO_SECTION_COUNT)
-                count = macro_sections[section].count;
-        }
-        char *counter = append_number(text, (int)position + 1, 1);
-        append_number(append_text(counter, "/"), (int)count, 1);
-        cv_text(12, 36, &FONT_XS, text, C_GRAY);
-        if (group < SECTION_COUNT) {
-            counter = append_number(text, (int)global_index(group, position) + 1, 1);
-            append_number(append_text(counter, "/"), (int)global_count(), 1);
-            centered(0, 240, 10, &FONT_XS, text, accent);
-        }
-    }
+            prism_ui.preset_menu ? "PRESETS" : global_names[prism_ui.global_at], C_WHITE);
     if (prism_ui.battery == 4)
         append_text(text, prism_ui.charging == 2 ? "USB+" : "USB");
     else if (prism_ui.battery >= 0)
@@ -1111,42 +1185,6 @@ static void draw_page(void)
         draw_presets();
     } else if (prism_ui.save_menu) {
         draw_save();
-    } else {
-        for (unsigned i = 0; i < 4; i++) {
-            int x = 4 + (int)i * 58;
-            unsigned index = param_knobs[prism_ui.page][i];
-            append_number(append_text(text, "K"), (int)i + 1, 1);
-            cv_rect(x, 72, 56, 88, C_LINE);
-            centered(x, 56, 82, &FONT_XS, text, accent);
-            if (index < PARAM_COUNT) {
-                centered(x, 56, 108, &FONT_XS, param_defs[index].name, C_WHITE);
-                if (panel_hidden(index))
-                    append_text(text, "-");
-                else
-                    param_text(index, text);
-                centered(x, 56, 132, text_w(&FONT_XS, text) > 54 ? &FONT_T : &FONT_XS, text, C_WHITE);
-            }
-        }
-        if ((prism_ui.page >= PAGE_VOICE && prism_ui.page <= PAGE_DRIFT) || prism_ui.page == PAGE_PERFORMANCE) {
-            char *end = append_number(append_text(text, "VOICES "), (int)effective_voices, 1);
-            end = append_number(append_text(end, " / "), values[PARAM_POLY], 1);
-            append_text(append_text(end, "  "), limit_reason);
-            if (prism_ui.page == PAGE_PERFORMANCE && values[PARAM_GLOBAL_GUARD])
-                cv_text(12, 192, &FONT_XS, "UNSAFE: DROPOUTS POSSIBLE", accent);
-            cv_text(12, 176, &FONT_XS, text, C_GRAY);
-        } else if (prism_ui.global_menu) {
-            cv_text(12, 176, &FONT_XS, "SELECT PAGE   SAVE SETTINGS", C_GRAY);
-        } else if (chord_page()) {
-            chord_label(text, prism_ui.chord_voicing);
-            cv_text(12, 172, &FONT_S, text, accent);
-            const char *hint = values[PARAM_CHORD_LAYOUT] ? "LEFT CHORD   OTHER KEYS ROOT" :
-                prism_ui.chord_hold ? "HOLD ON" : "UPPER CHORD   LOWER ROOT";
-            cv_text(12, 192, &FONT_XS, hint, C_GRAY);
-        } else if (in_macro_menu()) {
-            cv_text(12, 176, &FONT_XS, "SELECT PAGE   HOME MACRO", C_GRAY);
-        } else {
-            cv_text(12, 176, &FONT_XS, "SEL OSC   SEQ FILTER   ENV AMP", C_GRAY);
-        }
     }
     if (prism_ui.status || selected_slot < 0) {
         cv_text(12, 211, &FONT_XS, prism_ui.status ? prism_ui.status : APP_NAME, accent);
@@ -1162,6 +1200,7 @@ static void draw_page(void)
 
 void app_ui_init(void)
 {
+    parameter_page_visible = 0;
     prism_ui.page = PAGE_MACROS;
     prism_ui.battery = -1;
     prism_ui.redraw = 1;
@@ -1209,9 +1248,48 @@ static void print_performance(const char *line)
     puts(line);
 }
 
+static void draw_panel_fixture(unsigned fixture)
+{
+    struct parameter_page page = {
+        .title = "COMP DYNAMICS", .patch = "B042:StrottingBass", .global = "112/120", .local = "2/2",
+        .battery = 2, .cpu = 34, .columns = {
+            {.name = "Attack", .value = "20%", .type = PANEL_PERCENT, .segments = 2},
+            {.name = "Release", .value = "87%", .type = PANEL_PERCENT, .segments = 10},
+            {.name = "Knee", .value = "66%", .type = PANEL_PERCENT, .segments = 8},
+            {.name = "Model", .value = "2/6", .option = "Example 2", .type = PANEL_ENUM},
+        }
+    };
+    if (fixture == 1) {
+        page.title = "MACROS";
+        const char *names[] = {"Macro 1", "Macro 2", "Macro 3", "Macro 4"};
+        const struct panel_parameter fourth = {.value = "100%", .type = PANEL_PERCENT, .segments = 12};
+        page.columns[3] = fourth;
+        for (unsigned i = 0; i < 4; i++)
+            page.columns[i].name = names[i];
+    } else if (fixture == 2) {
+        page.title = "ARP 1 TO 4";
+        const char *names[] = {"Step 1", "Step 2", "Step 3", "Step 4"};
+        const char *options[] = {"Rest", "On", "Accent", "Tie"};
+        for (unsigned i = 0; i < 4; i++) {
+            page.columns[i] = (struct panel_parameter){.name = names[i], .type = PANEL_ENUM};
+            page_counter(page.columns[i].value, i + 1u, 4);
+            append_text(page.columns[i].option, options[i]);
+        }
+    } else if (fixture == 3 || fixture == 4) {
+        append_text(page.columns[0].value, "28%");
+        page.columns[0].segments = 3;
+        if (fixture == 4)
+            parameter_page_visible = 0;
+    }
+    render_parameter_page(&page);
+}
+
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "profile_single")) {
+    if (!strncmp(what, "panel_fixture.", 14) && what[14] >= '0' && what[14] <= '4' && !what[15]) {
+        draw_panel_fixture((unsigned)(what[14] - '0'));
+        *got = 1;
+    } else if (!strcmp(what, "profile_single")) {
         plat_cpu2_set(0);
         *got = !plat_cpu2_on();
     } else if (!strcmp(what, "profile_start")) {

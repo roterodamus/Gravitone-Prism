@@ -3,8 +3,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 python3 tools/gen_splash.py
+python3 tools/gen_panel_fonts.py
 python3 tools/gen_params.py --check
 python3 third_party/fm1-base/tools/build.py firmware --host
+firmware/build/host/gravitone_host firmware/tests/panel.txt firmware/build/host
+python3 host/test_panel.py firmware/build/host
 firmware/build/host/gravitone_host firmware/tests/m2.txt firmware/build/host
 firmware/build/host/gravitone_host firmware/tests/m6.txt firmware/build/host
 firmware/build/host/gravitone_host firmware/tests/m7.txt firmware/build/host

@@ -21,7 +21,7 @@ sys.path.insert(0, str(BASE / "tools"))
 from make_site import MBOOT_VERSION, product_of, strip_module, tool_pages
 
 BOOT_DIR = BASE / "web/m-bootloader"
-MILESTONE = "M8.1"
+MILESTONE = "M8.2"
 ARCHIVE = f"gravitone-{MILESTONE.lower()}-offline"
 
 
@@ -138,6 +138,8 @@ def main():
             shutil.copy2(BASE / "LICENSES" / name, site / "licences")
         for name in ("Barlow-OFL.txt", "Terminus-LICENSE.txt"):
             shutil.copy2(BASE / "assets/fonts" / name, site / "licences")
+        for name in ("LCDDot_LICENSE_NOTE.txt", "Bitcount_LICENSE.txt"):
+            shutil.copy2(ROOT / "docs/gravitone_ui_assets/fonts" / name, site / "licences")
         shutil.copy2(package, site / "firmware")
         shutil.copy2(boot, site / "firmware" / f"m-bootloader-{MBOOT_VERSION}.fwsc")
         shutil.copy2(BUILD / "firmware.json", site / "firmware.json")

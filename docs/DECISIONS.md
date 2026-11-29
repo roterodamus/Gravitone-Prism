@@ -79,3 +79,6 @@
 - M8.1 / Permit a one-voice probe after 128 consecutive blocks below two thirds of the selected threshold. Sustained notes can use newly available headroom on the next attack. The M8 guard required silence to recover.
 - M8.1 splash / Use the owner-supplied color logo in the existing indexed RGB565 splash. All 103 display colors fit in the original 8-bit palette format, so the logo needs no additional color reduction.
 - Parameter-page UI reference / The supplied LCDDot Regular font retains BLackX’s 2008 copyright and its CC-BY-SA-3.0 notice. Its embedded metadata matches the license linked from the original [FontStruct release](https://fontstruct.com/fontstructions/show/67177/lcddot).
+
+- M8.2 / Use the supplied geometry, thresholded LCDDot and Bitcount SmallSquares, and existing RGB565 canvas for all parameter pages. Preserve the dedicated preset, save, Bluetooth, CPU and About screens. Plot non-percentage numbers in their real units with a bar normalized to the parameter's range. Render the selected option and a one-based index for named choices.
+- M8.2 / Cache the last page description and blit only the changed CPU, battery, counter, knob value, indicator or footer region. A full page redraw supplies the static key labels and rotated parameter names when entering a page.

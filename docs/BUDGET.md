@@ -548,3 +548,9 @@ The split diagnostics returned complete output and total fields. With F3, distor
 While notes were held, switching triple Formant from Full rate to half rate let the load cap recover from four to five. It held at five after the next note-on. The same rate change left triple Supersaw at three during its shorter recovery test.
 
 The USB tests restored all 516 live parameters and verified saved settings and banks A–D byte-for-byte. [Full-rate sine diagnostics](../build/gravitone-m81-usb-sine-full.txt) · [Coupled FX diagnostics](../build/gravitone-m81-usb-coupled-fx-full.txt) · [Rate switch audio](../build/gravitone-m81-usb-rate-switch.wav)
+
+## M8.2 parameter display
+
+Build `FM-1_848200` uses 362,952 bytes of app flash and 402,536 bytes of packed SRAM, with 72,600 bytes free. The cached page description adds 288 bytes of static RAM relative to M8.1. The pool and RAM-code sizes remain 279,912 and 6,624 bytes. The simulated polyphony and persistence fixture used 29–30 display blits, down from 53 in the M8.1 run of the same fixture. The host test also verified that a partial knob update produces the same framebuffer as a full redraw.
+
+For the reference page at 240 × 240, 6,261 of 57,600 pixels differ after converting both images to RGB565. Differences are concentrated in thresholded glyphs, integer alignment of fractional positions, and the CPU and battery outlines. The four column bounds, all three 12-segment bars, and the three battery cell fills match at RGB565. The FM-1 hardware refresh and readability checks are pending.

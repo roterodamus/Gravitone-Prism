@@ -1,0 +1,130 @@
+{
+  "device": "Gravitone FM-1",
+  "screen": {
+    "width": 240,
+    "height": 240
+  },
+  "colors": {
+    "background": "#C9CCB8",
+    "ink": "#1A1A1A",
+    "bar_lit": "#111111",
+    "ghost_opacity": 0.13,
+    "columns": [
+      "#F28C28",
+      "#3A78B8",
+      "#3F9B4A",
+      "#B5533F"
+    ]
+  },
+  "fonts": {
+    "key_label": {
+      "file": "fonts/Bitcount_SmallSquares.ttf",
+      "size": 30
+    },
+    "text": {
+      "file": "fonts/LCDDot_Regular_fixed.ttf"
+    }
+  },
+  "header": {
+    "cpu_icon": {
+      "x": 10,
+      "y": 4,
+      "w": 15,
+      "h": 15
+    },
+    "cpu_percent": {
+      "x": 29,
+      "baseline_y": 16,
+      "size": 10,
+      "align": "left"
+    },
+    "global_page_index": {
+      "x": 120,
+      "baseline_y": 17,
+      "size": 12,
+      "align": "center",
+      "example": "112/120"
+    },
+    "battery": {
+      "outline": [
+        204,
+        6,
+        22,
+        11
+      ],
+      "nub": [
+        226,
+        9,
+        3,
+        5
+      ],
+      "cells": 3,
+      "cell_w": 5,
+      "cell_h": 7,
+      "cell_x0": 206,
+      "cell_pitch": 6,
+      "cell_y": 8,
+      "lit_cells": "round(percent/100*3)"
+    },
+    "title": {
+      "x": 120,
+      "baseline_y": 42,
+      "size": 19,
+      "align": "center"
+    },
+    "patch_name": {
+      "x": 10,
+      "baseline_y": 58,
+      "size": 12,
+      "align": "left",
+      "example": "B042:StrottingBass"
+    },
+    "param_page_index": {
+      "x": 230,
+      "baseline_y": 58,
+      "size": 12,
+      "align": "right",
+      "example": "2/2"
+    }
+  },
+  "columns": {
+    "count": 4,
+    "x0": 10,
+    "pitch": 55,
+    "width": 55,
+    "y": 66,
+    "height": 164,
+    "key_label": {
+      "dx": 27.5,
+      "baseline_y": 102,
+      "align": "center"
+    },
+    "value": {
+      "dx": 27.5,
+      "baseline_y": 124,
+      "size": 15,
+      "align": "center"
+    },
+    "param_name": {
+      "dx": 43,
+      "bottom_y": 224,
+      "size": 13,
+      "rotate_deg": -90
+    },
+    "bar": {
+      "segments": 12,
+      "seg_w": 14,
+      "seg_h": 5,
+      "pitch": 7,
+      "dx": 7,
+      "bottom_seg_y": 217
+    },
+    "enum_option_name": {
+      "dx": 19,
+      "bottom_y": 222,
+      "size": 13,
+      "rotate_deg": -90,
+      "max_length_px": 84
+    }
+  }
+}

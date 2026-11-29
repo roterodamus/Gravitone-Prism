@@ -206,3 +206,12 @@ Install [M8.1 offline](../build/gravitone-m8.1-offline.zip) with **Also install 
 - [x] USB verified coupled saws dry and with distortion, F3 and reverb. Captured M81 OUTPUT and TOTAL under load. Tempo-synced delay and arp timing matched at both engine rates.
 - [ ] While sustaining a chord, introduce new notes after a heavy attack. USB verified the held Formant cap recovered from four to five at half rate. Supersaw stayed at three in its shorter recovery test. A captured sine switch had no larger adjacent sample change than the steady tone. Listen to rate and oscillator-quality changes on complex patches.
 - [ ] Unsafe added one xrun on triple Supersaw and offered no gain over its Safe Full cap. USB restored Safe. Check SAVE and power cycle retain ceiling, quality and rate and always restart the guard in Safe.
+
+## M8.2 parameter display
+
+Install [M8.2 offline](../build/gravitone-m8.2-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] Boot and check all four colors, LCDDot legibility and battery cells. Verify low-battery outline blink when the device reaches zero cells.
+- [ ] Turn SELECT across groups and use section bookmarks. Confirm title, current patch, global counter and within-group counter follow the displayed page.
+- [ ] Turn one continuous knob, one named-choice knob and one numeric knob with units. Verify only the relevant value and indicator change and the screen reader still names the actual value.
+- [ ] Open Performance, Chord Setup, Presets, SAVE and Bluetooth MIDI, then return to parameter pages. Verify each transition fills the display and leaves no stale graphics.
