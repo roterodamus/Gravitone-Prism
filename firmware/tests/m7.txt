@@ -1,0 +1,162 @@
+# SPDX-License-Identifier: GPL-3.0-only
+wait 700
+listen
+tap SEQ
+turn K1 -1
+said CUTOFF 99%
+spin K1 -3
+said CUTOFF 96%
+tap GLO
+expect global_menu 1
+expect global_page 0
+said GLOBAL ACCEL OFF
+expect dim_ns 1900
+turn K1 1
+said ACCEL ON
+turn PRESET 1
+expect patch_slot -1
+tap GLO
+said GLOBAL ACCEL ON
+tap SAVE
+reboot
+wait 700
+listen
+tap GLO
+said GLOBAL ACCEL ON
+tap SEQ
+turn K1 -1 5
+said CUTOFF 95%
+wait 120
+turn K1 -3 20
+said CUTOFF 86%
+press OCT+
+turn K1 -1
+release OCT+
+said CUTOFF 85%
+tap GLO
+turn SELECT 1
+said GLOBAL MIDI CHANNEL
+turn SELECT 1
+expect global_menu 3
+said CPU
+turn SELECT 1
+said Gravitone M7
+turn SELECT 1
+expect ble_page 1
+tap GLO
+expect ble_page 0
+expect global_menu 1
+turn K1 -1
+said ACCEL OFF
+tap PLAY
+expect chord_mode 1
+expect global_page 0
+key w4 down
+wait 50
+expect voices 1
+key w4 up
+tapkey b8
+expect chord_form 8
+key w4 down
+wait 50
+expect voices 3
+key w5 down
+wait 50
+expect voices 3
+key w5 up
+wait 50
+expect voices 3
+key w4 up
+wait 50
+expect voices 0
+tapkey b10
+expect chord_hold 1
+tapkey w4
+wait 50
+expect voices 3
+tap SEL
+expect chord_mode 1
+tap PLAY
+expect chord_mode 1
+tapkey b10
+wait 50
+expect voices 0
+turn PRESET 1
+turn PRESET 1
+expect chord_mode 1
+tap PLAY
+expect chord_mode 1
+tap PLAY
+expect chord_mode 0
+tap ARP
+turn K1 1
+said ACTIVE ON
+key w4 down
+wait 30
+expect arp_notes 1
+expect arp_pitch 60
+key w6 down
+wait 115
+expect arp_pitch 64
+key w4 up
+key w6 up
+wait 30
+expect arp_notes 0
+turn K2 6
+said TYPE CHORD
+key w4 down
+key w6 down
+wait 140
+expect arp_notes 2
+key w4 up
+key w6 up
+turn K2 -6
+tap ARP
+turn K2 2
+said STEP 2 TIE
+turn K3 -1
+said STEP 3 REST
+key w4 down
+wait 165
+expect arp_pitch 60
+wait 120
+expect arp_notes 0
+key w4 up
+tap ARP
+turn SELECT 1
+turn K3 1
+said CLOCK MIDI
+key w4 down
+wait 40
+expect arp_notes 0
+midi USB FA 00 00
+midi USB F8 00 00
+wait 21
+midi USB F8 00 00
+wait 22
+expect arp_notes 1
+midi USB FC 00 00
+wait 30
+expect arp_notes 0
+key w4 up
+turn SELECT -1
+turn K1 -1
+tap GLO
+turn SELECT 1
+turn K1 2
+said CHANNEL 2
+turn K3 5
+midi USB 90 3C 7F
+wait 30
+expect voices 0
+midi USB 91 3C 7F
+wait 30
+expect voices 1
+midi USB B1 40 7F
+midi USB 81 3C 00
+wait 30
+expect voices 1
+turn K3 1
+midi USB B1 40 00
+wait 30
+expect voices 0

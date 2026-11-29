@@ -406,3 +406,18 @@ The owner's B36014 unit reported 32,736 available bytes per bank. The test wrote
 ### M6.1 Gravitone image
 
 The `FM-1_846100` build uses 294,864 bytes of app flash, 5,256 bytes of RAM code, 91,536 bytes of static RAM, and 335,192 bytes of pool RAM. The splash uses a 57,600-byte indexed raster with a small RGB565 palette and the existing panel canvas. All 57,600 pixels of the host screenshot matched the supplied logo in RGB565.
+
+## M7 chord mode and arpeggiator
+
+| Device build, identity `FM-1_84700` | Used | Available |
+| --- | ---: | ---: |
+| App image | 304,240 B | 581 KiB app slot |
+| RAM code | 5,256 B | 32,768 B |
+| Static RAM (.data + .bss) | 93,600 B | 98,304 B |
+| Pool | 335,192 B | 344,064 B |
+
+M7 adds 2,064 bytes of static RAM over M6.1. The 616,816-byte package includes the OTA loader. The build verifies single-precision-only code, no direct app register access, and the own Bluetooth stack.
+
+Five Intel Core i5-4590 simulator runs fed 48 descending MIDI pitches to CHORD mode at 120 BPM, then rendered three simulated seconds. The scheduler's per-block peak was a median of 61 ticks on the 24 MHz reference timer (2.5 µs), with peaks of 53–236 ticks (2.2–9.8 µs). This includes advancing the pattern, sorting held notes and allocating voices for triggered steps, before synthesis. The current build reports `M7 ARP PEAK T24` for the same measurement on the FM-1. Device CPU, MIDI timing and headroom still require the M7 hardware run.
+
+Arp steps and gates apply on 256-frame boundaries, about 5.8 ms at 44.1 kHz. Arp tracks up to 48 input notes and its simultaneous output follows the existing DSP voice budget and watchdog guard. M7 changes no DSP budget limits. Chord buttons select one form at a time and use the platform's three visible light levels.

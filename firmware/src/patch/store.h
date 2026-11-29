@@ -22,7 +22,7 @@ static struct {
 static int app_notes_held(void)
 {
     uint32_t lock = plat_lock();
-    int held = synth.held_count != 0;
+    int held = synth.held_count || arp.count;
     plat_unlock(lock);
     return held;
 }
@@ -69,23 +69,31 @@ static unsigned find_parameter(unsigned id)
     return lo < PARAM_COUNT && param_defs[lo].id == id ? lo : PARAM_COUNT;
 }
 
+static int settings_parameter(unsigned index)
+{
+    return index >= PARAM_GLOBAL_ACCEL && index <= PARAM_CHORD_LIGHTS;
+}
+
 static void patch_apply(int index, const uint8_t *p, unsigned len)
 {
     if (p && !patch_valid(p, len))
         p = 0;
     uint32_t lock = plat_lock();
+    int octave_before = values[PARAM_OCTAVE];
     for (unsigned i = 0; i < PARAM_COUNT; i++)
-        values[i] = param_defs[i].def;
+        if (!settings_parameter(i))
+            values[i] = param_defs[i].def;
     if (p) {
         for (unsigned off = PATCH_HEADER; off < len - 4u; off += 4) {
             unsigned param = find_parameter(patch_u16(p + off));
             int value = (int16_t)patch_u16(p + off + 2);
-            if (param < PARAM_COUNT && (!is_destination(param) || !value || target_index(value) >= 0))
+            if (param < PARAM_COUNT && !settings_parameter(param) && (!is_destination(param) || !value || target_index(value) >= 0))
                 values[param] = clamp(value, param_defs[param].min, param_defs[param].max);
         }
     }
     patch_dirty = 1;
     load_cap = PRISM_VOICES;
+    prism_ui.chord_dirty |= octave_before != values[PARAM_OCTAVE];
     plat_unlock(lock);
     patch_title(p);
     selected_slot = index;
@@ -115,7 +123,7 @@ static unsigned encode_patch(void)
     unsigned length = PATCH_HEADER;
     uint32_t lock = plat_lock();
     for (unsigned i = 0; i < PARAM_COUNT; i++) {
-        if (values[i] != param_defs[i].def) {
+        if (!settings_parameter(i) && values[i] != param_defs[i].def) {
             patch_put16(p + length, param_defs[i].id);
             patch_put16(p + length + 2, (uint16_t)values[i]);
             length += 4;

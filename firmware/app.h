@@ -4,7 +4,7 @@
 
 #define APP_NAME "Gravitone"
 #ifndef APP_VERSION
-#define APP_VERSION "M6.1"
+#define APP_VERSION "M7"
 #endif
 #define APP_SPLASH
 void app_splash(void);
@@ -16,6 +16,7 @@ void app_splash(void);
 #define APP_CPU_KHZ
 #define APP_LOG
 #define APP_TOUCH
+#define APP_DIM_LEVELS
 #include "touch.h"
 #define APP_FILES
 #define APP_COMPANION_EXTRAS "patches=prism/1;slots=128"
@@ -26,7 +27,7 @@ void app_splash(void);
 
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
 #define APP_STORE_MAP {0x97000u, 0xDC000u, 0xDE000u}
-#define APP_FILE_OBJ_MAX 2400u
+#define APP_FILE_OBJ_MAX 2560u
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

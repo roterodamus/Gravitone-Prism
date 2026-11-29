@@ -27,13 +27,13 @@ said PRESETS B001 SATCH
 expect patch_slot 128
 tap HOME
 turn SELECT 1
-said PLAY LEVEL 45%
+said PLAY LEVEL 29%
 reboot
 wait 700
 expect patch_slot 128
 listen
 turn SELECT 1
-said PLAY LEVEL 45%
+said PLAY LEVEL 29%
 turn PRESET 1
 expect preset_bank 1
 tap OCT+

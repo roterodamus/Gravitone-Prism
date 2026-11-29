@@ -28,10 +28,18 @@ static int16_t worker_delays[HALF_VOICES][WORKER_DELAYS][APP_BLOCK] PLAT_POOL;
 static float mix_a[2][APP_BLOCK], mix_b[2][APP_BLOCK];
 static float mod_a[APP_BLOCK], mod_b[APP_BLOCK];
 static uint32_t peak_ticks[PRISM_VOICES + 1];
+#include "src/chord/chord.h"
+
 static struct {
     uint32_t keys, buttons, meter_at, cpu, xruns;
     int battery, charging;
-    uint8_t key_notes[NKEYS];
+    uint8_t key_notes[NKEYS][CHORD_TONES], key_count[NKEYS], key_echo[NKEYS];
+    uint8_t chord_active, chord_form, chord_hold, chord_dirty, global_menu, global_at, glow;
+    uint32_t root_age[NKEYS], root_order;
+    uint8_t root_velocity[NKEYS], chord_root_key, last_form;
+    uint8_t knob_seen;
+    uint32_t knob_at[4];
+    int8_t previous_chord[CHORD_TONES];
     uint8_t oct_fine, home_pending;
     uint32_t home_started, save_started;
     uint8_t save_pending, save_menu, save_character;
@@ -51,17 +59,81 @@ int prism_flash_supported(uint32_t jedec)
     return jedec == 0x856014u || jedec == 0xB36014u;
 }
 
-static void play_note(int note, int source, unsigned velocity)
-{
-    prism_play(&synth, &note_controls, effective_voices, source, note, velocity);
-}
-
 static uint16_t learned_cc[120];
 static uint16_t learn_target;
 static uint16_t last_learned;
 static uint8_t cc_values[120];
 static unsigned bend = 8192, pressure, panel_pressure;
 static uint32_t clock_pulses, last_clock, clock_interval;
+static unsigned clock_stopped;
+
+static uint32_t music_ticks(void)
+{
+#ifdef PLAT_HOST
+    return plat_ms() * 24000u;
+#else
+    return plat_ticks24();
+#endif
+}
+
+#include "src/arp/arp.h"
+
+static struct { uint8_t source, input, output, down; } midi_keys[PRISM_HELD];
+/* The greatest source code is TO_BLE_DEV * 16 plus its MIDI channel. */
+static uint8_t midi_sustain[(TO_BLE_DEV + 1u) * 16u];
+static unsigned midi_key_count;
+
+static void release_midi(unsigned key)
+{
+    unsigned output = midi_keys[key].output;
+    int source = midi_keys[key].source;
+    midi_keys[key] = midi_keys[--midi_key_count];
+    /* Changing transpose while playing can map two input keys to the same output pitch. */
+    for (unsigned k = 0; k < midi_key_count; k++)
+        if (midi_keys[k].output == output && midi_keys[k].source == source)
+            return;
+    play_note((int)output, source, 0);
+}
+
+static void set_sustain(uint8_t source, int down)
+{
+    midi_sustain[source] = (uint8_t)down;
+    if (!down)
+        for (unsigned k = midi_key_count; k-- > 0;)
+            if (midi_keys[k].source == source && !midi_keys[k].down)
+                release_midi(k);
+}
+
+static void midi_note(int input, uint8_t source, unsigned velocity)
+{
+    unsigned k = 0;
+    while (k < midi_key_count && (midi_keys[k].source != source || midi_keys[k].input != input))
+        k++;
+    if (!velocity) {
+        if (k < midi_key_count) {
+            midi_keys[k].down = 0;
+            if (!midi_sustain[source])
+                release_midi(k);
+        }
+        return;
+    }
+    int channel = values[PARAM_GLOBAL_MIDI_CH];
+    if (channel && channel != (source & 15) + 1)
+        return;
+    int output = input + values[PARAM_GLOBAL_TRANSPOSE];
+    if (k == PRISM_HELD || output < 0 || output > 127)
+        return;
+    if (k < midi_key_count && output != midi_keys[k].output) {
+        release_midi(k);
+        k = midi_key_count;
+    }
+    midi_keys[k].source = source;
+    midi_keys[k].input = (uint8_t)input;
+    midi_keys[k].output = (uint8_t)output;
+    midi_keys[k].down = 1;
+    midi_key_count += k == midi_key_count;
+    play_note(output, source, velocity);
+}
 
 static void receive_cc(unsigned cc, unsigned value)
 {
@@ -79,6 +151,8 @@ static void receive_cc(unsigned cc, unsigned value)
     const plat_param_t *p = &param_defs[index];
     values[index] = p->min + ((p->max - p->min) * (int)value + 63) / 127;
     patch_dirty = 1;
+    if (index == PARAM_OCTAVE || (index >= PARAM_GLOBAL_TRANSPOSE && index <= PARAM_CHORD_LIGHTS))
+        prism_ui.chord_dirty = 1;
     prism_ui.dirty = prism_ui.redraw = 1;
 }
 
@@ -89,28 +163,57 @@ static void take_midi(void)
         unsigned status = (packet >> 8) & 255u;
         int note = (packet >> 16) & 127u;
         unsigned data = (packet >> 24) & 127u;
-        int source = (int)plat_midi_in_from() * 16 + (int)(status & 15u);
+        unsigned from = plat_midi_in_from();
+        uint8_t source = (uint8_t)(from * 16u + (status & 15u));
+        unsigned kind = status & 0xf0u;
+        int channel = values[PARAM_GLOBAL_MIDI_CH];
+        if (values[PARAM_GLOBAL_THRU])
+            plat_midi_send(packet, (TO_USB | TO_BLE) & ~from);
+        if (status < 0xf0u && channel && (int)(status & 15u) + 1 != channel &&
+                kind != 0x80u && kind != 0x90u &&
+                !(kind == 0xb0u && (note == 120 || note == 123 || (note == 64 && data < 64))))
+            continue;
         if (status == 0xf8u) {
-            uint32_t now = plat_ticks24();
+#ifdef PLAT_HOST
+            uint32_t now = music_ticks();
+#else
+            uint32_t now = plat_midi_in_t24();
+#endif
             uint32_t delta = now - last_clock;
             if (last_clock && delta >= 50000u && delta <= 3000000u)
                 clock_interval = delta;
             last_clock = now;
             clock_pulses++;
-        } else if (status == 0xfau) {
-            clock_pulses = 0;
+        } else if (status == 0xfau || status == 0xfbu || status == 0xfcu) {
+            clock_stopped = status == 0xfcu;
+            if (status == 0xfau)
+                clock_pulses = 0;
+            if (values[PARAM_ARP_CLOCK] && status != 0xfbu) {
+                arp_release();
+                arp.left = 0;
+                if (status == 0xfau)
+                    arp.index = arp.step = 0;
+            }
         } else if ((status & 0xF0u) == 0xe0u) {
             bend = ((unsigned)data << 7) | (unsigned)note;
         } else if ((status & 0xF0u) == 0xd0u || (status & 0xF0u) == 0xa0u) {
             pressure = (status & 0xf0u) == 0xd0u ? (unsigned)note : data;
         } else if ((status & 0xF0u) == 0xb0u && note < 120) {
+            if (note == 64)
+                set_sustain(source, data >= 64);
             receive_cc((unsigned)note, data);
         } else if ((status & 0xF0u) == 0x90u)
-            play_note(note, source, data);
-        else if ((status & 0xF0u) == 0x80u)
-            play_note(note, source, 0);
-        else if ((status & 0xF0u) == 0xB0u && (note == 120 || note == 123))
+            midi_note(note, source, data);
+        else if (kind == 0x80u)
+            midi_note(note, source, 0);
+        else if (kind == 0xb0u && (note == 120 || note == 123)) {
+            midi_sustain[source] = 0;
+            for (unsigned k = midi_key_count; k-- > 0;)
+                if (midi_keys[k].source == source)
+                    midi_keys[k] = midi_keys[--midi_key_count];
+            arp_stop_source(source);
             prism_stop_source(&synth, &controls, effective_voices, source, note == 120);
+        }
     }
 }
 
@@ -131,7 +234,7 @@ static struct prism_controls read_controls(const int32_t *values)
             PARAM_OSC3_KEYFOLLOW, PARAM_OSC3_PHASE, PARAM_OSC3_RESET},
     };
     struct prism_controls c = {
-        .tune = values[PARAM_TUNE], .attack = values[PARAM_ATTACK], .decay = values[PARAM_DECAY],
+        .tune = values[PARAM_TUNE] + values[PARAM_GLOBAL_TUNE], .attack = values[PARAM_ATTACK], .decay = values[PARAM_DECAY],
         .sustain = values[PARAM_SUSTAIN], .release = values[PARAM_RELEASE],
         .cutoff = values[PARAM_CUTOFF], .resonance = values[PARAM_RESONANCE],
         .drive = values[PARAM_DRIVE], .filter_mode = values[PARAM_FILTER_MODE],
@@ -333,6 +436,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         effective_voices = limit;
     take_midi();
     prepare_patch();
+    if (values[PARAM_ARP_ON] || arp.active) {
+        uint32_t arp_start = plat_ticks24();
+        arp_render(n);
+        uint32_t elapsed = plat_ticks24() - arp_start;
+        if (elapsed > arp_peak_ticks)
+            arp_peak_ticks = elapsed;
+    }
     unsigned mod_limit = prepare_modulation(n, single_core);
     unsigned effects = fx_cost(&active_fx);
     if (effects) {
@@ -408,6 +518,16 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void app_panic(void)
 {
     uint32_t lock = plat_lock();
+    arp_release();
+    memset(&arp, 0, sizeof arp);
+    midi_key_count = 0;
+    memset(midi_sustain, 0, sizeof midi_sustain);
+    for (unsigned key = 0; key < NKEYS; key++)
+        if (prism_ui.key_echo[key])
+            for (unsigned k = 0; k < prism_ui.key_count[key]; k++)
+                send_note(prism_ui.key_notes[key][k], 0);
+    memset(prism_ui.key_count, 0, sizeof prism_ui.key_count);
+    memset(prism_ui.root_age, 0, sizeof prism_ui.root_age);
     memset(&synth, 0, sizeof synth);
     prism_attach_strings(&synth, string_memory);
     prism_attach_combs(&synth, comb_memory);
@@ -445,6 +565,8 @@ int32_t app_param_set(uint32_t i, int32_t value)
         uint32_t lock = plat_lock();
         values[i] = value;
         patch_dirty = 1;
+        if (i == PARAM_OCTAVE || (i >= PARAM_GLOBAL_TRANSPOSE && i <= PARAM_CHORD_LIGHTS))
+            prism_ui.chord_dirty = 1;
         if (i == PARAM_POLY)
             prism_set_voice_limit(&synth, (unsigned)value);
         plat_unlock(lock);
@@ -553,6 +675,12 @@ void app_init(void)
     learn_target = last_learned = 0;
     bend = 8192;
     panel_pressure = 0;
+    memset(&arp, 0, sizeof arp);
+    arp_peak_ticks = clock_stopped = midi_key_count = 0;
+    memset(midi_sustain, 0, sizeof midi_sustain);
+    prism_ui.chord_root_key = NKEYS;
+    prism_ui.chord_form = CHORD_OFF;
+    memset(prism_ui.previous_chord, -1, sizeof prism_ui.previous_chord);
     pressure = clock_pulses = last_clock = clock_interval = 0;
     reset_modulation();
 #ifndef PLAT_HOST
@@ -614,4 +742,8 @@ void app_log(void (*line)(const char *text))
     char clock[32];
     append_number(append_text(clock, "M5 CLK KHZ "), (int)plat_cpu_khz(), 1);
     line(clock);
+    char arp_line[64];
+    out = append_number(append_text(arp_line, "M7 ARP PEAK T24 "), (int)arp_peak_ticks, 1);
+    append_number(append_text(out, " KEYS "), arp.count, 1);
+    line(arp_line);
 }

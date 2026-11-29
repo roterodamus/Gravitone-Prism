@@ -36,7 +36,7 @@ expect global_page 1
 listen
 tap ENV
 wait 100
-said AMP ATTACK 15%, DECAY 50%, SUSTAIN 100%, REL 0%
+said AMP ATTACK 3%, DECAY 50%, SUSTAIN 100%, REL 0%
 midi USB 90 45 7F
 master 4096
 wait 150
@@ -121,6 +121,7 @@ tap SEQ
 expect page 3
 said FILTER 1 CUTOFF 100%, RESO 0%, DRIVE 0%, MODE LP24
 tap GLO
+turn SELECT 4
 wait 950
 expect ble_page 1
 expect global_page 0
@@ -132,8 +133,8 @@ wait 50
 expect ble_page 0
 expect page 5
 turn SELECT -1
-expect page 136
-expect global_page 113
+expect page 156
+expect global_page 120
 turn SELECT 1
 expect page 5
 expect global_page 1
@@ -224,7 +225,7 @@ wait 500
 release HOME
 said MAC 1 MAP 1
 tap GLO
-expect ble_page 1
+expect global_menu 1
 tap GLO
 expect page 5
 press HOME

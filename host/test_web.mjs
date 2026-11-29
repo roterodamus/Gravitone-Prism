@@ -32,9 +32,43 @@ const turn = (role, n) => {
 };
 const channelPeak = (channel) => Math.max(...emu.out[channel].map(Math.abs));
 
+const tap = (button) => {
+  emu.send({ type: "buttons", mask: 1 << button });
+  emu.run(40);
+  emu.send({ type: "buttons", mask: 0 });
+  emu.run(40);
+};
+tap(10); // PLAY opens Chord.
+emu.send({ type: "keys", mask: 1 << 7 });
+const single = emu.run(120);
+emu.send({ type: "keys", mask: 0 });
+emu.run(80);
+emu.send({ type: "keys", mask: 1 << 20 }); // Upper A, a chord form.
+emu.run(40);
+emu.send({ type: "keys", mask: 0 });
+emu.run(40);
+emu.send({ type: "keys", mask: 1 << 7 });
+assert(emu.run(120) > single * 1.4, "Chord form adds notes to a white root key");
+emu.send({ type: "keys", mask: 0 });
+emu.run(80);
+assert.equal(emu.run(60), 0);
+tap(10);
+tap(8); // ARP opens its first page.
+emu.send({ type: "enc", role: ENC.K1, n: 1 });
+emu.run(50);
+emu.send({ type: "keys", mask: 1 << 7 });
+assert(emu.run(35) > 0.1, "Arp plays its first step");
+emu.run(45);
+assert.equal(emu.run(30), 0, "Arp gates a held key between steps");
+emu.send({ type: "keys", mask: 0 });
+emu.run(200);
+assert.equal(emu.run(45), 0, "Arp stops after releasing its keys");
+turn(ENC.K1, -1); // Restore direct note playback for the effects tests.
+console.log("WebAssembly worklet: chord voicing and arpeggiator gate passed");
+
 tapSeq();
 tapSeq();
-turn(ENC.K1, -20); // F2 cutoff at its minimum
+turn(ENC.K1, -100); // F2 cutoff at its minimum
 tapSeq();
 turn(ENC.K1, 7); // F1 left, F2 right
 emu.send({ type: "keys", mask: 1 << 7 });
@@ -43,10 +77,10 @@ assert(channelPeak(0) > 0.1 && channelPeak(1) < 0.005, "stereo routing separates
 const dryPeak = emu.run(100);
 tapSeq();
 turn(ENC.K1, 4); // Hard distortion
-turn(ENC.K2, 18);
+turn(ENC.K2, 90);
 assert(emu.run(150) > 1.10 * dryPeak, "global distortion changes the rendered signal");
 tapSeq();
-turn(ENC.K1, -20); // F3 cutoff at its minimum
+turn(ENC.K1, -100); // F3 cutoff at its minimum
 turn(ENC.SELECT, 1);
 turn(ENC.K4, 1); // Enable F3
 emu.run(400);
@@ -65,7 +99,7 @@ const tapFx = () => {
 tapFx();
 tapFx();
 tapFx();
-turn(ENC.K1, 20); // Fully wet delay at the stock 250 ms.
+turn(ENC.K1, 100); // Fully wet delay at the stock 250 ms.
 emu.send({ type: "keys", mask: 1 << 7 });
 assert(emu.run(85) < 0.01, "fully wet delay waits before it outputs audio");
 emu.send({ type: "keys", mask: 0 });

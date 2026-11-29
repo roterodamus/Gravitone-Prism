@@ -474,6 +474,47 @@ enum {
     PARAM_OSC1_EVO_TABLE,
     PARAM_OSC2_EVO_TABLE,
     PARAM_OSC3_EVO_TABLE,
+    PARAM_GLOBAL_ACCEL,
+    PARAM_GLOBAL_VELOCITY,
+    PARAM_GLOBAL_GLOW,
+    PARAM_GLOBAL_TUNE,
+    PARAM_GLOBAL_MIDI_CH,
+    PARAM_GLOBAL_THRU,
+    PARAM_GLOBAL_TRANSPOSE,
+    PARAM_CHORD_QUANT,
+    PARAM_CHORD_KEY,
+    PARAM_CHORD_SCALE,
+    PARAM_CHORD_GLIDE,
+    PARAM_CHORD_LOCK,
+    PARAM_CHORD_LIGHTS,
+    PARAM_ARP_ON,
+    PARAM_ARP_TYPE,
+    PARAM_ARP_OCT,
+    PARAM_ARP_DIV,
+    PARAM_ARP_GATE,
+    PARAM_ARP_SWING,
+    PARAM_ARP_CLOCK,
+    PARAM_ARP_LATCH,
+    PARAM_ARP_HOLD,
+    PARAM_ARP_LENGTH,
+    PARAM_ARP_MIDI_OUT,
+    PARAM_ARP_TRANSPOSE,
+    PARAM_ARP_STEP1,
+    PARAM_ARP_STEP2,
+    PARAM_ARP_STEP3,
+    PARAM_ARP_STEP4,
+    PARAM_ARP_STEP5,
+    PARAM_ARP_STEP6,
+    PARAM_ARP_STEP7,
+    PARAM_ARP_STEP8,
+    PARAM_ARP_STEP9,
+    PARAM_ARP_STEP10,
+    PARAM_ARP_STEP11,
+    PARAM_ARP_STEP12,
+    PARAM_ARP_STEP13,
+    PARAM_ARP_STEP14,
+    PARAM_ARP_STEP15,
+    PARAM_ARP_STEP16,
     PARAM_COUNT
 };
 
@@ -623,6 +664,17 @@ enum {
     PAGE_REVERB,
     PAGE_COMPRESSOR,
     PAGE_COMP_DYNAMICS,
+    PAGE_GLOBAL,
+    PAGE_GLOBAL_MIDI,
+    PAGE_CHORD,
+    PAGE_CHORD_SETUP,
+    PAGE_ARP,
+    PAGE_ARP_CLOCK,
+    PAGE_ARP_SETUP,
+    PAGE_ARP_1_TO_4,
+    PAGE_ARP_5_TO_8,
+    PAGE_ARP_9_TO_12,
+    PAGE_ARP_13_TO_16,
     PARAM_PAGE_COUNT
 };
 
@@ -780,6 +832,37 @@ static const char *const param_comp_on_labels[] = {"OFF", "ON"};
 static const char *const param_osc1_evo_table_labels[] = {"MORPH", "SPECTRAL"};
 static const char *const param_osc2_evo_table_labels[] = {"MORPH", "SPECTRAL"};
 static const char *const param_osc3_evo_table_labels[] = {"MORPH", "SPECTRAL"};
+static const char *const param_global_accel_labels[] = {"OFF", "ON"};
+static const char *const param_global_thru_labels[] = {"OFF", "ON"};
+static const char *const param_chord_quant_labels[] = {"OFF", "ROOTS", "FULL"};
+static const char *const param_chord_key_labels[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+static const char *const param_chord_scale_labels[] = {"MAJOR", "NAT MINOR", "MAJ PENT", "MIN PENT", "DORIAN", "MIXOLYDIAN", "LYDIAN", "PHRYGIAN", "LOCRIAN", "HARM MINOR", "MEL MINOR", "HARM MAJOR", "PHRYG DOM", "LYDIAN DOM", "ALTERED", "WHOLE TONE", "DIM HALF", "DIM WHOLE", "BLUES", "CHR", "DOUBLE HARM", "HUNG MINOR", "NEAP MINOR", "HIRAJOSHI", "IN SEN", "IWATO", "YO"};
+static const char *const param_chord_lock_labels[] = {"HELD", "LATCHED"};
+static const char *const param_chord_lights_labels[] = {"PLAYED", "SCALE"};
+static const char *const param_arp_on_labels[] = {"OFF", "ON"};
+static const char *const param_arp_type_labels[] = {"UP", "DOWN", "UP DOWN", "DOWN UP", "RANDOM", "PLAYED", "CHORD"};
+static const char *const param_arp_div_labels[] = {"1 BEAT", "1/2 BEAT", "TRIPLET", "1/4 BEAT", "1/6 BEAT", "1/8 BEAT", "1/12 BEAT"};
+static const char *const param_arp_clock_labels[] = {"INTERNAL", "MIDI"};
+static const char *const param_arp_latch_labels[] = {"OFF", "ON"};
+static const char *const param_arp_hold_labels[] = {"OFF", "ON"};
+static const char *const param_arp_midi_out_labels[] = {"OFF", "ON"};
+static const char *const param_arp_transpose_labels[] = {"OFF", "ON"};
+static const char *const param_arp_step1_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step2_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step3_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step4_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step5_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step6_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step7_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step8_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step9_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step10_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step11_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step12_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step13_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step14_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step15_labels[] = {"REST", "ON", "ACCENT", "TIE"};
+static const char *const param_arp_step16_labels[] = {"REST", "ON", "ACCENT", "TIE"};
 
 static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_LEVEL] = {1, PLAT_PT_NUMBER, 0, 0, 0, 100, 25, "LEVEL", "%", 0},
@@ -1252,10 +1335,51 @@ static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_OSC1_EVO_TABLE] = {557, PLAT_PT_ENUM, 19, 0, 0, 1, 0, "TABLE", "", param_osc1_evo_table_labels},
     [PARAM_OSC2_EVO_TABLE] = {558, PLAT_PT_ENUM, 20, 0, 0, 1, 0, "TABLE", "", param_osc2_evo_table_labels},
     [PARAM_OSC3_EVO_TABLE] = {559, PLAT_PT_ENUM, 21, 0, 0, 1, 0, "TABLE", "", param_osc3_evo_table_labels},
+    [PARAM_GLOBAL_ACCEL] = {600, PLAT_PT_ENUM, 145, 0, 0, 1, 0, "ACCEL", "", param_global_accel_labels},
+    [PARAM_GLOBAL_VELOCITY] = {601, PLAT_PT_NUMBER, 145, 0, -5, 5, 0, "VELOCITY", "", 0},
+    [PARAM_GLOBAL_GLOW] = {602, PLAT_PT_NUMBER, 145, 0, 0, 100, 40, "LED DIM", "%", 0},
+    [PARAM_GLOBAL_TUNE] = {603, PLAT_PT_NUMBER, 145, 0, -100, 100, 0, "TUNE", "ct", 0},
+    [PARAM_GLOBAL_MIDI_CH] = {604, PLAT_PT_NUMBER, 146, 0, 0, 16, 0, "CHANNEL", "", 0},
+    [PARAM_GLOBAL_THRU] = {605, PLAT_PT_ENUM, 146, 0, 0, 1, 0, "THRU", "", param_global_thru_labels},
+    [PARAM_GLOBAL_TRANSPOSE] = {606, PLAT_PT_NUMBER, 146, 0, -24, 24, 0, "TRANSPOSE", "st", 0},
+    [PARAM_CHORD_QUANT] = {607, PLAT_PT_ENUM, 147, 0, 0, 2, 1, "QUANTIZE", "", param_chord_quant_labels},
+    [PARAM_CHORD_KEY] = {608, PLAT_PT_ENUM, 147, 0, 0, 11, 0, "KEY", "", param_chord_key_labels},
+    [PARAM_CHORD_SCALE] = {609, PLAT_PT_ENUM, 147, 0, 0, 26, 0, "SCALE", "", param_chord_scale_labels},
+    [PARAM_CHORD_GLIDE] = {610, PLAT_PT_NUMBER, 147, 0, 0, 1500, 0, "GLIDE", "ms", 0},
+    [PARAM_CHORD_LOCK] = {611, PLAT_PT_ENUM, 148, 0, 0, 1, 1, "LOCK", "", param_chord_lock_labels},
+    [PARAM_CHORD_LIGHTS] = {612, PLAT_PT_ENUM, 148, 0, 0, 1, 1, "LIGHTS", "", param_chord_lights_labels},
+    [PARAM_ARP_ON] = {613, PLAT_PT_ENUM, 149, 0, 0, 1, 0, "ACTIVE", "", param_arp_on_labels},
+    [PARAM_ARP_TYPE] = {614, PLAT_PT_ENUM, 149, 0, 0, 6, 0, "TYPE", "", param_arp_type_labels},
+    [PARAM_ARP_OCT] = {615, PLAT_PT_NUMBER, 149, 0, 1, 4, 1, "OCTAVES", "", 0},
+    [PARAM_ARP_DIV] = {616, PLAT_PT_ENUM, 149, 0, 0, 6, 3, "DIVISION", "", param_arp_div_labels},
+    [PARAM_ARP_GATE] = {617, PLAT_PT_NUMBER, 150, 0, 5, 99, 55, "GATE", "%", 0},
+    [PARAM_ARP_SWING] = {618, PLAT_PT_NUMBER, 150, 0, 0, 75, 0, "SWING", "%", 0},
+    [PARAM_ARP_CLOCK] = {619, PLAT_PT_ENUM, 150, 0, 0, 1, 0, "CLOCK", "", param_arp_clock_labels},
+    [PARAM_ARP_LATCH] = {620, PLAT_PT_ENUM, 150, 0, 0, 1, 0, "LATCH", "", param_arp_latch_labels},
+    [PARAM_ARP_HOLD] = {621, PLAT_PT_ENUM, 151, 0, 0, 1, 0, "HOLD", "", param_arp_hold_labels},
+    [PARAM_ARP_LENGTH] = {622, PLAT_PT_NUMBER, 151, 0, 1, 16, 16, "STEPS", "", 0},
+    [PARAM_ARP_MIDI_OUT] = {623, PLAT_PT_ENUM, 151, 0, 0, 1, 0, "MIDI OUT", "", param_arp_midi_out_labels},
+    [PARAM_ARP_TRANSPOSE] = {624, PLAT_PT_ENUM, 151, 0, 0, 1, 0, "KEY TRACK", "", param_arp_transpose_labels},
+    [PARAM_ARP_STEP1] = {625, PLAT_PT_ENUM, 152, 0, 0, 3, 1, "STEP 1", "", param_arp_step1_labels},
+    [PARAM_ARP_STEP2] = {626, PLAT_PT_ENUM, 152, 0, 0, 3, 1, "STEP 2", "", param_arp_step2_labels},
+    [PARAM_ARP_STEP3] = {627, PLAT_PT_ENUM, 152, 0, 0, 3, 1, "STEP 3", "", param_arp_step3_labels},
+    [PARAM_ARP_STEP4] = {628, PLAT_PT_ENUM, 152, 0, 0, 3, 1, "STEP 4", "", param_arp_step4_labels},
+    [PARAM_ARP_STEP5] = {629, PLAT_PT_ENUM, 153, 0, 0, 3, 1, "STEP 5", "", param_arp_step5_labels},
+    [PARAM_ARP_STEP6] = {630, PLAT_PT_ENUM, 153, 0, 0, 3, 1, "STEP 6", "", param_arp_step6_labels},
+    [PARAM_ARP_STEP7] = {631, PLAT_PT_ENUM, 153, 0, 0, 3, 1, "STEP 7", "", param_arp_step7_labels},
+    [PARAM_ARP_STEP8] = {632, PLAT_PT_ENUM, 153, 0, 0, 3, 1, "STEP 8", "", param_arp_step8_labels},
+    [PARAM_ARP_STEP9] = {633, PLAT_PT_ENUM, 154, 0, 0, 3, 1, "STEP 9", "", param_arp_step9_labels},
+    [PARAM_ARP_STEP10] = {634, PLAT_PT_ENUM, 154, 0, 0, 3, 1, "STEP 10", "", param_arp_step10_labels},
+    [PARAM_ARP_STEP11] = {635, PLAT_PT_ENUM, 154, 0, 0, 3, 1, "STEP 11", "", param_arp_step11_labels},
+    [PARAM_ARP_STEP12] = {636, PLAT_PT_ENUM, 154, 0, 0, 3, 1, "STEP 12", "", param_arp_step12_labels},
+    [PARAM_ARP_STEP13] = {637, PLAT_PT_ENUM, 155, 0, 0, 3, 1, "STEP 13", "", param_arp_step13_labels},
+    [PARAM_ARP_STEP14] = {638, PLAT_PT_ENUM, 155, 0, 0, 3, 1, "STEP 14", "", param_arp_step14_labels},
+    [PARAM_ARP_STEP15] = {639, PLAT_PT_ENUM, 155, 0, 0, 3, 1, "STEP 15", "", param_arp_step15_labels},
+    [PARAM_ARP_STEP16] = {640, PLAT_PT_ENUM, 155, 0, 0, 3, 1, "STEP 16", "", param_arp_step16_labels},
 };
 
-static const char *const param_groups[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY", "F1 SETUP", "F1 FM", "FILTER 2", "F2 SETUP", "F2 FM", "FILTER 3", "F3 SETUP", "F3 FM", "ROUTING", "DISTORTION", "DIST SHAPE", "FILTER ENV", "ENV5", "ENV5 GATE", "FM TO OSC1", "FM1 TYPES", "FM1 AUX", "FM TO OSC2", "FM2 TYPES", "FM2 AUX", "FM TO OSC3", "FM3 TYPES", "FM3 AUX", "RING MOD", "AMP TIME", "AMP CURVE", "AMP RESET", "FENV TIME", "FENV CURVE", "FENV RESET", "ENV3", "ENV3 TIME", "ENV3 CURVE", "ENV3 RESET", "ENV4", "ENV4 TIME", "ENV4 CURVE", "ENV4 RESET", "ENV5 TIME", "ENV5 CURVE", "ENV5 RESET", "LFO1 SHAPE", "LFO1 CLOCK", "LFO1 ENV", "LFO2", "LFO2 SHAPE", "LFO2 CLOCK", "LFO2 ENV", "LFO3", "LFO3 SHAPE", "LFO3 CLOCK", "LFO3 ENV", "LFO4", "LFO4 SHAPE", "LFO4 CLOCK", "LFO5", "LFO5 SHAPE", "LFO5 CLOCK", "LFO6", "LFO6 SHAPE", "LFO6 CLOCK", "MOD 1", "MOD 1 CURVE", "MOD 2", "MOD 2 CURVE", "MOD 3", "MOD 3 CURVE", "MOD 4", "MOD 4 CURVE", "MOD 5", "MOD 5 CURVE", "MOD 6", "MOD 6 CURVE", "MOD 7", "MOD 7 CURVE", "MOD 8", "MOD 8 CURVE", "MOD 9", "MOD 9 CURVE", "MOD 10", "MOD 10 CURVE", "MAC 1 MAP 1", "MAC 1 MAP 2", "MAC 1 MAP 3", "MAC 1 MAP 4", "MAC 1 MAP 5", "MAC 1 MAP 6", "MAC 1 MAP 7", "MAC 1 MAP 8", "MAC 2 MAP 1", "MAC 2 MAP 2", "MAC 2 MAP 3", "MAC 2 MAP 4", "MAC 2 MAP 5", "MAC 2 MAP 6", "MAC 2 MAP 7", "MAC 2 MAP 8", "MAC 3 MAP 1", "MAC 3 MAP 2", "MAC 3 MAP 3", "MAC 3 MAP 4", "MAC 3 MAP 5", "MAC 3 MAP 6", "MAC 3 MAP 7", "MAC 3 MAP 8", "MAC 4 MAP 1", "MAC 4 MAP 2", "MAC 4 MAP 3", "MAC 4 MAP 4", "MAC 4 MAP 5", "MAC 4 MAP 6", "MAC 4 MAP 7", "MAC 4 MAP 8", "MOD CLOCK", "FILTER DRIFT", "CHORUS", "PHASER", "PHASER SETUP", "DELAY", "DELAY CLOCK", "REVERB", "COMPRESSOR", "COMP DYNAMICS"};
-static const char *const param_pages[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY", "F1 SETUP", "F1 FM", "FILTER 2", "F2 SETUP", "F2 FM", "FILTER 3", "F3 SETUP", "F3 FM", "ROUTING", "DISTORTION", "DIST SHAPE", "FILTER ENV", "ENV5", "ENV5 GATE", "FM TO OSC1", "FM1 TYPES", "FM1 AUX", "FM TO OSC2", "FM2 TYPES", "FM2 AUX", "FM TO OSC3", "FM3 TYPES", "FM3 AUX", "RING MOD", "AMP TIME", "AMP CURVE", "AMP RESET", "FENV TIME", "FENV CURVE", "FENV RESET", "ENV3", "ENV3 TIME", "ENV3 CURVE", "ENV3 RESET", "ENV4", "ENV4 TIME", "ENV4 CURVE", "ENV4 RESET", "ENV5 TIME", "ENV5 CURVE", "ENV5 RESET", "LFO1 SHAPE", "LFO1 CLOCK", "LFO1 ENV", "LFO2", "LFO2 SHAPE", "LFO2 CLOCK", "LFO2 ENV", "LFO3", "LFO3 SHAPE", "LFO3 CLOCK", "LFO3 ENV", "LFO4", "LFO4 SHAPE", "LFO4 CLOCK", "LFO5", "LFO5 SHAPE", "LFO5 CLOCK", "LFO6", "LFO6 SHAPE", "LFO6 CLOCK", "MOD 1", "MOD 1 CURVE", "MOD 2", "MOD 2 CURVE", "MOD 3", "MOD 3 CURVE", "MOD 4", "MOD 4 CURVE", "MOD 5", "MOD 5 CURVE", "MOD 6", "MOD 6 CURVE", "MOD 7", "MOD 7 CURVE", "MOD 8", "MOD 8 CURVE", "MOD 9", "MOD 9 CURVE", "MOD 10", "MOD 10 CURVE", "MAC 1 MAP 1", "MAC 1 MAP 2", "MAC 1 MAP 3", "MAC 1 MAP 4", "MAC 1 MAP 5", "MAC 1 MAP 6", "MAC 1 MAP 7", "MAC 1 MAP 8", "MAC 2 MAP 1", "MAC 2 MAP 2", "MAC 2 MAP 3", "MAC 2 MAP 4", "MAC 2 MAP 5", "MAC 2 MAP 6", "MAC 2 MAP 7", "MAC 2 MAP 8", "MAC 3 MAP 1", "MAC 3 MAP 2", "MAC 3 MAP 3", "MAC 3 MAP 4", "MAC 3 MAP 5", "MAC 3 MAP 6", "MAC 3 MAP 7", "MAC 3 MAP 8", "MAC 4 MAP 1", "MAC 4 MAP 2", "MAC 4 MAP 3", "MAC 4 MAP 4", "MAC 4 MAP 5", "MAC 4 MAP 6", "MAC 4 MAP 7", "MAC 4 MAP 8", "MOD CLOCK", "FILTER DRIFT", "CHORUS", "PHASER", "PHASER SETUP", "DELAY", "DELAY CLOCK", "REVERB", "COMPRESSOR", "COMP DYNAMICS"};
+static const char *const param_groups[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY", "F1 SETUP", "F1 FM", "FILTER 2", "F2 SETUP", "F2 FM", "FILTER 3", "F3 SETUP", "F3 FM", "ROUTING", "DISTORTION", "DIST SHAPE", "FILTER ENV", "ENV5", "ENV5 GATE", "FM TO OSC1", "FM1 TYPES", "FM1 AUX", "FM TO OSC2", "FM2 TYPES", "FM2 AUX", "FM TO OSC3", "FM3 TYPES", "FM3 AUX", "RING MOD", "AMP TIME", "AMP CURVE", "AMP RESET", "FENV TIME", "FENV CURVE", "FENV RESET", "ENV3", "ENV3 TIME", "ENV3 CURVE", "ENV3 RESET", "ENV4", "ENV4 TIME", "ENV4 CURVE", "ENV4 RESET", "ENV5 TIME", "ENV5 CURVE", "ENV5 RESET", "LFO1 SHAPE", "LFO1 CLOCK", "LFO1 ENV", "LFO2", "LFO2 SHAPE", "LFO2 CLOCK", "LFO2 ENV", "LFO3", "LFO3 SHAPE", "LFO3 CLOCK", "LFO3 ENV", "LFO4", "LFO4 SHAPE", "LFO4 CLOCK", "LFO5", "LFO5 SHAPE", "LFO5 CLOCK", "LFO6", "LFO6 SHAPE", "LFO6 CLOCK", "MOD 1", "MOD 1 CURVE", "MOD 2", "MOD 2 CURVE", "MOD 3", "MOD 3 CURVE", "MOD 4", "MOD 4 CURVE", "MOD 5", "MOD 5 CURVE", "MOD 6", "MOD 6 CURVE", "MOD 7", "MOD 7 CURVE", "MOD 8", "MOD 8 CURVE", "MOD 9", "MOD 9 CURVE", "MOD 10", "MOD 10 CURVE", "MAC 1 MAP 1", "MAC 1 MAP 2", "MAC 1 MAP 3", "MAC 1 MAP 4", "MAC 1 MAP 5", "MAC 1 MAP 6", "MAC 1 MAP 7", "MAC 1 MAP 8", "MAC 2 MAP 1", "MAC 2 MAP 2", "MAC 2 MAP 3", "MAC 2 MAP 4", "MAC 2 MAP 5", "MAC 2 MAP 6", "MAC 2 MAP 7", "MAC 2 MAP 8", "MAC 3 MAP 1", "MAC 3 MAP 2", "MAC 3 MAP 3", "MAC 3 MAP 4", "MAC 3 MAP 5", "MAC 3 MAP 6", "MAC 3 MAP 7", "MAC 3 MAP 8", "MAC 4 MAP 1", "MAC 4 MAP 2", "MAC 4 MAP 3", "MAC 4 MAP 4", "MAC 4 MAP 5", "MAC 4 MAP 6", "MAC 4 MAP 7", "MAC 4 MAP 8", "MOD CLOCK", "FILTER DRIFT", "CHORUS", "PHASER", "PHASER SETUP", "DELAY", "DELAY CLOCK", "REVERB", "COMPRESSOR", "COMP DYNAMICS", "GLOBAL", "GLOBAL MIDI", "CHORD", "CHORD SETUP", "ARP", "ARP CLOCK", "ARP SETUP", "ARP 1 TO 4", "ARP 5 TO 8", "ARP 9 TO 12", "ARP 13 TO 16"};
+static const char *const param_pages[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC WIDTH", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY", "F1 SETUP", "F1 FM", "FILTER 2", "F2 SETUP", "F2 FM", "FILTER 3", "F3 SETUP", "F3 FM", "ROUTING", "DISTORTION", "DIST SHAPE", "FILTER ENV", "ENV5", "ENV5 GATE", "FM TO OSC1", "FM1 TYPES", "FM1 AUX", "FM TO OSC2", "FM2 TYPES", "FM2 AUX", "FM TO OSC3", "FM3 TYPES", "FM3 AUX", "RING MOD", "AMP TIME", "AMP CURVE", "AMP RESET", "FENV TIME", "FENV CURVE", "FENV RESET", "ENV3", "ENV3 TIME", "ENV3 CURVE", "ENV3 RESET", "ENV4", "ENV4 TIME", "ENV4 CURVE", "ENV4 RESET", "ENV5 TIME", "ENV5 CURVE", "ENV5 RESET", "LFO1 SHAPE", "LFO1 CLOCK", "LFO1 ENV", "LFO2", "LFO2 SHAPE", "LFO2 CLOCK", "LFO2 ENV", "LFO3", "LFO3 SHAPE", "LFO3 CLOCK", "LFO3 ENV", "LFO4", "LFO4 SHAPE", "LFO4 CLOCK", "LFO5", "LFO5 SHAPE", "LFO5 CLOCK", "LFO6", "LFO6 SHAPE", "LFO6 CLOCK", "MOD 1", "MOD 1 CURVE", "MOD 2", "MOD 2 CURVE", "MOD 3", "MOD 3 CURVE", "MOD 4", "MOD 4 CURVE", "MOD 5", "MOD 5 CURVE", "MOD 6", "MOD 6 CURVE", "MOD 7", "MOD 7 CURVE", "MOD 8", "MOD 8 CURVE", "MOD 9", "MOD 9 CURVE", "MOD 10", "MOD 10 CURVE", "MAC 1 MAP 1", "MAC 1 MAP 2", "MAC 1 MAP 3", "MAC 1 MAP 4", "MAC 1 MAP 5", "MAC 1 MAP 6", "MAC 1 MAP 7", "MAC 1 MAP 8", "MAC 2 MAP 1", "MAC 2 MAP 2", "MAC 2 MAP 3", "MAC 2 MAP 4", "MAC 2 MAP 5", "MAC 2 MAP 6", "MAC 2 MAP 7", "MAC 2 MAP 8", "MAC 3 MAP 1", "MAC 3 MAP 2", "MAC 3 MAP 3", "MAC 3 MAP 4", "MAC 3 MAP 5", "MAC 3 MAP 6", "MAC 3 MAP 7", "MAC 3 MAP 8", "MAC 4 MAP 1", "MAC 4 MAP 2", "MAC 4 MAP 3", "MAC 4 MAP 4", "MAC 4 MAP 5", "MAC 4 MAP 6", "MAC 4 MAP 7", "MAC 4 MAP 8", "MOD CLOCK", "FILTER DRIFT", "CHORUS", "PHASER", "PHASER SETUP", "DELAY", "DELAY CLOCK", "REVERB", "COMPRESSOR", "COMP DYNAMICS", "GLOBAL", "GLOBAL MIDI", "CHORD", "CHORD SETUP", "ARP", "ARP CLOCK", "ARP SETUP", "ARP 1 TO 4", "ARP 5 TO 8", "ARP 9 TO 12", "ARP 13 TO 16"};
 static const uint16_t param_knobs[PARAM_PAGE_COUNT][4] = {
     {PARAM_LEVEL, PARAM_OCTAVE, PARAM_TUNE, PARAM_PAN},
     {PARAM_ATTACK, PARAM_DECAY, PARAM_SUSTAIN, PARAM_RELEASE},
@@ -1402,6 +1526,17 @@ static const uint16_t param_knobs[PARAM_PAGE_COUNT][4] = {
     {PARAM_REVERB_MIX, PARAM_REVERB_SIZE, PARAM_REVERB_DAMP, PARAM_REVERB_PRE},
     {PARAM_COMP_ON, PARAM_COMP_THRESHOLD, PARAM_COMP_RATIO, PARAM_COMP_MAKEUP},
     {PARAM_COMP_ATTACK, PARAM_COMP_RELEASE, PARAM_COMP_KNEE, PARAM_COUNT},
+    {PARAM_GLOBAL_ACCEL, PARAM_GLOBAL_VELOCITY, PARAM_GLOBAL_GLOW, PARAM_GLOBAL_TUNE},
+    {PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT},
+    {PARAM_CHORD_QUANT, PARAM_CHORD_KEY, PARAM_CHORD_SCALE, PARAM_CHORD_GLIDE},
+    {PARAM_CHORD_LOCK, PARAM_CHORD_LIGHTS, PARAM_COUNT, PARAM_COUNT},
+    {PARAM_ARP_ON, PARAM_ARP_TYPE, PARAM_ARP_OCT, PARAM_ARP_DIV},
+    {PARAM_ARP_GATE, PARAM_ARP_SWING, PARAM_ARP_CLOCK, PARAM_ARP_LATCH},
+    {PARAM_ARP_HOLD, PARAM_ARP_LENGTH, PARAM_ARP_MIDI_OUT, PARAM_ARP_TRANSPOSE},
+    {PARAM_ARP_STEP1, PARAM_ARP_STEP2, PARAM_ARP_STEP3, PARAM_ARP_STEP4},
+    {PARAM_ARP_STEP5, PARAM_ARP_STEP6, PARAM_ARP_STEP7, PARAM_ARP_STEP8},
+    {PARAM_ARP_STEP9, PARAM_ARP_STEP10, PARAM_ARP_STEP11, PARAM_ARP_STEP12},
+    {PARAM_ARP_STEP13, PARAM_ARP_STEP14, PARAM_ARP_STEP15, PARAM_ARP_STEP16},
 };
 
 static const uint16_t mod_targets[] = {

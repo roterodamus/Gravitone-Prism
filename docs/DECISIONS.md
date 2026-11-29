@@ -56,3 +56,9 @@
 - M6.1 / Rename the product to Gravitone across the splash, USB identity and website. Keep the bank, patch, parameter and settings formats so existing device patches and local browser banks carry forward.
 - M6.1 / Use the supplied 240 × 240 logo at boot. Generate palette indices from its exact RGB565 colors to keep the image in app flash and use the existing canvas.
 - M6.1 / Use InfeKt's behavior as a reference for a non-loading first PRESETS detent and OCT−/OCT+ bank changes. Gravitone lists INIT and occupied slots in the selected bank, includes empty banks, and keeps the menu open until another parameter control takes focus. No InfeKt code or musical data was copied.
+
+- M7 / Apply one parameter unit per raw knob detent. Make 2×/4× acceleration opt-in under GLO; OCT+ forces a single unit. Enum, destination and menu selectors keep their discrete detents.
+- M7 / Keep chord and Global settings in the existing settings record across preset loads. Include arp setup and pattern in patches so each patch can recall its own sequence.
+- M7 / Put panel, MIDI, CPU, About and keyboard pairing under GLO. Keep chord and Global pages outside synth SELECT navigation. Continue to use fm1-base for the Bluetooth stack and pairing.
+- M7 / Implement CoralFlower's upper/lower playing layout, held or latched forms, latest-root chords and Hold independently. Use single form selection, the fm1-base dim/medium/bright LED API and Gravitone's existing note engine. Keep external MIDI as ordinary notes that can feed the arp, and expose LED dimming through the platform.
+- M7 / Schedule arp steps on the existing 256-frame control boundary. Derive external tempo from MIDI clock and use transport messages. Reserve a fixed 48-input-note table; simultaneous output obeys the existing effective-voice cap. Keep timing bounded and use no audio allocation.

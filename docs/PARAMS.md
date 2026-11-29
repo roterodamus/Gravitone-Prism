@@ -475,3 +475,44 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 557 | OSC 1 KEY | K4 | TABLE | 0 | 1 | 0 |  | MORPH, SPECTRAL | 0 |
 | 558 | OSC 2 KEY | K4 | TABLE | 0 | 1 | 0 |  | MORPH, SPECTRAL | 0 |
 | 559 | OSC 3 KEY | K4 | TABLE | 0 | 1 | 0 |  | MORPH, SPECTRAL | 0 |
+| 600 | GLOBAL | K1 | ACCEL | 0 | 1 | 0 |  | OFF, ON | 0 |
+| 601 | GLOBAL | K2 | VELOCITY | -5 | 5 | 0 |  |  | 0 |
+| 602 | GLOBAL | K3 | LED DIM | 0 | 100 | 40 | % |  | 0 |
+| 603 | GLOBAL | K4 | TUNE | -100 | 100 | 0 | ct |  | 0 |
+| 604 | GLOBAL MIDI | K1 | CHANNEL | 0 | 16 | 0 |  |  | 0 |
+| 605 | GLOBAL MIDI | K2 | THRU | 0 | 1 | 0 |  | OFF, ON | 0 |
+| 606 | GLOBAL MIDI | K3 | TRANSPOSE | -24 | 24 | 0 | st |  | 0 |
+| 607 | CHORD | K1 | QUANTIZE | 0 | 2 | 1 |  | OFF, ROOTS, FULL | 0 |
+| 608 | CHORD | K2 | KEY | 0 | 11 | 0 |  | C, C#, D, D#, E, F, F#, G, G#, A, A#, B | 0 |
+| 609 | CHORD | K3 | SCALE | 0 | 26 | 0 |  | MAJOR, NAT MINOR, MAJ PENT, MIN PENT, DORIAN, MIXOLYDIAN, LYDIAN, PHRYGIAN, LOCRIAN, HARM MINOR, MEL MINOR, HARM MAJOR, PHRYG DOM, LYDIAN DOM, ALTERED, WHOLE TONE, DIM HALF, DIM WHOLE, BLUES, CHR, DOUBLE HARM, HUNG MINOR, NEAP MINOR, HIRAJOSHI, IN SEN, IWATO, YO | 0 |
+| 610 | CHORD | K4 | GLIDE | 0 | 1500 | 0 | ms |  | 0 |
+| 611 | CHORD SETUP | K1 | LOCK | 0 | 1 | 1 |  | HELD, LATCHED | 0 |
+| 612 | CHORD SETUP | K2 | LIGHTS | 0 | 1 | 1 |  | PLAYED, SCALE | 0 |
+| 613 | ARP | K1 | ACTIVE | 0 | 1 | 0 |  | OFF, ON | 0 |
+| 614 | ARP | K2 | TYPE | 0 | 6 | 0 |  | UP, DOWN, UP DOWN, DOWN UP, RANDOM, PLAYED, CHORD | 0 |
+| 615 | ARP | K3 | OCTAVES | 1 | 4 | 1 |  |  | 0 |
+| 616 | ARP | K4 | DIVISION | 0 | 6 | 3 |  | 1 BEAT, 1/2 BEAT, TRIPLET, 1/4 BEAT, 1/6 BEAT, 1/8 BEAT, 1/12 BEAT | 0 |
+| 617 | ARP CLOCK | K1 | GATE | 5 | 99 | 55 | % |  | 0 |
+| 618 | ARP CLOCK | K2 | SWING | 0 | 75 | 0 | % |  | 0 |
+| 619 | ARP CLOCK | K3 | CLOCK | 0 | 1 | 0 |  | INTERNAL, MIDI | 0 |
+| 620 | ARP CLOCK | K4 | LATCH | 0 | 1 | 0 |  | OFF, ON | 0 |
+| 621 | ARP SETUP | K1 | HOLD | 0 | 1 | 0 |  | OFF, ON | 0 |
+| 622 | ARP SETUP | K2 | STEPS | 1 | 16 | 16 |  |  | 0 |
+| 623 | ARP SETUP | K3 | MIDI OUT | 0 | 1 | 0 |  | OFF, ON | 0 |
+| 624 | ARP SETUP | K4 | KEY TRACK | 0 | 1 | 0 |  | OFF, ON | 0 |
+| 625 | ARP 1 TO 4 | K1 | STEP 1 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 626 | ARP 1 TO 4 | K2 | STEP 2 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 627 | ARP 1 TO 4 | K3 | STEP 3 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 628 | ARP 1 TO 4 | K4 | STEP 4 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 629 | ARP 5 TO 8 | K1 | STEP 5 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 630 | ARP 5 TO 8 | K2 | STEP 6 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 631 | ARP 5 TO 8 | K3 | STEP 7 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 632 | ARP 5 TO 8 | K4 | STEP 8 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 633 | ARP 9 TO 12 | K1 | STEP 9 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 634 | ARP 9 TO 12 | K2 | STEP 10 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 635 | ARP 9 TO 12 | K3 | STEP 11 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 636 | ARP 9 TO 12 | K4 | STEP 12 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 637 | ARP 13 TO 16 | K1 | STEP 13 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 638 | ARP 13 TO 16 | K2 | STEP 14 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 639 | ARP 13 TO 16 | K3 | STEP 15 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 640 | ARP 13 TO 16 | K4 | STEP 16 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |

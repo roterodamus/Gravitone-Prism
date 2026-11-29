@@ -7,6 +7,7 @@ python3 tools/gen_params.py --check
 python3 third_party/fm1-base/tools/build.py firmware --host
 firmware/build/host/gravitone_host firmware/tests/m2.txt firmware/build/host
 firmware/build/host/gravitone_host firmware/tests/m6.txt firmware/build/host
+firmware/build/host/gravitone_host firmware/tests/m7.txt firmware/build/host
 ${CC:-cc} -std=c11 -O2 -ffp-contract=off -Wall -Wextra -Werror \
     -I firmware/engine -I third_party/fm1-base/include host/render.c firmware/engine/synth.c \
     -o firmware/build/host/prism-render

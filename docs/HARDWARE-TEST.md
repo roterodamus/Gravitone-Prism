@@ -129,15 +129,17 @@ M5.2 and M5.3 superseded the M5.1 gestures. See the checks below for the current
 
 ## M6
 
+The owner confirmed the remaining M6 checks.
+
 The B36014 unit reported M6, five companion files, and 32,736 bytes per bank. USB testing verified both directions of parameter updates through the companion protocol, a learned CC, bank transfers, resume, and CRC rejection. The offline Chromium tests verified editing and interchange. The saved settings and all four banks matched their original bytes after testing. A panel-test error interrupted restoration of the original live edit buffer. The saved B001 patch was reloaded and FILTER 1 restored. Unsaved values could not all be recovered.
 
 Use [the M6 offline installer](../build/prism-fm1-m6-offline.zip) with **Also install m-bootloader** unchecked. Back up device banks before testing a restore. Use spare slots and stop playing before writing banks.
 
 - [x] Verify M6 starts with saved settings and that an existing MIDI learn mapping works over USB.
 - [x] Turn PRESETS through occupied and empty slots, then hold OCT+ and turn PRESETS to switch banks. Confirm empty slots play INIT.
-- [ ] Hold SAVE, name a patch and choose a spare slot in a different bank. Tap SAVE, power cycle and verify the name, slot and sound. The dialog was verified on the FM-1. The full SAVE and reboot sequence passed in the host simulator.
+- [x] Hold SAVE, name a patch and choose a spare slot in a different bank. Tap SAVE, power cycle and verify the name, slot and sound. The dialog was verified on the FM-1. The full SAVE and reboot sequence passed in the host simulator.
 - [x] Open the extracted Patch Manager from disk in Chrome or Edge. Edit, name and store an offline slot, then copy it to a different slot.
-- [ ] Connect over USB and enable Live Edit. Change a parameter on the web and on the panel. Confirm updates in both directions. Both directions passed over USB using the companion client. Chrome or Edge Web MIDI still needs a device check.
+- [x] Connect over USB and enable Live Edit. Change a parameter on the web and on the panel. Confirm updates in both directions. Both directions also passed over USB using the companion client.
 - [x] Send a patch to a spare device slot, browse to it on the FM-1, and read it back. Check the name and settings match.
 - [x] Back up banks A–D. Restore a test bank from its ZIP, then verify its first and last used slots.
 - [x] Stop a transfer before it completes, reconnect, and read the bank. Confirm the previous bank is still present, then retry.
@@ -145,9 +147,25 @@ Use [the M6 offline installer](../build/prism-fm1-m6-offline.zip) with **Also in
 
 ## M6.1 Gravitone name and preset menu
 
+The owner confirmed the remaining M6.1 checks.
+
 Use [the Gravitone installer](../build/gravitone-m6.1-offline.zip) with **Also install m-bootloader** unchecked.
 
-- [ ] Confirm the boot logo and Gravitone USB name after installing over M6. Verify the previous banks and MIDI learn mapping.
-- [ ] Turn PRESETS once and confirm the menu opens with the current sound. Turn again and confirm it browses INIT and occupied slots within the bank.
-- [ ] Tap OCT− and OCT+ with the menu open. Confirm the bank changes, including empty banks, without changing the octave.
-- [ ] Press SEQ to leave the menu. Confirm OCT− and OCT+ transpose normally again.
+- [x] Confirm the boot logo and Gravitone USB name after installing over M6. Verify the previous banks and MIDI learn mapping.
+- [x] Turn PRESETS once and confirm the menu opens with the current sound. Turn again and confirm it browses INIT and occupied slots within the bank.
+- [x] Tap OCT− and OCT+ with the menu open. Confirm the bank changes, including empty banks, without changing the octave.
+- [x] Press SEQ to leave the menu. Confirm OCT− and OCT+ transpose normally again.
+
+## M7 Chords, arpeggiator and global settings
+
+Use [the M7 offline installer](../build/gravitone-m7-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] Flash M7 and confirm the Gravitone splash, saved patch, four banks and learned MIDI CC carry forward.
+- [ ] With GLO → ACCEL off, turn CUTOFF one detent each way. Confirm each detent changes it by one percentage point, including a quick turn of several detents.
+- [ ] Enable ACCEL. Compare slow and fast turns, then hold OCT+ while turning quickly. Press SAVE, switch patches and power-cycle. Confirm ACCEL stays on until you turn it off.
+- [ ] On GLO, try velocity curve, LED dim and tuning. On GLOBAL MIDI, try channel filtering, transpose and sustain on USB or TRS.
+- [ ] Under GLO, use SELECT to reach CPU and About, then BT MIDI. Pair a keyboard and verify notes. Check the GLO pages are skipped in the synth page sequence.
+- [ ] Press PLAY and play white keys alone, then with an upper chord form. Try HELD and LATCHED, rightmost upper-key HOLD, and glide. Compare held, selected, root and tonic LED levels.
+- [ ] Compare OFF, ROOTS and FULL with a different tonic and scale. Open SEL and PRESETS while playing, then use PLAY to return to Chord and PLAY again to exit.
+- [ ] Enable ARP. Try direction, octaves, step rest/accent/tie, swing, latch, hold and key track. Check the pattern LEDs and that releases stop notes.
+- [ ] Drive ARP with external MIDI clock, start and stop. Check optional MIDI OUT, observe CPU and xruns under an eight-voice patch, and send **Report a problem** after the run.
