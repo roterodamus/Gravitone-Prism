@@ -300,3 +300,17 @@ Native host timing uses the same Intel Core i5-4590 and TSC scale as M3. Each ro
 | Engine coefficient preparation, one patch or modulated voice | 232.2 | 764.5 |
 
 An eight-voice uncoupled M3 fixture took 647.0 ns/frame on this M4 host build. The M3 fixture with two coupled voices and both global stages took 315.0 ns/frame. For enabled matrix or macro routes the allocator reserves 10 of 104 two-core points for global control work or 19 points for per-voice work. The corresponding one-core budgets are 50 and 45, down from 56. LFOs set to VOICE use their global instance above four active voices. The 78% render guard remains enabled. Isolated FM-1 timing and M4 sustained voice counts are pending hardware testing.
+
+### M4 USB hardware smoke test
+
+The owner authorized this session on the B36014 FM-1 running `FM-1_84400` at 360 MHz. The following tests requested eight voices and sent USB MIDI notes.
+
+| Test patch | Effective voice limit | New peak logged during the trial |
+| --- | ---: | --- |
+| Matrix and macros bypassed | 6 | 107,105 ticks at six voices (4.46 ms) |
+| Global LFO and macro routing | 4 | 113,298 ticks at five voices (4.72 ms), before the timing guard reduced the limit |
+| Voice-scope LFO, velocity routing and ENV3 cutoff | 4 | 90,589 ticks at four voices (3.77 ms) across the four- and eight-note trials |
+
+The figures are peaks from cumulative diagnostic counters grouped by active voices. They include worker synchronization and differ from the panel CPU meter. Core 2 stayed active with zero failures and zero xruns during the chord tests. All 440 live values were read back after restoration. The saved settings file matched its pre-test contents.
+
+USB capture confirmed matrix and macro cutoff sends on a saw, with steady RMS rising from 2.2 to about 113 PCM counts. The square LFO swung between near-silence and about 110 RMS counts. Both ENV3 and ENV4 produced a rising cutoff response. With a constant matrix send scaled by Macro 1 in VIA, changing the macro from 50% to zero reduced steady RMS from 96.9 to 2.2 counts. The USB audio runs also finished with zero xruns.
