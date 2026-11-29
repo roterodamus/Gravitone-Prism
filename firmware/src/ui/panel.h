@@ -8,6 +8,33 @@ static char *append_text(char *out, const char *text)
     return out;
 }
 
+static void chord_label(char *text, struct chord_voicing voicing)
+{
+    if (!voicing.buttons) {
+        append_text(text, "SINGLE");
+        return;
+    }
+    static const char *const quality[] = {"CHORD", "MAJOR", "MINOR", "DIM"};
+    uint16_t additions = voicing.additions;
+    const char *name = quality[voicing.quality];
+    if (!voicing.quality && (additions & (ADD2 | ADD4))) {
+        if (additions & ADD2) {
+            name = "SUS 2";
+            additions &= ~ADD2;
+        } else {
+            name = "SUS 4";
+            additions &= ~ADD4;
+        }
+    }
+    char *out = append_text(text, name);
+    static const struct { uint16_t flag; const char *label; } tags[] = {
+        {ADD2, " +2"}, {ADD4, " +4"}, {ADD6, " +6"}, {FLAT7, " b7"}, {ADD7, " M7"}, {ADD9, " +9"},
+    };
+    for (unsigned k = 0; k < sizeof tags / sizeof *tags; k++)
+        if (additions & tags[k].flag)
+            out = append_text(out, tags[k].label);
+}
+
 static unsigned prism_text_length(const char *text)
 {
     const char *end = text;
@@ -164,6 +191,10 @@ static void say_page(void)
         out = append_text(out, ", EFFECTIVE ");
         append_number(out, (int)effective_voices, 1);
     }
+    if (chord_page() && (unsigned)(out - text) + 30u < sizeof text) {
+        out = append_text(out, ", ");
+        chord_label(out, prism_ui.chord_voicing);
+    }
     app_say(param_pages[prism_ui.page], text);
 }
 
@@ -185,7 +216,7 @@ static void play_key(unsigned key, unsigned velocity)
     uint8_t *notes = prism_ui.key_notes[key];
     unsigned count = 1;
     if (prism_ui.chord_active)
-        count = chord_notes(chord_root(key), prism_ui.chord_form, notes);
+        count = chord_notes(chord_root(key), prism_ui.chord_voicing, notes);
     else
         notes[0] = (uint8_t)clamp(53 + (int)key + 12 * values[PARAM_OCTAVE] + values[PARAM_GLOBAL_TRANSPOSE], 0, 127);
     prism_ui.key_count[key] = (uint8_t)count;
@@ -227,26 +258,49 @@ static unsigned panel_velocity(unsigned key)
 
 static void chord_keys(uint32_t keys, uint32_t changed)
 {
-    unsigned form = values[PARAM_CHORD_LOCK] ? prism_ui.chord_form : CHORD_OFF;
-    int hold_before = prism_ui.chord_hold;
+    unsigned layout = values[PARAM_CHORD_LAYOUT], lock_mode = values[PARAM_CHORD_LOCK];
+    if (prism_ui.chord_layout != layout) {
+        prism_ui.chord_layout = (uint8_t)layout;
+        prism_ui.chord_hold = 0;
+        memset(prism_ui.root_age, 0, sizeof prism_ui.root_age);
+        memset(prism_ui.previous_chord, -1, sizeof prism_ui.previous_chord);
+        memset(&prism_ui.chord_gesture, 0, sizeof prism_ui.chord_gesture);
+        changed |= keys;
+    }
+    if (prism_ui.chord_lock != lock_mode) {
+        prism_ui.chord_lock = (uint8_t)lock_mode;
+        memset(&prism_ui.chord_gesture, 0, sizeof prism_ui.chord_gesture);
+    }
+    uint16_t held = 0;
     for (unsigned k = 0; k < NKEYS; k++) {
         uint32_t bit = 1u << k;
-        if (!upper_key(k) || !(keys & bit))
+        if (!(keys & bit))
             continue;
-        unsigned ordinal = key_ordinal(k, 1);
-        if (ordinal == CHORD_OFF && (changed & bit)) {
+        int button = chord_button_at(k);
+        if (button == CHORD_HOLD && (changed & bit)) {
             prism_ui.chord_hold ^= 1;
+            prism_ui.redraw = 1;
             app_say("CHORD HOLD", prism_ui.chord_hold ? "ON" : "OFF");
-        } else if (ordinal != CHORD_OFF) {
-            if (!values[PARAM_CHORD_LOCK])
-                form = ordinal;
-            else if (changed & bit)
-                form = form == ordinal ? CHORD_OFF : ordinal;
+        } else if (button >= 0 && button < CHORD_HOLD) {
+            held |= 1u << button;
         }
     }
+    struct chord_voicing form = chord_gesture_update(&prism_ui.chord_gesture, held);
+    const struct chord_voicing old = prism_ui.chord_voicing;
+    int tones_changed = form.quality != old.quality || form.additions != old.additions ||
+                        !!form.buttons != !!old.buttons;
+    if (form.buttons != old.buttons || tones_changed) {
+        prism_ui.redraw = 1;
+        if (chord_page()) {
+            char text[32];
+            chord_label(text, form);
+            app_say("CHORD", text);
+        }
+    }
+    prism_ui.chord_voicing = form;
     int previous_down = 0, new_root = 0;
     for (unsigned k = 0; k < NKEYS; k++) {
-        if (upper_key(k))
+        if (chord_button_at(k) >= 0)
             continue;
         uint32_t bit = 1u << k;
         previous_down |= (keys & prism_ui.keys & bit) != 0;
@@ -254,7 +308,7 @@ static void chord_keys(uint32_t keys, uint32_t changed)
     }
     unsigned latest = NKEYS;
     for (unsigned k = 0; k < NKEYS; k++) {
-        if (upper_key(k))
+        if (chord_button_at(k) >= 0)
             continue;
         uint32_t bit = 1u << k;
         if (keys & changed & bit) {
@@ -267,23 +321,17 @@ static void chord_keys(uint32_t keys, uint32_t changed)
                 prism_ui.root_age[k] > prism_ui.root_age[latest]))
             latest = k;
     }
-    if (prism_ui.chord_form != form && chord_page())
-        app_say("CHORD", chord_names[form]);
-    if (prism_ui.chord_form != form || hold_before != prism_ui.chord_hold)
-        prism_ui.redraw = 1;
-    prism_ui.chord_form = (uint8_t)form;
     uint32_t lock = plat_lock();
-    /* In chord voicings the latest root wins. With no form, white keys play independently. */
+    /* In chord voicings the latest root wins. With no form, root keys play independently. */
     for (unsigned k = 0; k < NKEYS; k++) {
-        int wanted = prism_ui.root_age[k] && (form == CHORD_OFF || k == latest);
-        if (!wanted || prism_ui.chord_dirty || (prism_ui.last_form != form) || (keys & changed & (1u << k)))
+        int wanted = prism_ui.root_age[k] && (!form.buttons || k == latest);
+        if (!wanted || prism_ui.chord_dirty || tones_changed || (keys & changed & (1u << k)))
             release_key(k);
     }
     for (unsigned k = 0; k < NKEYS; k++)
-        if (prism_ui.root_age[k] && (form == CHORD_OFF || k == latest) && !prism_ui.key_count[k])
+        if (prism_ui.root_age[k] && (!form.buttons || k == latest) && !prism_ui.key_count[k])
             play_key(k, prism_ui.root_velocity[k]);
     prism_ui.chord_root_key = (uint8_t)latest;
-    prism_ui.last_form = (uint8_t)form;
     prism_ui.chord_dirty = 0;
     plat_unlock(lock);
 }
@@ -745,6 +793,8 @@ void app_input_only(void)
                 release_key(key);
             prism_ui.chord_active ^= 1;
             prism_ui.chord_hold = 0;
+            memset(&prism_ui.chord_gesture, 0, sizeof prism_ui.chord_gesture);
+            memset(&prism_ui.chord_voicing, 0, sizeof prism_ui.chord_voicing);
             prism_ui.chord_root_key = NKEYS;
             memset(prism_ui.root_age, 0, sizeof prism_ui.root_age);
             memset(prism_ui.previous_chord, -1, sizeof prism_ui.previous_chord);
@@ -808,6 +858,14 @@ void app_input_only(void)
         } else if (prism_ui.global_menu && prism_ui.global_at >= GLO_CPU) {
             continue;
         } else if (!prism_ui.ble_page && i == EN_ALGO) {
+            if (chord_page()) {
+                int layout = 2 * values[PARAM_CHORD_LAYOUT] + !values[PARAM_CHORD_LOCK];
+                int next = clamp(layout + clamp(turn, -3, 3), 0, 3);
+                app_param_set(PARAM_CHORD_LAYOUT, next / 2);
+                app_param_set(PARAM_CHORD_LOCK, !(next % 2));
+                app_say(next >= 2 ? "SIDE" : "TOP", next % 2 ? "HELD" : "LATCHED");
+                continue;
+            }
             unsigned position;
             unsigned group = find_section(&position);
             if (group >= FIRST_SEL_SECTION && group < FIRST_SEL_SECTION + PRISM_OSCS) {
@@ -909,9 +967,10 @@ void app_input_only(void)
         int root_note = root < NKEYS ? chord_root(root) : -1;
         for (unsigned k = 0; k < NKEYS; k++) {
             uint32_t bit = 1u << k;
-            if (upper_key(k)) {
-                unsigned ordinal = key_ordinal(k, 1);
-                if (ordinal == CHORD_OFF ? prism_ui.chord_hold : ordinal == prism_ui.chord_form)
+            int button = chord_button_at(k);
+            if (button >= 0) {
+                bright &= ~bit;
+                if (button == CHORD_HOLD ? prism_ui.chord_hold : (prism_ui.chord_voicing.buttons & (1u << button)))
                     bright |= bit;
                 else
                     dim |= bit;
@@ -1070,8 +1129,11 @@ static void draw_page(void)
         } else if (prism_ui.global_menu) {
             cv_text(12, 176, &FONT_XS, "SELECT PAGE   SAVE SETTINGS", C_GRAY);
         } else if (chord_page()) {
-            cv_text(12, 172, &FONT_S, chord_names[prism_ui.chord_form], accent);
-            cv_text(12, 192, &FONT_XS, prism_ui.chord_hold ? "HOLD ON" : "UPPER CHORD   LOWER ROOT", C_GRAY);
+            chord_label(text, prism_ui.chord_voicing);
+            cv_text(12, 172, &FONT_S, text, accent);
+            const char *hint = values[PARAM_CHORD_LAYOUT] ? "LEFT CHORD   OTHER KEYS ROOT" :
+                prism_ui.chord_hold ? "HOLD ON" : "UPPER CHORD   LOWER ROOT";
+            cv_text(12, 192, &FONT_XS, hint, C_GRAY);
         } else if (in_macro_menu()) {
             cv_text(12, 176, &FONT_XS, "SELECT PAGE   HOME MACRO", C_GRAY);
         } else {
@@ -1170,9 +1232,20 @@ int app_expect(const char *what, int *got)
         *got = prism_ui.chord_hold;
     else if (!strcmp(what, "chord_root"))
         *got = prism_ui.chord_root_key == NKEYS ? -1 : chord_root(prism_ui.chord_root_key);
-    else if (!strcmp(what, "chord_form"))
-        *got = prism_ui.chord_form;
-    else if (!strcmp(what, "arp_step"))
+    else if (!strcmp(what, "chord_buttons"))
+        *got = prism_ui.chord_voicing.buttons;
+    else if (!strcmp(what, "chord_notes"))
+        *got = prism_ui.chord_root_key == NKEYS ? 0 : prism_ui.key_count[prism_ui.chord_root_key];
+    else if (!strcmp(what, "chord_intervals")) {
+        *got = 0;
+        unsigned key = prism_ui.chord_root_key;
+        if (key < NKEYS)
+            for (unsigned k = 0; k < prism_ui.key_count[key]; k++) {
+                int interval = prism_ui.key_notes[key][k] - chord_root(key);
+                if (interval >= 0 && interval < 24)
+                    *got |= 1 << interval;
+            }
+    } else if (!strcmp(what, "arp_step"))
         *got = arp.step;
     else if (!strcmp(what, "arp_notes"))
         *got = arp.sounding;

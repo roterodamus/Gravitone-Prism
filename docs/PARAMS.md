@@ -516,3 +516,4 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 638 | ARP 13 TO 16 | K2 | STEP 14 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
 | 639 | ARP 13 TO 16 | K3 | STEP 15 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
 | 640 | ARP 13 TO 16 | K4 | STEP 16 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
+| 641 | CHORD SETUP | K3 | LAYOUT | 0 | 1 | 0 |  | TOP, SIDE | 0 |

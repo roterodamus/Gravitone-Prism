@@ -158,14 +158,25 @@ Use [the Gravitone installer](../build/gravitone-m6.1-offline.zip) with **Also i
 
 ## M7 Chords, arpeggiator and global settings
 
+USB follow-up confirmed M7 on the B36014 FM-1. All 511 live parameters and the original preset screen were restored. The saved settings and four banks matched their pre-test bytes. See [device measurements](BUDGET.md#m7-usb-hardware-follow-up).
+
 Use [the M7 offline installer](../build/gravitone-m7-offline.zip) with **Also install m-bootloader** unchecked.
 
-- [ ] Flash M7 and confirm the Gravitone splash, saved patch, four banks and learned MIDI CC carry forward.
-- [ ] With GLO → ACCEL off, turn CUTOFF one detent each way. Confirm each detent changes it by one percentage point, including a quick turn of several detents.
-- [ ] Enable ACCEL. Compare slow and fast turns, then hold OCT+ while turning quickly. Press SAVE, switch patches and power-cycle. Confirm ACCEL stays on until you turn it off.
-- [ ] On GLO, try velocity curve, LED dim and tuning. On GLOBAL MIDI, try channel filtering, transpose and sustain on USB or TRS.
-- [ ] Under GLO, use SELECT to reach CPU and About, then BT MIDI. Pair a keyboard and verify notes. Check the GLO pages are skipped in the synth page sequence.
-- [ ] Press PLAY and play white keys alone, then with an upper chord form. Try HELD and LATCHED, rightmost upper-key HOLD, and glide. Compare held, selected, root and tonic LED levels.
-- [ ] Compare OFF, ROOTS and FULL with a different tonic and scale. Open SEL and PRESETS while playing, then use PLAY to return to Chord and PLAY again to exit.
-- [ ] Enable ARP. Try direction, octaves, step rest/accent/tie, swing, latch, hold and key track. Check the pattern LEDs and that releases stop notes.
-- [ ] Drive ARP with external MIDI clock, start and stop. Check optional MIDI OUT, observe CPU and xruns under an eight-voice patch, and send **Report a problem** after the run.
+- [x] Flash M7 and confirm the Gravitone splash, saved patch, four banks and learned MIDI CC carry forward.
+- [x] With GLO → ACCEL off, turn CUTOFF one detent each way. Confirm each detent changes it by one percentage point, including a quick turn of several detents.
+- [x] Enable ACCEL. Compare slow and fast turns, then hold OCT+ while turning quickly. Press SAVE, switch patches and power-cycle. Confirm ACCEL stays on until you turn it off.
+- [ ] On GLO, try velocity curve, LED dim and tuning. On GLOBAL MIDI, try channel filtering, transpose and sustain on USB or TRS. USB audio verified MIDI filtering, transpose, sustain and tuning. The velocity and LED settings responded to panel controls over USB. Physical key response and LED dimming remain open.
+- [ ] Under GLO, use SELECT to reach CPU and About, then BT MIDI. Pair a keyboard and verify notes. Check the GLO pages are skipped in the synth page sequence. USB verified navigation and wraparound. Pairing a Bluetooth keyboard and playing it remain open.
+- [x] Press PLAY and play white keys alone, then with an upper chord form. Try HELD and LATCHED, rightmost upper-key HOLD, and glide. Compare held, selected, root and tonic LED levels.
+- [x] Compare OFF, ROOTS and FULL with a different tonic and scale. Open SEL and PRESETS while playing, then use PLAY to return to Chord and PLAY again to exit.
+- [x] Enable ARP. Try direction, octaves, step rest/accent/tie, swing, latch, hold and key track. Check the pattern LEDs and that releases stop notes.
+- [x] Drive ARP with external MIDI clock, start and stop. Check optional MIDI OUT, observe CPU and xruns under an eight-voice patch, and capture the USB diagnostic after the run. At 120 BPM, the arp returned 13 matching note-on/off pairs. The sine patch reached eight voices at 58% CPU with zero xruns.
+
+## M7.1 Side layout and chord combinations
+
+Use [the M7.1 offline installer](../build/gravitone-m7.1-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] Press PLAY and turn ALGORITHM through Top Latched, Top Held, Side Latched and Side Held. Change LAYOUT under Chord Setup, press SAVE and confirm it survives a restart and preset change.
+- [ ] In Top Latched, hold M6 and M9 together and play a root. Verify both additions are audible and remain selected when the buttons are released. Add m7 during the gesture and verify the two major buttons win.
+- [ ] In Side Held, hold the leftmost black key with the first four white keys, then play a root. Verify the major chord with added 2, 4, flat 7 and 9 with quantize off. Set VOICES high enough for all seven notes on a light patch.
+- [ ] In Side, play a black root beyond the three quality keys. Verify it plays its printed pitch with quantize off and snaps to the scale in ROOTS. Switch between Held and Latched and verify the chord and LEDs follow or retain the combined selection.

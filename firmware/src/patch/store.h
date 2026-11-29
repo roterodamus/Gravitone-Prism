@@ -71,7 +71,7 @@ static unsigned find_parameter(unsigned id)
 
 static int settings_parameter(unsigned index)
 {
-    return index >= PARAM_GLOBAL_ACCEL && index <= PARAM_CHORD_LIGHTS;
+    return (index >= PARAM_GLOBAL_ACCEL && index <= PARAM_CHORD_LIGHTS) || index == PARAM_CHORD_LAYOUT;
 }
 
 static void patch_apply(int index, const uint8_t *p, unsigned len)

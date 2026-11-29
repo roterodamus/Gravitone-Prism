@@ -8537,6 +8537,23 @@
       "mod": 0,
       "page": 156,
       "knob": 4
+    },
+    {
+      "id": 641,
+      "key": "CHORD_LAYOUT",
+      "name": "LAYOUT",
+      "group": "CHORD SETUP",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "TOP",
+        "SIDE"
+      ],
+      "mod": 0,
+      "page": 149,
+      "knob": 3
     }
   ]
 }

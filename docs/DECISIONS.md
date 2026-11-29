@@ -62,3 +62,6 @@
 - M7 / Put panel, MIDI, CPU, About and keyboard pairing under GLO. Keep chord and Global pages outside synth SELECT navigation. Continue to use fm1-base for the Bluetooth stack and pairing.
 - M7 / Implement CoralFlower's upper/lower playing layout, held or latched forms, latest-root chords and Hold independently. Use single form selection, the fm1-base dim/medium/bright LED API and Gravitone's existing note engine. Keep external MIDI as ordinary notes that can feed the arp, and expose LED dimming through the platform.
 - M7 / Schedule arp steps on the existing 256-frame control boundary. Derive external tempo from MIDI clock and use transport messages. Reserve a fixed 48-input-note table; simultaneous output obeys the existing effective-voice cap. Keep timing bounded and use no audio allocation.
+
+- M7.1 / Add the Side keyboard layout and keep layout and lock as independent Global settings. ALGORITHM on Chord steps through Top Latched, Top Held, Side Latched and Side Held. Keep Top Latched as the default for existing settings.
+- M7.1 / Resolve chord-button gestures from the CoralFlower specification. Compatible extensions combine. When qualities conflict, choose the one with the most buttons and use the most recent press to break ties. Top retains its Hold key. Side uses its last black key for pitch.

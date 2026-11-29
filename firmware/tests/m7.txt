@@ -56,7 +56,7 @@ wait 50
 expect voices 1
 key w4 up
 tapkey b8
-expect chord_form 8
+expect chord_buttons 256
 key w4 down
 wait 50
 expect voices 3
@@ -160,3 +160,86 @@ turn K3 1
 midi USB B1 40 00
 wait 30
 expect voices 0
+
+# Top Lock merges extensions and excludes the losing minor quality.
+turn K3 -6
+tap PLAY
+key b0 down
+key b2 down
+key b6 down
+key w4 down
+wait 60
+expect chord_buttons 5
+expect chord_notes 5
+# Major triad plus 6 and 9.
+expect chord_intervals 17041
+key b0 up
+key b2 up
+key b6 up
+wait 60
+expect chord_buttons 5
+expect chord_notes 5
+key w4 up
+wait 50
+expect voices 0
+
+# Side Held uses the left keys for quality and extensions. C remains a root.
+turn ALGO 3
+said SIDE HELD
+turn K1 -1
+key b0 down
+key w0 down
+key w1 down
+key w2 down
+key w3 down
+key w4 down
+wait 60
+expect chord_buttons 121
+expect chord_root 60
+expect chord_notes 7
+# Major triad plus 2, 4, flat 7 and 9.
+expect chord_intervals 17589
+key w3 up
+wait 40
+expect chord_notes 6
+key w2 up
+key w1 up
+key w0 up
+key b0 up
+wait 40
+expect chord_notes 1
+key w4 up
+wait 50
+expect voices 0
+# A black key beyond the three quality buttons remains playable.
+key b3 down
+wait 50
+expect chord_root 61
+expect voices 1
+key b3 up
+turn K1 1
+key b3 down
+wait 50
+expect chord_root 60
+key b3 up
+turn K1 -1
+
+# Side Lock retains the entire compatible gesture across release.
+turn ALGO -1
+said SIDE LATCHED
+key b2 down
+key w3 down
+key w3 up
+key b2 up
+key w4 down
+wait 50
+expect chord_buttons 68
+expect chord_notes 4
+key w4 up
+tap SAVE
+reboot
+wait 700
+listen
+tap PLAY
+turn SELECT 1
+said CHORD SETUP LOCK LATCHED, LIGHTS SCALE, LAYOUT SIDE

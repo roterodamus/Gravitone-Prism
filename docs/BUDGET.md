@@ -418,6 +418,23 @@ The `FM-1_846100` build uses 294,864 bytes of app flash, 5,256 bytes of RAM code
 
 M7 adds 2,064 bytes of static RAM over M6.1. The 616,816-byte package includes the OTA loader. The build verifies single-precision-only code, no direct app register access, and the own Bluetooth stack.
 
-Five Intel Core i5-4590 simulator runs fed 48 descending MIDI pitches to CHORD mode at 120 BPM, then rendered three simulated seconds. The scheduler's per-block peak was a median of 61 ticks on the 24 MHz reference timer (2.5 µs), with peaks of 53–236 ticks (2.2–9.8 µs). This includes advancing the pattern, sorting held notes and allocating voices for triggered steps, before synthesis. The current build reports `M7 ARP PEAK T24` for the same measurement on the FM-1. Device CPU, MIDI timing and headroom still require the M7 hardware run.
+Five Intel Core i5-4590 simulator runs fed 48 descending MIDI pitches to CHORD mode at 120 BPM, then rendered three simulated seconds. The scheduler's per-block peak was a median of 61 ticks on the 24 MHz reference timer (2.5 µs), with peaks of 53–236 ticks (2.2–9.8 µs). This includes advancing the pattern, sorting held notes and allocating voices for triggered steps, before synthesis. The current build reports `M7 ARP PEAK T24` for the same measurement on the FM-1. See the USB hardware follow-up below for device measurements.
 
 Arp steps and gates apply on 256-frame boundaries, about 5.8 ms at 44.1 kHz. Arp tracks up to 48 input notes and its simultaneous output follows the existing DSP voice budget and watchdog guard. M7 changes no DSP budget limits. Chord buttons select one form at a time and use the platform's three visible light levels.
+
+### M7 USB hardware follow-up
+
+The B36014 FM-1 reported `FM-1_84700` at 360 MHz. USB MIDI channel filtering silenced the rejected channel. Sustain held the accepted note until pedal release. USB audio measured 522.79 Hz for MIDI note 60 transposed up 12 semitones and 277.04 Hz for note 60 with global tuning set to +100 cents.
+
+At 120 BPM over USB, the arpeggiator emitted 13 note-ons and 13 matching note-offs, alternating MIDI notes 60 and 64 at a median spacing of 124.0 ms. Output stayed silent before clock arrival and after MIDI Stop.
+
+| Arp chord fixture | Requested | Effective | Panel CPU | Xruns |
+| --- | ---: | ---: | ---: | ---: |
+| Three oscillators | 8 | 4 | 50% | 0 |
+| Single sine oscillator | 8 | 8 | 58% | 0 |
+
+Core 2 stayed active with zero failures. The sine fixture recorded a peak of 90,420 timer ticks (3.77 ms) for an eight-voice block and an arp scheduler peak of 3,936 ticks (164 µs). The three-oscillator run reached a load cap of four. The separate crash-history request timed out. The live render diagnostics are in [the eight-voice report](../build/gravitone-m7-usb-diagnostic-sine.txt) and [the three-oscillator report](../build/gravitone-m7-usb-diagnostic.txt).
+
+### M7.1 Side layout and chord gestures
+
+The `FM-1_847100` build uses 305,728 bytes of app flash, 5,256 bytes of RAM code, 93,712 bytes of static RAM and 335,192 bytes of pool. The chord gesture state and expanded note buffers add 112 bytes of static RAM over M7. The host simulator verified five-note Top voicings and seven-note Side voicings. The existing allocator still determines how many of those notes sound together. Device CPU for M7.1 is pending the hardware check.

@@ -34,9 +34,11 @@ static struct {
     uint32_t keys, buttons, meter_at, cpu, xruns;
     int battery, charging;
     uint8_t key_notes[NKEYS][CHORD_TONES], key_count[NKEYS], key_echo[NKEYS];
-    uint8_t chord_active, chord_form, chord_hold, chord_dirty, global_menu, global_at, glow;
+    uint8_t chord_active, chord_hold, chord_dirty, global_menu, global_at, glow;
     uint32_t root_age[NKEYS], root_order;
-    uint8_t root_velocity[NKEYS], chord_root_key, last_form;
+    uint8_t root_velocity[NKEYS], chord_root_key, chord_layout, chord_lock;
+    struct chord_gesture chord_gesture;
+    struct chord_voicing chord_voicing;
     uint8_t knob_seen;
     uint32_t knob_at[4];
     int8_t previous_chord[CHORD_TONES];
@@ -151,7 +153,7 @@ static void receive_cc(unsigned cc, unsigned value)
     const plat_param_t *p = &param_defs[index];
     values[index] = p->min + ((p->max - p->min) * (int)value + 63) / 127;
     patch_dirty = 1;
-    if (index == PARAM_OCTAVE || (index >= PARAM_GLOBAL_TRANSPOSE && index <= PARAM_CHORD_LIGHTS))
+    if (index == PARAM_OCTAVE || (index >= PARAM_GLOBAL_TRANSPOSE && index <= PARAM_CHORD_LIGHTS) || index == PARAM_CHORD_LAYOUT)
         prism_ui.chord_dirty = 1;
     prism_ui.dirty = prism_ui.redraw = 1;
 }
@@ -565,7 +567,7 @@ int32_t app_param_set(uint32_t i, int32_t value)
         uint32_t lock = plat_lock();
         values[i] = value;
         patch_dirty = 1;
-        if (i == PARAM_OCTAVE || (i >= PARAM_GLOBAL_TRANSPOSE && i <= PARAM_CHORD_LIGHTS))
+        if (i == PARAM_OCTAVE || (i >= PARAM_GLOBAL_TRANSPOSE && i <= PARAM_CHORD_LIGHTS) || i == PARAM_CHORD_LAYOUT)
             prism_ui.chord_dirty = 1;
         if (i == PARAM_POLY)
             prism_set_voice_limit(&synth, (unsigned)value);
@@ -679,7 +681,6 @@ void app_init(void)
     arp_peak_ticks = clock_stopped = midi_key_count = 0;
     memset(midi_sustain, 0, sizeof midi_sustain);
     prism_ui.chord_root_key = NKEYS;
-    prism_ui.chord_form = CHORD_OFF;
     memset(prism_ui.previous_chord, -1, sizeof prism_ui.previous_chord);
     pressure = clock_pulses = last_clock = clock_interval = 0;
     reset_modulation();
