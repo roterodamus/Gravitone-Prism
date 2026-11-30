@@ -4,7 +4,11 @@
 #include "fx.h"
 
 #define PRISM_RATE 44100u
-#define PRISM_VOICES 16u
+#define PRISM_VOICES 32u
+static inline uint32_t prism_voice_mask(unsigned count)
+{
+    return count >= 32u ? UINT32_MAX : (1u << count) - 1u;
+}
 #define PRISM_OSCS 3u
 #define PRISM_STRING 2048u
 #define PRISM_HELD 64u
@@ -205,6 +209,7 @@ enum prism_profile_stage { PRISM_OSC_TICKS, PRISM_FILTER_TICKS, PRISM_AMP_TICKS,
 struct prism_tick_count { uint32_t ticks, count; };
 struct prism_profile {
     uint32_t (*clock)(void);
+    uint32_t kernel_blocks, general_blocks;
     uint32_t ticks[PRISM_STAGE_COUNT], samples, fast_ticks, fast_samples;
     struct prism_tick_count uncoupled, coupled[2][PRISM_OSCS][PRISM_SOURCES - 1u], filter_fm[2];
 };

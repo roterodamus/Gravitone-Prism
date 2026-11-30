@@ -15,6 +15,7 @@ unsigned prism_trial_flags;
 static uint32_t flash_jedec;
 static struct prism_synth synth;
 enum { HALF_VOICES = PRISM_VOICES / 2 };
+_Static_assert(PRISM_VOICES <= 32u && PRISM_VOICES % 2u == 0, "voice mask and lane geometry");
 static struct prism_controls controls;
 static struct prism_render_params render_params;
 static unsigned effective_voices, load_cap, last_complexity, headroom_blocks;
@@ -29,9 +30,10 @@ _Static_assert(4u + (PARAM_COUNT + 121u) * 4u <= APP_FILE_OBJ_MAX, "settings exp
 static struct prism_voice worker_voices[HALF_VOICES];
 static const struct prism_render_params *worker_params[HALF_VOICES];
 static unsigned worker_slots[HALF_VOICES], worker_count;
-enum { WORKER_DELAYS = PRISM_OSCS + 2 };
-static struct prism_delay_window worker_windows[HALF_VOICES][WORKER_DELAYS];
-static int16_t worker_delays[HALF_VOICES][WORKER_DELAYS][APP_BLOCK] PLAT_POOL;
+enum { WORKER_DELAYS = PRISM_OSCS + 2, DELAY_RINGS = 24 };
+static struct prism_delay_window worker_windows[DELAY_RINGS];
+static int16_t worker_delays[DELAY_RINGS][APP_BLOCK] PLAT_POOL;
+static unsigned worker_saved;
 static float mix_a[2][APP_BLOCK], mix_b[2][APP_BLOCK];
 static float mod_a[APP_BLOCK], mod_b[APP_BLOCK];
 static uint32_t peak_ticks[PRISM_VOICES + 1];
@@ -477,39 +479,46 @@ static void render_worker(uint32_t frames)
 {
     uint32_t start = perf_capture ? plat_ticks24() : 0;
     prism_render_lane_measured(worker_voices, worker_count, &active_params, worker_params,
-                               mix_b[0], mix_b[1], active_params.global_source ? mod_b : 0, frames, profile_lane(1), (1u << worker_count) - 1u);
+                               mix_b[0], mix_b[1], active_params.global_source ? mod_b : 0, frames, profile_lane(1), prism_voice_mask(worker_count));
     if (perf_capture)
         last_worker_ticks = plat_ticks24() - start;
 }
 
 static void worker_delay_checkpoint(unsigned frames, int restore)
 {
-    for (unsigned v = 0; v < worker_count; v++) {
-        for (unsigned k = 0; k < WORKER_DELAYS; k++) {
-            struct prism_delay_window *window = &worker_windows[v][k];
-            if (!restore)
-                *window = k < PRISM_OSCS ? prism_string_window(&worker_voices[v], (worker_params[v] ? worker_params[v] : &active_params), k)
-                    : prism_comb_window(&worker_voices[v], (worker_params[v] ? worker_params[v] : &active_params), k - PRISM_OSCS);
-            if (!window->ring)
-                continue;
-            /* Each model can write at most one value per sample to its own ring. */
-            unsigned head = window->head;
-            unsigned first = window->length - head < frames ? window->length - head : frames;
-            int16_t *saved = worker_delays[v][k];
-            if (restore) {
-                memcpy(window->ring + head, saved, first * sizeof *saved);
-                if (first < frames)
-                    memcpy(window->ring, saved + first, (frames - first) * sizeof *saved);
-            } else {
-                memcpy(saved, window->ring + head, first * sizeof *saved);
-                if (first < frames)
-                    memcpy(saved + first, window->ring, (frames - first) * sizeof *saved);
+    if (!restore) {
+        worker_saved = 0;
+        for (unsigned v = 0; v < worker_count; v++) {
+            const struct prism_render_params *p = worker_params[v] ? worker_params[v] : &active_params;
+            for (unsigned k = 0; k < WORKER_DELAYS; k++) {
+                struct prism_delay_window window = k < PRISM_OSCS
+                    ? prism_string_window(&worker_voices[v], p, k)
+                    : prism_comb_window(&worker_voices[v], p, k - PRISM_OSCS);
+                if (window.ring)
+                    worker_windows[worker_saved++] = window;
             }
+        }
+    }
+    /* The delay pool gives each live path one ring, so at most DELAY_RINGS are checkpointed. */
+    for (unsigned i = 0; i < worker_saved; i++) {
+        const struct prism_delay_window *window = &worker_windows[i];
+        unsigned head = window->head;
+        unsigned first = window->length - head < frames ? window->length - head : frames;
+        int16_t *saved = worker_delays[i];
+        if (restore) {
+            memcpy(window->ring + head, saved, first * sizeof *saved);
+            if (first < frames)
+                memcpy(window->ring, saved + first, (frames - first) * sizeof *saved);
+        } else {
+            memcpy(saved, window->ring + head, first * sizeof *saved);
+            if (first < frames)
+                memcpy(saved + first, window->ring, (frames - first) * sizeof *saved);
         }
     }
 }
 
 #include "src/performance.h"
+
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
@@ -1056,5 +1065,14 @@ void app_log(void (*line)(const char *text))
     out = append_number(append_text(capacity, "M85 NOTES "), (int)perf_notes, 1);
     append_number(append_text(out, " COPIES "), (int)perf_voices, 1);
     line(capacity);
+    out = append_number(append_text(capacity, "M87 KERNEL "), (int)(lane_stats[0].kernel_blocks + lane_stats[1].kernel_blocks), 1);
+    append_number(append_text(out, " GENERAL "), (int)(lane_stats[0].general_blocks + lane_stats[1].general_blocks), 1);
+    line(capacity);
+    if (selected_slot >= 0) {
+        out = append_text(capacity, "M87 SLOT ");
+        *out++ = (char)('A' + (unsigned)selected_slot / PATCH_SLOTS);
+        append_number(out, (int)((unsigned)selected_slot % PATCH_SLOTS + 1u), 3);
+        line(capacity);
+    }
     perf_report(line);
 }

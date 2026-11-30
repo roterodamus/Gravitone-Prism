@@ -1171,6 +1171,7 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                 uint32_t mark = clock ? clock() : 0;
                 unsigned rendered = render_shared_ladder(voices, group, j, p, mix, right, frames);
                 if (clock) {
+                    profile->kernel_blocks += (unsigned)__builtin_popcount(group);
                     profile->fast_samples += rendered;
                     profile->fast_ticks += clock() - mark;
                 }
@@ -1253,6 +1254,7 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
             uint32_t mark = clock ? clock() : 0;
             unsigned rendered = PRISM_HOT_CALL(render_sine_ladder)(v, p, f[0].dt, mix, right, frames);
             if (clock) {
+                profile->kernel_blocks++;
                 profile->fast_ticks += clock() - mark;
                 profile->fast_samples += rendered;
             }
@@ -1262,9 +1264,12 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
             }
             continue;
         }
-        if (!mod && !sliding && !gliding && !v->tail && !p->amp_adsr.extended && !p->filter_env &&
+        if (!mod && !sliding && !gliding &&
+            !p->amp_adsr.extended && !p->filter_env &&
             v->stage != PRISM_IDLE && render_ram_sines(v, p, f, filter, dynamic, mix, right, frames, profile))
             continue;
+        if (clock)
+            profile->general_blocks++;
         int steady = !p->amp_adsr.extended && v->stage == PRISM_SUSTAIN && v->env == p->sustain;
         float amplitude = v->env * v->velocity * v->group_gain;
         int noise_on = p->noise_level > 0.0f || (p->source_mask & (1u << PRISM_SRC_NOISE));
@@ -1432,7 +1437,7 @@ void prism_render_lane_mod(struct prism_voice *voices, unsigned count, const str
                            const struct prism_render_params *const *per_voice,
                            float *mix, float *right, float *mod, unsigned frames)
 {
-    prism_render_lane_measured(voices, count, base, per_voice, mix, right, mod, frames, 0, (1u << count) - 1u);
+    prism_render_lane_measured(voices, count, base, per_voice, mix, right, mod, frames, 0, prism_voice_mask(count));
 }
 
 void prism_render_lane(struct prism_voice *voices, unsigned count, const struct prism_render_params *p,

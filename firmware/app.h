@@ -4,7 +4,7 @@
 
 #define APP_NAME "Gravitone"
 #ifndef APP_VERSION
-#define APP_VERSION "M8.6"
+#define APP_VERSION "M8.7"
 #endif
 #define APP_SPLASH
 void app_splash(void);

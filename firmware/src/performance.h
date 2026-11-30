@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Delay ownership is changed only on the primary core before worker dispatch. */
-enum { DELAY_RINGS = 24 };
 _Static_assert(PRISM_COMB == PRISM_STRING && DELAY_RINGS < 32, "shared ring geometry");
 static int16_t delay_pool[DELAY_RINGS][PRISM_STRING] PLAT_POOL;
 static int16_t global_combs[2][PRISM_COMB] PLAT_POOL;

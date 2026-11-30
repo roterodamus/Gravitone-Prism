@@ -26,9 +26,17 @@ static inline __attribute__((always_inline)) void ram_mix(struct prism_voice *v,
     if (!steady)
         basic_amp_step(v, p);
     v->last = sample * (v->env * v->velocity * v->group_gain);
-    left[i] += right ? v->last * v->pan_l : v->last;
+    float mixed = v->last;
+    if (v->tail != 0.0f) {
+        mixed += v->tail;
+        v->last = mixed;
+        v->tail *= 0.99f;
+        if (fm_fabsf(v->tail) < 1.0e-5f)
+            v->tail = 0.0f;
+    }
+    left[i] += right ? mixed * v->pan_l : mixed;
     if (right)
-        right[i] += v->last * v->pan_r;
+        right[i] += mixed * v->pan_r;
 }
 
 static inline __attribute__((always_inline)) int ram_q15(float x)
@@ -129,18 +137,22 @@ static PRISM_HOT unsigned render_moog_fm(struct prism_voice *v, const struct pri
     return i;
 }
 
-static PRISM_HOT unsigned render_sine_xmod(struct prism_voice *v, const struct prism_render_params *p,
+static PRISM_HOT unsigned render_xmod_words(struct prism_voice *v, const struct prism_render_params *p,
     struct model_frame *f, float *left, float *right, unsigned frames)
 {
     /* Each target has one PM and one XMOD source. Resolve their identities once. */
-    float prior[3] = {v->previous[1], v->previous[2], v->previous[3]};
-    float phase[3] = {v->osc[0].phase, v->osc[1].phase, v->osc[2].phase};
-    float depth[3], pitch_depth[3];
+    int prior[3] = {ram_q15(v->previous[1]), ram_q15(v->previous[2]), ram_q15(v->previous[3])};
+    uint32_t phase[3];
+    float step[3];
+    int depth[3];
+    float pitch_depth[3];
     unsigned phase_source[3], pitch_source[3];
     for (unsigned k = 0; k < 3; k++) {
         unsigned xmod = p->send[k][0].pitch != 0.0f ? 0 : 1;
-        depth[k] = p->send[k][1u - xmod].phase;
-        pitch_depth[k] = p->send[k][xmod].pitch;
+        phase[k] = (uint32_t)(v->osc[k].phase * 4294967296.0f);
+        step[k] = f[k].dt;
+        depth[k] = (int)(p->send[k][1u - xmod].phase * f[k].pm_scale * 16384.0f);
+        pitch_depth[k] = p->send[k][xmod].pitch * (1.0f / 32767.0f);
         phase_source[k] = p->send[k][1u - xmod].source - 1u;
         pitch_source[k] = p->send[k][xmod].source - 1u;
     }
@@ -148,29 +160,29 @@ static PRISM_HOT unsigned render_sine_xmod(struct prism_voice *v, const struct p
     int steady = v->stage == PRISM_SUSTAIN && v->env == p->sustain;
     unsigned i = 0;
     for (; i < frames && v->stage != PRISM_IDLE; i++) {
-        float next[3];
+        int next[3];
         for (unsigned k = 0; k < 3; k++) {
-            float offset = ram_bound(prior[phase_source[k]] * depth[k], -0.5f, 0.5f) * f[k].pm_scale;
+            int offset = prior[phase_source[k]] * depth[k];
             float pitch = ram_bound(prior[pitch_source[k]] * pitch_depth[k], -1.0f, 1.0f);
             float factor = 1.0f + pitch * (0.693147f + pitch * (0.240227f + pitch * 0.055504f));
-            next[k] = ram_float_sine(phase[k] + offset);
-            phase[k] += ram_bound(f[k].dt * factor, 0.000001f, 0.45f);
-            if (phase[k] >= 1.0f)
-                phase[k] -= 1.0f;
+            next[k] = sine_q15(phase[k] + ((uint32_t)offset << 3));
+            phase[k] += (uint32_t)(ram_bound(step[k] * factor, 0.000001f, 0.45f) * 4294967296.0f);
         }
         for (unsigned k = 0; k < 3; k++)
             prior[k] = next[k];
-        sample = ladder_step(next[0] * p->levels[0] + next[1] * p->levels[1] + next[2] * p->levels[2],
+        sample = ladder_step(((float)next[0] * p->levels[0] + (float)next[1] * p->levels[1]
+                              + (float)next[2] * p->levels[2]) * (1.0f / 32767.0f),
                             v->filters[0].z, &p->filter[0]);
         ram_mix(v, p, sample, left, right, i, steady);
     }
     for (unsigned k = 0; k < 3; k++) {
-        v->osc[k].phase = phase[k];
-        v->previous[k + 1u] = prior[k];
+        v->osc[k].phase = (float)(phase[k] >> 8) * (1.0f / 16777216.0f);
+        v->previous[k + 1u] = (float)prior[k] * (1.0f / 32767.0f);
     }
     v->previous[PRISM_SRC_F1] = sample;
     return i;
 }
+
 
 static int render_ram_sines(struct prism_voice *v, const struct prism_render_params *p,
     struct model_frame *f, struct prism_filter *filter, unsigned dynamic,
@@ -209,13 +221,13 @@ static int render_ram_sines(struct prism_voice *v, const struct prism_render_par
             mixed &= sources == cross && xmod && !(xmod & (xmod - 1u));
         }
         if (mixed) {
-            rendered = PRISM_HOT_CALL(render_sine_xmod)(v, p, f, left, right, frames);
+            rendered = PRISM_HOT_CALL(render_xmod_words)(v, p, f, left, right, frames);
         } else if (dense ||
             (p->enabled == 3u && p->mod_osc[0] == 1u && p->send[0][0].source == 2u &&
              !p->xmod_osc[0] && !p->mod_osc[1] && !p->mod_osc[2])) {
             struct sine_kernel kernel = {.phase = {0}};
             for (unsigned k = 0; k < (dense ? 3u : 2u); k++) {
-                kernel.phase[k] = phase_word(v->osc[k].phase);
+                kernel.phase[k] = (uint32_t)(v->osc[k].phase * 4294967296.0f);
                 kernel.step[k] = phase_word(f[k].dt);
                 kernel.last[k] = v->previous[k + 1u];
                 kernel.limit[k] = (int)(f[k].pm_scale * 268427264.0f);
@@ -237,7 +249,19 @@ static int render_ram_sines(struct prism_voice *v, const struct prism_render_par
         return 0;
     }
     v->previous[PRISM_SRC_SUB] = v->previous[PRISM_SRC_NOISE] = v->previous[PRISM_SRC_RING] = 0.0f;
+    for (unsigned i = rendered; i < frames && v->tail != 0.0f; i++) {
+        left[i] += right ? v->tail * v->pan_l : v->tail;
+        if (right)
+            right[i] += v->tail * v->pan_r;
+        v->last = v->tail;
+        v->tail *= 0.99f;
+        if (fm_fabsf(v->tail) < 1.0e-5f)
+            v->tail = 0.0f;
+    }
+    if (v->stage == PRISM_IDLE && v->tail == 0.0f)
+        v->last = 0.0f;
     if (profile) {
+        profile->kernel_blocks++;
         profile->fast_ticks += profile->clock() - mark;
         profile->fast_samples += rendered;
     }

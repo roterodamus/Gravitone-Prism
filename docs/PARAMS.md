@@ -40,7 +40,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 39 | OSC 3 | K3 | COARSE | -24 | 24 | 0 | st |  | 1 |
 | 40 | OSC 3 | K4 | FINE | -100 | 100 | 0 | ct |  | 1 |
 | 41 | OSC WIDTH | K3 | OSC3 | 5 | 95 | 50 | % |  | 1 |
-| 45 | VOICE LIMIT | K1 | VOICES | 1 | 16 | 4 |  |  | 0 |
+| 45 | VOICE LIMIT | K1 | VOICES | 1 | 32 | 4 |  |  | 0 |
 | 51 | OSC 1 SHP | K1 | P1 | 0 | 100 | 50 | % |  | 1 |
 | 52 | OSC 1 SHP | K2 | P2 | 0 | 100 | 50 | % |  | 1 |
 | 53 | OSC 1 SHP | K3 | P3 | 0 | 100 | 0 | % |  | 1 |
@@ -517,7 +517,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 639 | ARP 13 TO 16 | K3 | STEP 15 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
 | 640 | ARP 13 TO 16 | K4 | STEP 16 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
 | 641 | CHORD SETUP | K3 | LAYOUT | 0 | 1 | 0 |  | TOP, SIDE | 0 |
-| 642 | PERFORMANCE | K1 | CEILING | 0 | 3 | 1 |  | 4, 8, 12, 16 | 0 |
+| 642 | PERFORMANCE | K1 | CEILING | 0 | 7 | 1 |  | 4, 8, 12, 16, 20, 24, 28, 32 | 0 |
 | 643 | PERFORMANCE | K2 | RATE | 0 | 1 | 0 |  | 44.1 KHZ, 22.05 KHZ | 0 |
 | 644 | PERFORMANCE | K3 | OSC | 0 | 1 | 0 |  | FULL, ECONOMY | 0 |
 | 645 | PERFORMANCE | K4 | GUARD | 0 | 1 | 1 |  | SAFE, UNSAFE | 0 |

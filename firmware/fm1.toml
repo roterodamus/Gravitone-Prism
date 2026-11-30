@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 name = "Gravitone"
-id_prefix = "FM-1_8486"
+id_prefix = "FM-1_8487"
 usb_manufacturer = "Gravitone"
 usb_product = "Gravitone"
 words = "words.tsv"
@@ -19,5 +19,5 @@ cpu2_stack = 4096
 licence = "GPL-3.0-only"
 author = "Gravitone contributors"
 tagline = "An original synthesizer for the FM-1"
-description = "M8.6 polyphonic synthesizer with Unsafe startup guard, a dual-core voice engine and four patch banks."
+description = "M8.7 polyphonic synthesizer with Unsafe startup guard, a dual-core voice engine and four patch banks."
 tags = ["synth"]

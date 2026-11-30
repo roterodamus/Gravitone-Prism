@@ -26,19 +26,22 @@ def run(exe, folder):
         frame = INST.frame(PARAMS, struct.pack("<BHi", PQ_SET, p["id"], value))
         script.extend(["sysex " + bytes(frame).hex(), "wait 12"])
 
-    def chord():
-        for note in range(55, 71):
+    def chord(count=16):
+        for note in range(55, 55 + count):
             script.extend([f"midi USB 90 {note:02x} 64", "wait 8"])
 
     script.extend(["tap GLO", "turn SELECT 4", "said GUARD UNSAFE", "tap GLO"])
-    setting("GLOBAL_GUARD", 0)
-    setting("GLOBAL_CEILING", 3)
-    setting("POLY", 16)
-    chord()
+    setting("GLOBAL_GUARD", 1)
+    setting("GLOBAL_CEILING", 7)
+    setting("POLY", 32)
+    chord(32)
     for rate in (0, 1):
         setting("GLOBAL_RATE", rate)
-        script.extend(["wait 300", "expect voices 16", f"usbwav chord-{rate}.wav", "wait 500", "usbwavstop"])
-    setting("GLOBAL_GUARD", 1)
+        script.extend(["wait 300", "expect voices 32", f"usbwav chord-{rate}.wav", "wait 500", "usbwavstop"])
+    setting("GLOBAL_CEILING", 3)
+    setting("POLY", 16)
+    for note in range(71, 87):
+        script.extend([f"midi USB 80 {note:02x} 00", "wait 8"])
     for osc in range(1, 4):
         setting(f"OSC{osc}_MODEL", "STRING")
         setting(f"OSC{osc}_LEVEL", 80)
@@ -83,7 +86,7 @@ def run(exe, folder):
         with wave.open(str(folder / f"chord-{rate}.wav")) as wav:
             assert wav.getframerate() == 44100
             samples = array("h", wav.readframes(wav.getnframes()))[::wav.getnchannels()]
-        for note in range(55, 71):
+        for note in range(55, 87):
             omega = 2 * math.pi * 440 * 2 ** ((note - 69) / 12) / 44100
             coeff = 2 * math.cos(omega)
             a = b = 0
@@ -110,7 +113,7 @@ def run(exe, folder):
         period = max(range(600, 750), key=correlation)
         assert abs(44100/period - 65.406) < 1.5, (rate, period)
     assert all(abs(a-b) <= 2 for a,b in zip(*durations)), durations
-    print("Sixteen distinct pitches at both rates, shared delay exhaustion, sustain and Unsafe reboot passed")
+    print("Thirty-two distinct pitches at both rates, shared delay exhaustion, sustain and Unsafe reboot passed")
 
 
 if __name__ == "__main__":

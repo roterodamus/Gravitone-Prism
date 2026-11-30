@@ -95,10 +95,12 @@ static void patch_apply(int index, const uint8_t *p, unsigned len)
     }
     patch_dirty = 1;
     load_cap = PRISM_VOICES;
+    for (unsigned lane = 0; lane < 2; lane++)
+        lane_stats[lane].kernel_blocks = lane_stats[lane].general_blocks = 0;
+    selected_slot = index;
     prism_ui.chord_dirty |= octave_before != values[PARAM_OCTAVE];
     plat_unlock(lock);
     patch_title(p);
-    selected_slot = index;
     prism_ui.dirty = 0;
     prism_ui.redraw = 1;
 }

@@ -790,3 +790,85 @@ The finished FM-1_848600 build repeated every capacity point twice with zero new
 | Seven-copy unison with PM | 1 note, 7 copies | 2 notes, 14 copies | 52,390 | 38% |
 
 Sixteen is the engine's slot ceiling. All three full-polyphony patches reached it, and two seven-copy groups fit within it.
+
+## M8.7 wider voice lanes and XMOD
+
+All device tests below used the B36014 FM-1, both cores, 44.1 kHz Full and Unsafe. The M8.6 stress patch definitions are unchanged. The 24- and 32-slot hardware trials used one 32-slot image with the active patch request and ceiling set to the stated value. A separate 24-slot build measured static memory. The six-cell patches count individual sounding notes. Unison requires all seven copies per counted note.
+
+### Slot and rollback costs
+
+| Build | Static data/BSS | Delay and FX pool | Total RAM code | Total SRAM used |
+| --- | ---: | ---: | ---: | ---: |
+| M8.6, 16 slots | 121,012 B | 279,912 B | 12,728 B | 413,660 B |
+| M8.7 size check, 24 slots | 141,428 B | 271,720 B | 12,716 B | 425,868 B |
+| M8.7 A/B, 32 slots | 163,296 B | 271,720 B | 15,200 B | 450,216 B |
+| M8.7 release, 32 slots | 162,092 B | 271,720 B | 13,680 B | 447,492 B |
+
+The packed device provides 475,136 B SRAM. The release leaves 27,644 B free and uses 8,424 B of app RAM code. The old rollback layout reserved five 512 B windows per worker voice. It would require 40,960 B at 32 slots. A checkpoint now reserves one window for each of the 24 pool rings, or 12,288 B. Delay ownership and the 24-ring capacity still apply. The two lane arrays scale to 16 voices each, and a full-width mask uses all 32 bits without a shift by 32. The MIDI held-note tables already have room for 64. Panel, companion and web ranges use the generated parameter table. Existing patch and global values keep the same numerical meanings.
+
+### Ceiling A/B before the DSP candidates
+
+| Ceiling | Dense PM | Mixed PM/XMOD | Seven-copy unison |
+| --- | --- | --- | --- |
+| 24 | 24 notes, zero xruns | 24 requested, trimmed to 15, one xrun | 3 notes, 21 copies, zero xruns |
+| 32 | 32 requested, trimmed to 28, one xrun | 32 requested, trimmed to 14, five xruns | 4 notes, 28 copies, zero xruns |
+
+The floating-phase mixed kernel held 18 notes at 119,354 ticks per block with zero xruns in a separate clean run. The audio deadline and measured-load backoff still govern the higher ceiling.
+
+### Kernel and steal A/B
+
+| Case | Control | Candidate |
+| --- | --- | --- |
+| Mixed PM/XMOD sustain | 18 notes, 119,354 ticks | 22 notes, 119,601 ticks, zero xruns. At 23 requested it trimmed to 22. |
+| Dense PM, request 26, six replacements | 24 notes after backoff, zero xruns | 26 held, zero xruns |
+| Mixed matrix, request 18, six replacements | 16 held after backoff, eight xruns | 18 held, zero xruns |
+| Unison, request four complete groups, six replacements | Four notes with 26 copies after backoff, four xruns | Four full groups with 28 copies, zero xruns |
+
+The XMOD candidate keeps the cubic pitch factor and uses a 32-bit phase accumulator with the existing int16 SRAM sine table. Quantized feedback and phase rounding can change strong mixed-PM/XMOD tones. Steal tails follow the former decay and panning. During the tail the new note can start in the fixed-point kernel, which can change the transient compared with an attack from the general renderer. The dual-filter floating-point regression matched the general renderer, including injected steal tails and release.
+
+### Stored patch coverage
+
+The diagnostic sampled every 32nd block. One count is one voice dispatched to a kernel or to the general renderer. Shared kernels count every participating copy. The installed bank inventory contained 19 nonempty slots, and each was tested by applying its stored parameters with four held MIDI pitches. Counts are interval deltas, so a smaller denominator can reflect load backoff or the sample window. The release reports `M87 KERNEL … GENERAL …` and `M87 SLOT` for the active preset. Recalling a slot clears its counters. The regular 256-sample diagnostic rollover also clears them.
+
+| Slot | Patch | Kernel | General |
+| --- | --- | ---: | ---: |
+| A001 | SATCH | 0 | 16 |
+| B001 | WATCH | 0 | 16 |
+| C001 | WATCH | 0 | 16 |
+| D001 | Pure Sine | 16 | 0 |
+| D002 | Soft Triangle | 0 | 16 |
+| D003 | Hollow Pulse | 0 | 16 |
+| D004 | Copper Pluck | 0 | 16 |
+| D005 | Twin Brass | 0 | 16 |
+| D006 | Glass Bell | 0 | 16 |
+| D007 | Cedar Keys | 0 | 16 |
+| D008 | Orbit Pulse | 0 | 16 |
+| D009 | Wide Aurora | 0 | 19 |
+| D010 | Vowel Drift | 0 | 16 |
+| D011 | Stereo Ember | 0 | 16 |
+| D012 | Magnet Keys | 0 | 16 |
+| D013 | Skip Circuit | 0 | 4 |
+| D014 | Tidal Machine | 0 | 8 |
+| D015 | Saw Citadel | 0 | 8 |
+| D016 | Gravity Engine | 0 | 9 |
+
+Fuse single-oscillator Moog patches next. Start with single-sine Moog patches that use keyfollow. A001–C001 all set keyfollow to 37%, which excludes the static sine kernel. Preserve the existing cutoff updates and smoothing. Then test triangle, pulse and saw with their existing anti-aliasing. That covers A001–C001 and D002–D004 by topology. Next test a stereo F1/F2 loop for the recurring two-filter routing in D011 and D013–D016, starting with one measured filter-model pair. Keep string, evolving, and multiformant paths in the general renderer until isolated profiles identify the dominant cost.
+
+### Output effects and CPU2 prototype
+
+At 12 dense PM notes, measured output ticks per 256-frame block were 1,760 dry, 17,370 with F3 alone, 10,187 with hard distortion alone, 10,977 with reverb alone, and 30,611 with all three. The all-on fixture used F3 cutoff 67%, resonance 45%, drive 20%, hard distortion intensity 55% and mix 60%, and reverb mix 36% and size 62%.
+
+The prototype ran the previous block's complete effects path on core 2 while the primary began the next block's setup. It joined before MIDI or either voice lane reused output state and mix buffers. The deferred output added 256 frames, approximately 5.8 ms, of latency. At 20 sustained dense notes, measured total block time was 116,730 ticks inline and 115,013 pipelined. Both versions sustained 20 notes without xruns and overloaded at 22. The prototype was dropped.
+
+### Release hardware results
+
+The finished FM-1_848700 package sustained the following counts with zero new xruns or worker failures. The first three capacities were repeated. The uncoupled case verifies use of all 32 slots. The 139,320-tick block deadline gives the load percentages.
+
+| Patch | M8.6 clean capacity | M8.7 clean capacity | M8.7 ticks per block |
+| --- | --- | --- | ---: |
+| Six cross cells, all PM | 16 notes | 28 notes | 120,896 |
+| Six cross cells, mixed PM/XMOD | 16 notes | 22 notes | 119,296 |
+| Seven-copy PM unison | 2 notes, 14 copies | 4 notes, 28 copies | 104,704 |
+| Uncoupled sine | 16-slot ceiling | 32 notes | 91,697 |
+
+The release also passed six replacements at 26 PM notes, 18 mixed notes and four full unison notes. A 29-note dense request and a 23-note mixed request trimmed to their measured limits with zero xruns. The packed build passed its RAM call graph, single-precision and hardware access checks. The flash image is 389,552 B. The update package is 616,816 B.

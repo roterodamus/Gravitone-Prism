@@ -103,3 +103,9 @@
 - M8.6 / Drop the separate integer PM chain inside coupled_oscillator. It reached ten dense PM notes in isolation, while the fused loop reached the 16-slot ceiling on the same patch. It gave no extra full unison group.
 - M8.6 / Specialize the six-cell mixed sine PM/XMOD loop and the serial dual-Moog cutoff-FM loop before entering the RAM sample loop. Both doubled capacity to 16 notes and matched the general renderer in host comparisons.
 - M8.6 / Profile allocation blocks by MIDI, control, lane setup, primary, worker, join and output in the A/B image. Most of the measured savings came from rendering on both cores. Keep attack instrumentation in the diagnostic experiment.
+
+- M8.7 / Raise the maximum slot ceiling to 32 and retain the existing default ceiling. Use a full-width mask and one rollback buffer per delay-pool ring. The wider lanes add sounding PM notes and two complete unison groups.
+- M8.7 / Use integer phase for the fused mixed PM/XMOD matrix. It raised the clean A/B result from 18 to 22 notes. Keep the cubic pitch factor, with a possible timbre difference from quantized feedback and phase.
+- M8.7 / Render steal tails in the fused loops. This keeps more copies sounding through replacements. Retain the previous fade rate and panning in the kernel.
+- M8.7 / Report sampled kernel and general voice-block counts for the selected patch, and clear them on recall. Use the observed bank inventory to prioritize simple Moog and stereo dual-filter coverage.
+- M8.7 / Drop CPU2 output pipelining. It shortened the 20-note block by 1,717 ticks at the cost of one block of latency. Both paths passed at 20 notes and overloaded at 22.

@@ -251,3 +251,13 @@ Install [M8.6 offline](../build/gravitone-m8.6-offline.zip) with **Also install 
 - [x] Both six-cell patches and the dual-filter FM patch sustained 16 notes with zero xruns on USB.
 - [x] Two notes with seven-copy PM unison sustained 14 copies with zero xruns on USB.
 - [ ] Listen to deep cross-PM feedback and seven-copy unison for the fixed-point tone and beating.
+
+## M8.7 voice ceilings and integer XMOD
+
+Install [M8.7 offline](../build/gravitone-m8.7-offline.zip) with **Also install m-bootloader** unchecked. Set the patch voice request and Global → Performance ceiling to 32 for the capacity checks.
+
+- [ ] Check splash and recall a stored patch after installing.
+- [x] USB confirmed 28 dense PM notes, 22 mixed notes and four full seven-copy unison notes in Unsafe at 44.1 kHz with zero new xruns.
+- [x] USB confirmed 32 uncoupled notes and clean replacement tests at 26 PM notes, 18 mixed notes and four unison groups.
+- [x] Collected kernel and general renderer counts from all 19 stored test patches.
+- [ ] Listen to strong mixed XMOD and note replacements for the fixed-point tone and attack.
