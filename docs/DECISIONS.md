@@ -89,3 +89,12 @@
 
 - M8.4 / Reset the guard to Unsafe at boot, including on upgrades. Safe remains available for the session through Performance. Keep the 90% Unsafe overload threshold and voice backoff.
 - M8.4 / Ship the bounded ladder shortcut where its error stays below the threshold. Keep the animated oscillator and phase-send variants in the A/B image because they missed the whole-block retention criteria.
+
+- M8.5 / Profile uncoupled blocks, individual PM and XMOD cells and F1/F2 cutoff updates on both lanes. Pair ticks with a count so releases, unison copies and different sample counts can be interpreted separately from full block timing.
+- M8.5 / Use integer phase and one generated 2,048-point sine table for settled PM-only sine oscillators. It raised measured throughput. Gliding, model transitions, other waves and XMOD use their own paths.
+- M8.5 / Specialize sine XMOD rendering and keep its cubic pitch curve. The first-order curve changed the spectrum and had a 0.2% block-time difference versus the specialized cubic path.
+- M8.5 / Keep the existing filter-FM smoothing and cutoff math. The direct pole lookup with linear interpolation had a 0.3% whole-block difference, within measurement variation.
+- M8.5 / Retain the existing compact active-cell lists and fixed oscillator order with one-sample feedback. A source-mask write pass raised block cost on all four test workloads.
+- M8.5 / Prepare the existing pitch taper at the pitch-control update. Drop the one-pole source filter, which added cost and changed feedback harmonics.
+- M8.5 / Leave modulator phases independent in unison. The lane-local shared sine kept six copies at the same block cost and changed their beating.
+- M8.5 / Retain prepared-cost core scheduling and the timing-based guard. Weighting individual sends and filter-FM updates separately gave the same Safe caps and slightly higher whole-block timings on the test patches.

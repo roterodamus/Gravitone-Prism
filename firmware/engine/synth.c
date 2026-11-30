@@ -872,6 +872,8 @@ static void voice_pitch(struct model_frame *f, const struct prism_voice *v, cons
     float offset = drift / 1200.0f - p->key_loss[k] * (v->pitch_note - 69.0f) / 12.0f;
     float dt = bounded(pitch * p->steps[k] * pitch_ratio(offset), 0.000001f, 0.45f);
     f->dt = dt;
+    if (p->mod_osc[k])
+        f->pm_scale = bounded((0.23f - dt) * 5.0f, 0.0f, 1.0f);
     f->inv = 1.0f / dt;
     f->width = bounded(p->widths[k], dt, 1.0f - dt);
     if (uses_model(v, p, k, PRISM_KS))
@@ -946,22 +948,43 @@ static void begin_model(struct prism_osc *osc, enum prism_wave wave)
 }
 
 static float coupled_oscillator(struct prism_voice *v, const struct prism_render_params *p,
-                                unsigned k, struct model_frame *frame, unsigned sample)
+                                unsigned k, struct model_frame *frame, unsigned sample,
+                                struct prism_profile *profile)
 {
     float phase = 0.0f, pitch = 0.0f;
     for (unsigned i = 0; i < p->mod_osc[k]; i++) {
         const struct prism_mod_send *send = &p->send[k][i];
+        uint32_t mark = profile ? profile->clock() : 0;
         float x = v->previous[send->source];
         phase += x * send->phase;
         pitch += x * send->pitch;
+        if (profile) {
+            struct prism_tick_count *cell = &profile->coupled[send->pitch != 0.0f][k][send->source - 1u];
+            cell->ticks += profile->clock() - mark;
+            cell->count++;
+        }
     }
-    phase = bounded(phase, -0.5f, 0.5f) * bounded((0.23f - frame->dt) * 5.0f, 0.0f, 1.0f);
+    phase = bounded(phase, -0.5f, 0.5f) * frame->pm_scale;
+    if (frame->pm_step) {
+        uint32_t offset = phase < 0.0f ? 0u - phase_word(-phase) : phase_word(phase);
+        uint32_t word = frame->pm_phase + offset;
+        frame->pm_phase += frame->pm_step;
+        return pm_sine(word);
+    }
     if (!p->xmod_osc[k])
         return model_oscillator(&v->osc[k], frame, phase);
 
     /* Approximate 2^x for |x| <= 1. Third order keeps the per-sample path bounded. */
     pitch = bounded(pitch, -1.0f, 1.0f);
     float factor = 1.0f + pitch * (0.693147f + pitch * (0.240227f + pitch * 0.055504f));
+    struct prism_osc *osc = &v->osc[k];
+    if (osc->wave == PRISM_SINE && !osc->fade && osc->dc == 0.0f) {
+        /* Sine does not read the generic model's width, inverse period or sync state. */
+        float out = sine_turn(osc->phase + phase);
+        float next = osc->phase + bounded(frame->dt * factor, 0.000001f, 0.45f);
+        osc->phase = next >= 1.0f ? next - 1.0f : next;
+        return out;
+    }
     float dt = frame->dt, inv = frame->inv, width = frame->width;
     float fm_step = frame->fm_step, sync_step = frame->sync_step, sync_inv = frame->sync_inv;
     frame->dt = bounded(dt * factor, 0.000001f, 0.45f);
@@ -1133,6 +1156,8 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
         const struct prism_render_params *p = per_voice && per_voice[j] ? per_voice[j] : base_params;
         if (v->stage == PRISM_IDLE && v->tail == 0.0f)
             continue;
+        int measure_block = clock && !p->coupled;
+        uint32_t block_start = measure_block ? clock() : 0;
         if (p->share_ladder && !mod && p == base_params) {
             unsigned candidates = mask & (~0u << j);
             if (per_voice)
@@ -1146,6 +1171,10 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                 if (clock) {
                     profile->fast_samples += rendered;
                     profile->fast_ticks += clock() - mark;
+                }
+                if (measure_block) {
+                    profile->uncoupled.ticks += clock() - block_start;
+                    profile->uncoupled.count += (unsigned)__builtin_popcount(group);
                 }
                 mask &= ~group;
                 continue;
@@ -1197,6 +1226,11 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                 }
             }
             voice_pitch(&f[k], v, p, k, pitch);
+            if (!gliding && p->mod_osc[k] && !p->xmod_osc[k] &&
+                osc->wave == PRISM_SINE && !osc->fade && osc->dc == 0.0f) {
+                f[k].pm_phase = phase_word(osc->phase);
+                f[k].pm_step = phase_word(f[k].dt);
+            }
         }
         struct prism_filter filter[2] = {p->filter[0], {0}};
         unsigned filter_count = p->route == PRISM_SINGLE ? 1u : 2u;
@@ -1219,6 +1253,10 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
             if (clock) {
                 profile->fast_ticks += clock() - mark;
                 profile->fast_samples += rendered;
+            }
+            if (measure_block) {
+                profile->uncoupled.ticks += clock() - block_start;
+                profile->uncoupled.count++;
             }
             continue;
         }
@@ -1251,7 +1289,7 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
 #ifdef PRISM_M84_TRIAL
                             (phase_only & (1u << k)) ? phase_only_oscillator(v, k, p, &f[k], pair_sends) :
 #endif
-                            p->mod_osc[k] ? coupled_oscillator(v, p, k, &f[k], i)
+                            p->mod_osc[k] ? coupled_oscillator(v, p, k, &f[k], i, sample_profile ? profile : 0)
                             : model_oscillator(&v->osc[k], &f[k], 0.0f);
                         source[PRISM_SRC_OSC1 + k] = y;
                         signal += p->levels[k] * y;
@@ -1298,12 +1336,19 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                 if (dynamic && !(i & 15u)) {
                     for (unsigned k = 0; k < filter_count; k++) {
                         const struct prism_filter *base = &p->filter[k];
-                        if (dynamic & (1u << k))
+                        if (dynamic & (1u << k)) {
+                            int measure_fm = clock && base->fm_src && !(i & 31u);
+                            uint32_t fm_start = measure_fm ? clock() : 0;
                             filter_update(&filter[k], &v->filters[k], base, v->pitch_note,
                                 p->filter_env_source[k] >= 2 ? v->extra_env[p->filter_env_source[k] - 2]
                                 : p->filter_env_source[k] ? v->env
                                 : p->filter_adsr.extended ? v->filter_env.output : v->filter_env.value,
                                 v->previous[base->fm_src], p->drift * v->drift[k]);
+                            if (measure_fm) {
+                                profile->filter_fm[k].ticks += clock() - fm_start;
+                                profile->filter_fm[k].count++;
+                            }
+                        }
                     }
                 }
                 if (sliding)
@@ -1333,6 +1378,7 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                             : first + (second - first) * (p->route == PRISM_BLEND ? p->mix : 0.5f);
                     }
                 }
+                /* Commit feedback after all destinations read the previous frame. */
                 if (p->coupled)
                     for (unsigned k = 1; k < PRISM_SOURCES; k++)
                         v->previous[k] = source[k];
@@ -1364,6 +1410,13 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                     tail = 0.0f;
             }
         }
+        if (measure_block) {
+            profile->uncoupled.ticks += clock() - block_start;
+            profile->uncoupled.count++;
+        }
+        for (unsigned k = 0; k < PRISM_OSCS; k++)
+            if (f[k].pm_step)
+                v->osc[k].phase = (float)(f[k].pm_phase >> 8) * (1.0f / 16777216.0f);
         v->tail = tail;
         if (v->stage == PRISM_IDLE && tail == 0.0f)
             v->last = 0.0f;

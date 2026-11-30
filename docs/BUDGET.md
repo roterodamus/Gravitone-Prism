@@ -678,3 +678,70 @@ The waveform animation trial used a carrier and complementary phase-offset taps,
 Rebuild the comparison image with `python3 tools/build_dsp_bench.py --m84`. In the comparison app, LED DIM 64 selects the M8.3 DSP baseline. Add 1 for animation, 2 for the ladder shortcut, 4 for the phase-only send loop, and 8 alongside 4 for two-way unrolling. Set Safe explicitly for DSP comparisons. The temporary image booted in Unsafe over the installed M8.3 settings. In a separate Unsafe Full triple-Supersaw ramp, the load guard reduced its cap from 16 to 3 with zero added xruns. [USB measurements](../build/gravitone-m84/measurements.txt)
 
 Final build `FM-1_848400` uses 371,052 bytes of app flash and 402,536 bytes of packed SRAM, with 72,600 bytes free. RAM code uses 6,564 bytes, static data and BSS use 116,048 bytes, and the pool uses 279,912 bytes.
+
+## M8.5 FM render profiling and capacity
+
+Measured on the B36014 FM-1 with both cores, Full quality, a 44.1 kHz engine, and 256-frame blocks. The 24 MHz timer gives a block deadline of 139,320 ticks. The fixture sets the patch request and global ceiling to 16, starts with the init patch, keeps effects off, and sends successive MIDI notes starting at 53. The capacity tests use Unsafe. The Safe allocator comparison is listed separately.
+
+The installer report now exposes the following cumulative measurements. Lane 0 is the main core and lane 1 is the worker. Divide ticks by count, or subtract two snapshots within the same counter window before dividing. The profiler samples one block in 32 and resets after 256 sampled blocks. Read overhead is included. A full render budget comes from `M81 TOTAL`.
+
+| Report row | What one count represents |
+| --- | --- |
+| `M85 U lane ticks count` | One uncoupled voice block, including voice setup. A shared-filter group contributes its number of rendered copies. |
+| `M85 C lane dest src ticks count` | One phase-modulation cell evaluation in a sampled voice frame. |
+| `M85 X lane dest src ticks count` | One XMOD cell evaluation in a sampled voice frame. |
+| `M85 F lane filter ticks count` | One filter-FM coefficient update for that voice. |
+| `M85 NOTES n COPIES v` | Distinct sounding note groups and active copies in the last sampled block, excluding release tails. |
+
+Source IDs follow the filter-FM source order, from OSC1 = 1 through RING = 8. Oscillator destinations and voice filters are numbered from 1. The cell rows time the source read and accumulation. Oscillator rendering, exponent/scaling and feedback history writes sit outside the cell timer. The filter FM row covers cutoff modulation and retuning. It excludes the regular audio-rate filter processing.
+
+Baseline snapshots measured 5,248 main and 4,767 worker ticks per uncoupled voice block. The six phase-only cells took 4.79–4.90 ticks per visit on the main lane and 4.76–4.84 on the worker. In the mixed six-cell patch the PM cells took 4.79–7.36 and 4.74–4.84 ticks, respectively. The XMOD cells took 4.81–7.41 and 4.81–4.89 ticks. The dual-filter patch took 37.47/31.95 ticks per F1/F2 update on the main lane and 28.80/26.17 on the worker. The unison PM cell took 4.81 and 4.77 ticks. These are baseline diagnostic image measurements.
+
+### Candidate comparisons in evaluation order
+
+Whole-block ticks are steady-interval medians of matched trials with detailed cell and filter timers disabled. Voices per 100% CPU is `139320 × sounding copies / whole-block ticks`. This normalizes throughput for comparison. The capacity test below checks whether additional voices fit. An odd copy count can load one core more than the other.
+
+| Candidate and workload | Copies before → trial | Block ticks before → trial | Voices per 100% CPU before → trial |
+| --- | ---: | ---: | ---: |
+| Integer PM, six PM cells | 4 → 4 | 96,000 → 64,759 | 5.80 → 8.61 |
+| Integer PM, seven-copy unison request | 6 → 7 | 95,514 → 105,229 | 8.75 → 9.27 |
+| First-order XMOD with sine-specific rendering, three PM and three XMOD cells | 4 → 4 | 115,226 → 76,788 | 4.84 → 7.26 |
+| Fast sine XMOD with the existing cubic curve, same mixed patch | 4 → 4 | 76,584 first-order → 76,756 cubic | 7.28 → 7.26 |
+| Direct pole lookup with linear interpolation, F1 and F2 FM | 4 → 4 | 61,573 → 61,374 | 9.05 → 9.08 |
+| Active-source mask writes, six PM cells | 4 → 4 | 96,126 → 97,428 | 5.80 → 5.72 |
+| Active-source mask writes, mixed cells | 4 → 4 | 115,082 → 116,390 | 4.84 → 4.79 |
+| Active-source mask writes, F1 and F2 FM | 4 → 4 | 61,718 → 62,235 | 9.03 → 8.95 |
+| Active-source mask writes, unison | 6 → 6 | 95,739 → 96,012 | 8.73 → 8.71 |
+| Per-voice pitch taper plus one-pole source smoothing, six PM cells | 4 → 4 | 96,272 → 98,300 | 5.79 → 5.67 |
+| Per-voice pitch taper plus one-pole source smoothing, unison | 6 → 6 | 95,800 → 96,955 | 8.73 → 8.62 |
+| Lane-local shared muted sine modulator, unison | 6 → 6 | 95,966 → 96,110 | 8.71 → 8.70 |
+| Cell-weighted scheduling and allocation, mixed cells | 4 → 4 | 115,322 → 115,560 | 4.83 → 4.82 |
+| Cell-weighted scheduling and allocation, F1 and F2 FM | 4 → 4 | 61,693 → 61,854 | 9.03 → 9.01 |
+| Cell-weighted scheduling and allocation, unison | 6 → 6 | 95,904 → 96,486 | 8.72 → 8.66 |
+
+The fast sine XMOD path skips generic oscillator preparation at audio rate. In three repeated head-to-head pairs the first-order curve and the existing cubic curve differed by 0.2% in median block time. The first-order curve changed the recorded spectrum, so the release keeps the cubic curve and the faster sine-specific rendering. The existing compact send lists already exclude inactive cells. The alternate mask trial optimized sample-history writes only. The fixed evaluation order and one-sample feedback were already in place. The experimental cost weights kept the Safe allocation limits at 2 mixed-cell voices, 3 dual-filter voices and 5 unison copies. The filter pole lookup's 0.3% difference was within run-to-run variation. The smoothed modulator changed the balance of feedback harmonics, and sharing the modulator changed the unison beating. Those trials and the mask and cost-weight trials were dropped.
+
+The stress patches used these overrides from init, with patch level 16 and no modulation macros or effects.
+
+- **Six cross cells** uses three sines at 75% level, all non-diagonal cells at +60%, and diagonal cells off. It was tested with all phase sends and with OSC2 → OSC1, OSC3 → OSC2 and OSC1 → OSC3 set to XMOD.
+- **Dual filter FM** uses the single init sine, serial Moog filters, cutoffs 43% and 55%, resonance 55% and 52%, and OSC1 cutoff modulation of +80% and −80%.
+- **Seven-copy unison with FM** uses 54% detune, 68% pan spread, the init unison phase setting, and a muted OSC2 sine driving OSC1 phase at +67%.
+
+The generated 2,048-point sine table is original. A host FFT comparison against analytic PM, at five coherent pitches near MIDI 36, 57, 69, 96 and 120, measured −120.6 dB residual energy at each pitch. This measures approximation error including any extra folded energy from the lookup and phase conversion. Extreme feedback and high-index FM can introduce aliasing separately from the table approximation. A 10-second host render with randomized oscillator sends, filter FM, model changes and parameter changes passed the finite-state and output bounds checks.
+
+The M8.5 package is 616,816 B. The packed device build reports a 381,220 B app image, 6,564 B of RAM code, 116,896 B of static data and BSS, and a 279,912 B pool. It uses 403,384 B of 475,136 B of SRAM. The reference M8.4 app measured 371,052 B and 402,536 B of SRAM with the same pool and RAM code. The device build passed the single-precision, Bluetooth stack and register-access checks.
+
+### Zero-xrun hardware capacity
+
+The A/B control uses the existing algorithms in the diagnostic image. The release measurements use the finished `FM-1_848500` with its sampled counters enabled. Voice count is the number of sounding notes, with the number of allocated copies shown separately for unison. A higher request that trimmed the group or added xruns did not pass.
+
+| Stress patch | Diagnostic baseline | M8.5 release | Release ticks/block at that count | Share of deadline |
+| --- | ---: | ---: | ---: | ---: |
+| Six cross cells, all PM | 4 notes | 8 notes | 105,026 | 75% |
+| Six cross cells, three PM and three XMOD | 4 notes | 8 notes | 120,752 | 87% |
+| Filter FM on both filters | 8 notes | 8 notes | 109,879 | 79% |
+| Unison with PM, seven copies requested | 1 note, 6 copies | 1 note, 7 copies | 93,731 | 67% |
+
+The next step above eight trimmed to eight on all three polyphonic cases. The mixed and dual-filter overload trials each added an xrun. A second seven-copy unison note triggered overload and left ten total copies across two notes after backoff. The two-note bipolar filter-FM sweep reached both −100% and +100% with zero new xruns or worker failures. The saved bank byte comparisons and all 516 live parameter checks passed after restoring the original firmware.
+
+Integer-phase PM changes phase rounding and sine interpolation, so strong feedback can sound slightly different. The fast XMOD path preserves the cubic pitch curve and matches the generic sine renderer in the host regression test. All tables and implementation code for this change are original.

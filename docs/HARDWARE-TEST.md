@@ -232,3 +232,13 @@ Install [M8.4 offline](../build/gravitone-m8.4-offline.zip) with **Also install 
 - [ ] Verify the final build boots in Unsafe after upgrading. Select Safe, recall a patch, then power-cycle. Confirm recall preserves Safe for the session and the next boot selects Unsafe.
 - [ ] Play a low-cutoff patch with resonance high. Sweep cutoff and drive at both engine rates and listen for steps or changes in the filter ring.
 - [ ] On a heavy patch in Unsafe, add notes until the guard reduces polyphony. Release the chord and check that the engine responds normally to the next notes. Record any xruns.
+
+## M8.5 FM and XMOD
+
+Install [M8.5 offline](../build/gravitone-m8.5-offline.zip) with **Also install m-bootloader** unchecked. The fixture settings and measured capacities are in [BUDGET.md](BUDGET.md#m85-fm-render-profiling-and-capacity).
+
+- [ ] Install the app-only image and check the Gravitone splash, boot into Unsafe, and bank recall.
+- [x] USB confirmed eight sustained notes with zero new xruns on both six-cell variants.
+- [x] USB confirmed eight notes on the dual-filter patch and a two-note bipolar sweep of both cutoff-FM amounts without new xruns.
+- [ ] Listen for stable pitch, stereo spread and clean release in the seven-copy unison patch. USB confirmed one note with seven active copies and zero new xruns.
+- [x] USB diagnostics captured uncoupled, oscillator-FM, XMOD and filter-FM counters on both lanes.

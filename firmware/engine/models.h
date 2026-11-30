@@ -14,6 +14,8 @@ struct model_frame {
     uint32_t animation_step, animation_depth;
     unsigned animate;
 #endif
+    uint32_t pm_phase, pm_step;
+    float pm_scale;
     float vowel_blend;
 };
 
@@ -26,6 +28,12 @@ static inline float economy_lookup(const int16_t *table, uint32_t phase)
     int32_t delta = (int32_t)table[i + 1] - table[i];
     int32_t fraction = (int32_t)((phase >> 9) & 32767u);
     return (float)(table[i] + ((delta * fraction + 16384) >> 15)) * (1.0f / 32768.0f);
+}
+
+static inline float pm_sine(uint32_t phase)
+{
+    /* Only retain the bits float represents exactly. This keeps the index below 2048. */
+    return dsp_lookup(prism_pm_sine, (float)(phase >> 8) * (1.0f / 8192.0f));
 }
 
 static inline uint32_t phase_word(float phase)

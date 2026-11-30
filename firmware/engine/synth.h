@@ -202,9 +202,11 @@ struct prism_delay_window prism_comb_window(const struct prism_voice *voice,
                                              const struct prism_render_params *params, unsigned filter);
 int prism_filter_mode(int model, int mode);
 enum prism_profile_stage { PRISM_OSC_TICKS, PRISM_FILTER_TICKS, PRISM_AMP_TICKS, PRISM_STAGE_COUNT };
+struct prism_tick_count { uint32_t ticks, count; };
 struct prism_profile {
     uint32_t (*clock)(void);
     uint32_t ticks[PRISM_STAGE_COUNT], samples, fast_ticks, fast_samples;
+    struct prism_tick_count uncoupled, coupled[2][PRISM_OSCS][PRISM_SOURCES - 1u], filter_fm[2];
 };
 unsigned prism_shared_mask(const struct prism_voice *voices, unsigned count,
                            const struct prism_render_params *params, unsigned allowed, unsigned first);

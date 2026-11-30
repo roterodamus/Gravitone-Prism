@@ -405,7 +405,7 @@ static void prepare_patch(void)
 enum { PERF_CONTROL, PERF_PREPARE, PERF_PRIMARY, PERF_WORKER, PERF_WAIT, PERF_OUTPUT, PERF_TOTAL, PERF_COUNT };
 static struct prism_profile lane_stats[2];
 static uint32_t perf_ticks[PERF_COUNT], last_worker_ticks;
-static unsigned perf_blocks, perf_round, perf_capture;
+static unsigned perf_blocks, perf_round, perf_capture, perf_voices, perf_notes;
 #ifdef PLAT_HOST
 static unsigned perf_test;
 #endif
@@ -602,6 +602,22 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         if (synth.voice[i].stage != PRISM_IDLE || synth.voice[i].tail != 0.0f) {
             active++;
             active_mask |= 1u << i;
+        }
+    }
+    if (perf_capture) {
+        perf_voices = perf_notes = 0;
+        for (unsigned i = 0; i < PRISM_VOICES; i++) {
+            const struct prism_voice *v = &synth.voice[i];
+            if (v->stage == PRISM_IDLE || v->stage == PRISM_RELEASE)
+                continue;
+            perf_voices++;
+            unsigned first = 1;
+            for (unsigned j = 0; j < i; j++) {
+                const struct prism_voice *prior = &synth.voice[j];
+                first &= prior->stage == PRISM_IDLE || prior->stage == PRISM_RELEASE ||
+                    prior->note != v->note || prior->source != v->source;
+            }
+            perf_notes += first;
         }
     }
     if (active) {
@@ -918,6 +934,15 @@ static void bench_frame(void);
 #include "src/bench/report.h"
 #endif
 
+/* Each transport line stays under the 43-character text payload. */
+static void profile_pair(void (*line)(const char *text), char *out, char *text,
+                         const struct prism_tick_count *measurement)
+{
+    out = append_number(append_text(out, " "), (int)measurement->ticks, 1);
+    append_number(append_text(out, " "), (int)measurement->count, 1);
+    line(text);
+}
+
 static void perf_report(void (*line)(const char *))
 {
     char text[88];
@@ -961,6 +986,26 @@ static void perf_report(void (*line)(const char *))
         out = append_number(append_text(out, " "), (int)lane_stats[lane].fast_samples, 1);
         append_number(append_text(out, " "), (int)lane_stats[lane].fast_ticks, 1);
         line(text);
+        out = append_number(append_text(text, "M85 U "), (int)lane, 1);
+        profile_pair(line, out, text, &lane_stats[lane].uncoupled);
+        for (unsigned type = 0; type < 2; type++) {
+            for (unsigned k = 0; k < PRISM_OSCS; k++) {
+                for (unsigned src = 0; src < PRISM_SOURCES - 1u; src++) {
+                    const struct prism_tick_count *cell = &lane_stats[lane].coupled[type][k][src];
+                    if (!cell->count)
+                        continue;
+                    out = append_number(append_text(text, type ? "M85 X " : "M85 C "), (int)lane, 1);
+                    out = append_number(append_text(out, " "), (int)k + 1, 1);
+                    out = append_number(append_text(out, " "), (int)src + 1, 1);
+                    profile_pair(line, out, text, cell);
+                }
+            }
+        }
+        for (unsigned k = 0; k < 2; k++) {
+            out = append_number(append_text(text, "M85 F "), (int)lane, 1);
+            out = append_number(append_text(out, " "), (int)k + 1, 1);
+            profile_pair(line, out, text, &lane_stats[lane].filter_fm[k]);
+        }
     }
 }
 
@@ -1008,5 +1053,8 @@ void app_log(void (*line)(const char *text))
     out = append_number(append_text(arp_line, "M7 ARP PEAK T24 "), (int)arp_peak_ticks, 1);
     append_number(append_text(out, " KEYS "), arp.count, 1);
     line(arp_line);
+    out = append_number(append_text(capacity, "M85 NOTES "), (int)perf_notes, 1);
+    append_number(append_text(out, " COPIES "), (int)perf_voices, 1);
+    line(capacity);
     perf_report(line);
 }

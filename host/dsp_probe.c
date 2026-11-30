@@ -2,6 +2,7 @@
 /* Same translation unit as the DSP, so the probes exercise the inlined paths. */
 #include "../firmware/engine/synth.c"
 #include <math.h>
+#include <string.h>
 #include <time.h>
 #if defined(__i386__) || defined(__x86_64__)
 #include <x86intrin.h>
@@ -74,6 +75,16 @@ int probe_churn(void)
             c.osc[j].coarse = random_value(49) - 24;
             c.osc[j].fine = random_value(201) - 100;
         }
+        c.route = random_value(2) ? PRISM_SINGLE : PRISM_PARALLEL;
+        for (unsigned k = 0; k < 2; k++) {
+            c.filter[k].fm_src = random_value(PRISM_SOURCES);
+            c.filter[k].fm_amt = random_value(201) - 100;
+        }
+        for (unsigned k = 0; k < PRISM_OSCS; k++)
+            for (unsigned src = 0; src < PRISM_OSCS; src++) {
+                c.fm_amount[k][src] = random_value(3) ? 0 : random_value(201) - 100;
+                c.fm_type[k][src] = random_value(2);
+            }
         if (i % (4 * BLOCK) == 0)
             prism_note_on(&synth, 0, random_value(128), (unsigned)random_value(127) + 1, PRISM_VOICES);
         if (i % (15 * BLOCK) == 0)
@@ -96,6 +107,107 @@ int probe_churn(void)
                     return 3;
         }
     }
+    return 0;
+}
+
+void probe_pm_sine(unsigned n, unsigned bin, float *out)
+{
+    /* The carrier and modulator use the same 32-bit phase clock. */
+    uint32_t phase = 0, step = phase_word((float)bin / (float)n);
+    for (unsigned i = 0; i < n; i++, phase += step) {
+        float modulation = pm_sine(3u * phase) * 0.078125f;
+        uint32_t offset = modulation < 0.0f
+            ? 0u - phase_word(-modulation) : phase_word(modulation);
+        out[i] = pm_sine(phase + offset);
+    }
+}
+
+int probe_pm_feedback(void)
+{
+    struct prism_controls c = {.sustain = 100};
+    struct prism_render_params p;
+    struct prism_synth s = {0};
+    float mix;
+    c.osc[0].wave = c.osc[1].wave = PRISM_SINE;
+    c.osc[0].level = c.osc[1].level = 70;
+    c.fm_amount[0][1] = c.fm_amount[1][0] = 50;
+    prism_note_on(&s, 0, 60, 100, 1);
+    struct prism_voice *v = &s.voice[0];
+    v->osc[0].phase = 0.25f;
+    prism_prepare(&c, &p);
+    prism_render_voices(v, 1, &p, &mix, 1);
+    if (v->previous[PRISM_SRC_OSC1] < 0.999f || v->previous[PRISM_SRC_OSC2] != 0.0f)
+        return 1;
+    prism_render_voices(v, 1, &p, &mix, 1);
+    return v->previous[PRISM_SRC_OSC2] < 0.99f;
+}
+
+int probe_sine_xmod(void)
+{
+    struct prism_controls c = {0};
+    struct prism_render_params p;
+    struct prism_voice voice = {0};
+    c.osc[0].wave = c.osc[1].wave = PRISM_SINE;
+    c.fm_amount[0][1] = 100;
+    c.fm_type[0][1] = 1;
+    prism_prepare(&c, &p);
+    voice.osc[0].wave = PRISM_SINE;
+    struct prism_osc reference = voice.osc[0];
+    struct model_frame frame = {.dt = 0.02f, .pm_scale = 1.0f};
+    for (unsigned i = 0; i < 2048; i++) {
+        float mod = random_bipolar(&rng);
+        voice.previous[PRISM_SRC_OSC2] = mod;
+        struct model_frame original = frame;
+        float factor = 1.0f + mod * (0.693147f + mod * (0.240227f + mod * 0.055504f));
+        original.dt = bounded(original.dt * factor, 0.000001f, 0.45f);
+        float expected = model_oscillator(&reference, &original, 0.0f);
+        float actual = coupled_oscillator(&voice, &p, 0, &frame, i, 0);
+        if (fabsf(actual - expected) > 1.0e-6f || voice.osc[0].phase != reference.phase)
+            return 1;
+    }
+    return 0;
+}
+
+static uint32_t profile_test_clock(void)
+{
+    static uint32_t ticks;
+    return ++ticks;
+}
+
+int probe_fm_profile(void)
+{
+    enum { FRAMES = 64 };
+    struct prism_controls c = {.sustain = 100};
+    struct prism_render_params p;
+    struct prism_synth s = {0};
+    struct prism_profile profile = {.clock = profile_test_clock};
+    float measured[FRAMES], plain[FRAMES];
+    c.osc[0].wave = c.osc[1].wave = PRISM_SINE;
+    c.osc[0].level = c.osc[1].level = 70;
+    prism_note_on(&s, 0, 60, 100, 1);
+    prism_prepare(&c, &p);
+    prism_render_lane_measured(s.voice, 1, &p, 0, measured, 0, 0, FRAMES, &profile, 1);
+    if (profile.uncoupled.count != 1 || !profile.uncoupled.ticks)
+        return 1;
+
+    c.route = PRISM_PARALLEL;
+    c.fm_amount[0][1] = 60;
+    c.fm_amount[1][0] = -60;
+    c.fm_type[1][0] = 1;
+    c.filter[0].fm_src = c.filter[1].fm_src = PRISM_SRC_OSC1;
+    c.filter[0].fm_amt = c.filter[1].fm_amt = 70;
+    prism_prepare(&c, &p);
+    struct prism_voice unmeasured = s.voice[0];
+    prism_render_lane_measured(s.voice, 1, &p, 0, measured, 0, 0, FRAMES, &profile, 1);
+    prism_render_voices(&unmeasured, 1, &p, plain, FRAMES);
+    if (profile.uncoupled.count != 1 || memcmp(measured, plain, sizeof plain))
+        return 2;
+    if (profile.coupled[0][0][PRISM_SRC_OSC2 - 1].count != 2 ||
+        profile.coupled[1][1][PRISM_SRC_OSC1 - 1].count != 2 ||
+        profile.coupled[0][1][PRISM_SRC_OSC1 - 1].count != 0)
+        return 3;
+    if (profile.filter_fm[0].count != 2 || profile.filter_fm[1].count != 2)
+        return 4;
     return 0;
 }
 
