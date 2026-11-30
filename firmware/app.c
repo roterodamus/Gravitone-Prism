@@ -6,6 +6,9 @@
 enum { PANEL_SOURCE = -1, MIDI_PER_BLOCK = 32 };
 static const uint32_t settings_magic = 0x30535250u;
 static int32_t values[PARAM_COUNT];
+#ifdef PRISM_M84_TRIAL
+unsigned prism_m84_flags;
+#endif
 #ifdef PRISM_TRIAL
 unsigned prism_trial_flags;
 #endif
@@ -371,6 +374,9 @@ static struct prism_controls read_controls(const int32_t *values)
 
 static void prepare_patch(void)
 {
+#ifdef PRISM_M84_TRIAL
+    prism_m84_flags = values[PARAM_GLOBAL_GLOW] >= 64 ? (unsigned)values[PARAM_GLOBAL_GLOW] - 64u : 0u;
+#endif
 #ifdef PRISM_TRIAL
     unsigned flags = values[PARAM_GLOBAL_GLOW] >= 64 ? (unsigned)values[PARAM_GLOBAL_GLOW] - 64u : 0u;
     if ((prism_trial_flags ^ flags) & 16u)
@@ -888,7 +894,8 @@ void app_init(void)
     patch_title(0);
     values[PARAM_POLY] = 8; /* New INIT. Sparse PRP1 files retain the historical default of four. */
     restore_settings();
-    values[PARAM_GLOBAL_GUARD] = 0;
+    /* The load guard is a session choice, including after an upgrade. */
+    values[PARAM_GLOBAL_GUARD] = param_defs[PARAM_GLOBAL_GUARD].def;
     if (selected_slot >= 0) {
         unsigned slot = (unsigned)selected_slot % PATCH_SLOTS;
         const uint8_t *bank = bank_data((unsigned)selected_slot / PATCH_SLOTS);

@@ -27,7 +27,7 @@ def measure(executable, fields, patch, notes, release, single_core):
         link.run(700)
         if single_core:
             assert "profile_single == 1" in " ".join(link.cmd("expect profile_single 1"))
-        for key, value in ({"POLY": 8} | patch).items():
+        for key, value in ({"POLY": 8, "GLOBAL_GUARD": 0} | patch).items():
             field = fields[key]
             value = field["enum"].index(value) + field["min"] if isinstance(value, str) else value
             assert device.set(field["id"], value) == value

@@ -995,3 +995,25 @@ int probe_m83_unison(void)
     prism_prepare(&c, &shared);
     return shared.share_ladder ? 4 : 0;
 }
+
+int probe_m84_ladder(void)
+{
+    static const float clips[] = {.16f, .25f, .29f, .42f};
+    for (unsigned i = 0; i < sizeof clips / sizeof *clips; i++) {
+        float clip = clips[i];
+        for (unsigned gain = 0; gain <= 128; gain++) {
+            float a = clip * 1.0e-6f * (float)gain;
+            for (int amplitude = -2048; amplitude <= 2048; amplitude++) {
+                float x = (float)amplitude * .03125f;
+                float q = fm_fabsf(x) * clip;
+                float diff = 1.0f + q - a;
+                float exact = a == 0.0f ? x / (1.0f + q)
+                    : x * 2.0f / (1.0f + q + a + fm_sqrtf(diff * diff + 4.0f * a));
+                float actual = ladder_input(x, a, clip);
+                if (!isfinite(actual) || fm_fabsf(actual - exact) > 1.0e-5f)
+                    return 1;
+            }
+        }
+    }
+    return 0;
+}

@@ -10,6 +10,10 @@ struct model_frame {
     float string_ap, string_damp;
     unsigned string_delay, economy, band, vowel;
     uint32_t table_step[2];
+#ifdef PRISM_M84_TRIAL
+    uint32_t animation_step, animation_depth;
+    unsigned animate;
+#endif
     float vowel_blend;
 };
 
@@ -228,6 +232,18 @@ static float model_sample(struct prism_model_state *osc, enum prism_wave wave, c
             float center = economy_lookup(table, phase_word(phase));
             if (!f->p2)
                 return center;
+#ifdef PRISM_M84_TRIAL
+            if (f->animate) {
+                uint32_t phase_lfo = osc->table_phase[0];
+                osc->table_phase[0] += f->animation_step;
+                unsigned ramp = phase_lfo >> 23;
+                unsigned triangle = ramp < 256u ? ramp : 511u - ramp;
+                uint32_t offset = (uint32_t)((int32_t)triangle - 127) * f->animation_depth;
+                uint32_t carrier = phase_word(phase);
+                float sides = economy_lookup(table, carrier + offset) + economy_lookup(table, carrier - offset);
+                return center * (1.0f - 0.8f * f->p2) + sides * (0.4f * f->p2);
+            }
+#endif
             uint32_t offset = phase_word(wrap_turn(f->offset));
             float sides = 0.0f;
             for (unsigned i = 0; i < 2; i++) {

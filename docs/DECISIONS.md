@@ -86,3 +86,6 @@
 - M8.3 / Share the settled Moog ladder for centered single-sine unison and keep group members on one render lane. This lowered the measured two-note unison load by 40%. Keep the original per-copy path wherever stereo spread or independent modulation needs it.
 - M8.3 / Use original interpolated cutoff, pitch and sine tables. The FM-1 measured lower primitive and whole-block cost, especially for sustained sine polyphony. Preserve the previous pitch calculation outside the measured octave range.
 - M8.3 / Retain rational saturation, first-order ADAA and quarter-rate reverb. The cubic saturator cost more in isolation. Midpoint-only clipping emitted more off-harmonic energy and the half-rate reverb increased measured block load.
+
+- M8.4 / Reset the guard to Unsafe at boot, including on upgrades. Safe remains available for the session through Performance. Keep the 90% Unsafe overload threshold and voice backoff.
+- M8.4 / Ship the bounded ladder shortcut where its error stays below the threshold. Keep the animated oscillator and phase-send variants in the A/B image because they missed the whole-block retention criteria.

@@ -45,6 +45,7 @@ def main(executable):
         assert dict(struct.iter_unpack("<Hh", raw[4:]))[pid] == level["min"]
         print(f"Companion: {len(schema)} schema entries, defaults, clamping and saved settings readback")
         fields = {p["key"]: p for p in schema}
+        assert device.set(fields["GLOBAL_GUARD"]["id"], 0) == 0
         device.set(fields["POLY"]["id"], 8)
         for osc in range(1, 4):
             device.set(fields[f"OSC{osc}_LEVEL"]["id"], 100)

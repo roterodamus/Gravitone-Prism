@@ -113,6 +113,7 @@ if __name__ == "__main__":
     assert dsp.probe_churn() == 0
     shared = dsp.probe_m83_unison()
     assert shared == 0, shared
+    assert dsp.probe_m84_ladder() == 0
     assert dsp.probe_filter(0, 60, 45, 20, 110) > 10 * dsp.probe_filter(0, 60, 45, 20, 8000)
     assert dsp.probe_filter(2, 100, 100, 100, 0) < 0.001
     assert dsp.probe_filter(1, 100, 100, 100, 0) < 0.001

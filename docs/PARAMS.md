@@ -520,4 +520,4 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 642 | PERFORMANCE | K1 | CEILING | 0 | 3 | 1 |  | 4, 8, 12, 16 | 0 |
 | 643 | PERFORMANCE | K2 | RATE | 0 | 1 | 0 |  | 44.1 KHZ, 22.05 KHZ | 0 |
 | 644 | PERFORMANCE | K3 | OSC | 0 | 1 | 0 |  | FULL, ECONOMY | 0 |
-| 645 | PERFORMANCE | K4 | GUARD | 0 | 1 | 0 |  | SAFE, UNSAFE | 0 |
+| 645 | PERFORMANCE | K4 | GUARD | 0 | 1 | 1 |  | SAFE, UNSAFE | 0 |

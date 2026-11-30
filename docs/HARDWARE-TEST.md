@@ -224,3 +224,11 @@ Install [M8.3 offline](../build/gravitone-m8.3-offline.zip) with **Also install 
 - [ ] Sustain 16 sine notes at 44.1 kHz and check CPU and xruns on the final build. The A/B comparison held all 16 pitches and measured a drop from 38.15% to 35.04% of the block.
 - [ ] Sweep cutoff on a resonant patch with key tracking and filter envelope. Try mono glide at both rates and listen for stepping or pitch errors.
 - [ ] Recall a patch with Hard distortion and reverb. Check its tone, reverb tail and transition to a dry patch.
+
+## M8.4 guard default and ladder shortcut
+
+Install [M8.4 offline](../build/gravitone-m8.4-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] Verify the final build boots in Unsafe after upgrading. Select Safe, recall a patch, then power-cycle. Confirm recall preserves Safe for the session and the next boot selects Unsafe.
+- [ ] Play a low-cutoff patch with resonance high. Sweep cutoff and drive at both engine rates and listen for steps or changes in the filter ring.
+- [ ] On a heavy patch in Unsafe, add notes until the guard reduces polyphony. Release the chord and check that the engine responds normally to the next notes. Record any xruns.

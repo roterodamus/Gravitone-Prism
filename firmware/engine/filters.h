@@ -77,10 +77,12 @@ static inline __attribute__((always_inline)) float ladder_input(float x, float f
 {
     float q = fm_fabsf(x) * clip;
     float a = feedback_gain;
+    /* The error in x/(1+q+a) is bounded by 4*a/(27*clip).
+     * Leave a margin for float rounding at the boundary. */
+    if (a == 0.0f || (M84_OPT_ENABLED(OPT_LADDER_BOUND) && a <= clip * 6.0e-5f))
+        return x / (1.0f + q + a);
     float diff = 1.0f + q - a;
-    /* Smaller root of the nonlinear feedback equation, expressed as a quotient. */
-    return a == 0.0f ? x / (1.0f + q)
-        : x * 2.0f / (1.0f + q + a + fm_sqrtf(diff * diff + 4.0f * a));
+    return x * 2.0f / (1.0f + q + a + fm_sqrtf(diff * diff + 4.0f * a));
 }
 
 static inline __attribute__((always_inline)) float ladder_step(float input, float state[4], const struct prism_filter *p)

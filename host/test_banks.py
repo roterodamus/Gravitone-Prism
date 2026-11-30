@@ -83,8 +83,11 @@ def main(exe):
         link.run(100)
         assert any("preset_bank == 0" in line for line in link.cmd("expect preset_bank 0"))
         assert device.get([1, 9]) == {1: 25, 9: 100}
+        assert device.get([645])[645] == 1  # GLO Guard starts in Unsafe.
+        assert device.set(645, 0) == 0
         link.cmd("turn 2 1")
         link.run(100)
+        assert device.get([645])[645] == 0  # Patch recall leaves the live guard choice intact.
         assert device.get([1, 9, 45]) == {1: 82, 9: 65, 45: 4}
         assert any("patch_slot == 0" in line for line in link.cmd("expect patch_slot 0"))
         device.set(1, 71)

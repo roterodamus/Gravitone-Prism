@@ -24,13 +24,17 @@ def float_table(name, values):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--trial", action="store_true", help="build the live A/B comparison app")
-    trial = cli.parse_args().trial
+    cli.add_argument("--m84", action="store_true", help="build the M8.4 live A/B comparison app")
+    args = cli.parse_args()
+    trial = args.trial or args.m84
     flag = "PRISM_TRIAL" if trial else "PRISM_BENCH"
     identity = "FM-1_8498" if trial else "FM-1_8499"
     version = "DSP TRIAL" if trial else "DSP BENCH"
+    if args.m84:
+        flag, identity, version = "PRISM_M84_TRIAL", "FM-1_8497", "M84 TRIAL"
     for tool in ("gen_splash.py", "gen_panel_fonts.py"):
         subprocess.run([sys.executable, ROOT / "tools" / tool], check=True)
-    output = OUTPUT / "trial" if trial else OUTPUT
+    output = OUTPUT / "m84" if args.m84 else OUTPUT / "trial" if trial else OUTPUT
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="work-", dir=output) as folder:
         app = Path(folder) / "firmware"

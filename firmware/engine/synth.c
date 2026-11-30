@@ -896,6 +896,11 @@ static void voice_pitch(struct model_frame *f, const struct prism_voice *v, cons
         while (band < 7u && dt * 1.09f * (float)(2u << band) < 0.46f)
             band++;
         f->band = band;
+#ifdef PRISM_M84_TRIAL
+        f->animate = M84_OPT_ENABLED(OPT_ANIMATION) && !p->mod_osc[k];
+        f->animation_step = phase_word(dt * (0.001f + 0.018f * f->p1));
+        f->animation_depth = (uint32_t)(f->p1 * 6500000.0f);
+#endif
         f->table_step[0] = phase_word(dt * (1.0f - 0.052f * f->p1));
         f->table_step[1] = phase_word(dt * (1.0f + 0.052f * f->p1));
     } else if (uses_model(v, p, k, PRISM_SUPERSAW)) {
@@ -1088,6 +1093,25 @@ static unsigned render_shared_ladder(struct prism_voice *voices, unsigned mask, 
     return i * used;
 }
 
+#ifdef PRISM_M84_TRIAL
+static float phase_only_oscillator(struct prism_voice *v, unsigned k, const struct prism_render_params *p,
+                                   struct model_frame *frame, int paired)
+{
+    const struct prism_mod_send *sends = p->send[k];
+    unsigned count = p->mod_osc[k], i = 0;
+    float phase = 0.0f;
+    if (paired)
+        for (; i + 1u < count; i += 2) {
+            phase += v->previous[sends[i].source] * sends[i].phase;
+            phase += v->previous[sends[i + 1u].source] * sends[i + 1u].phase;
+        }
+    for (; i < count; i++)
+        phase += v->previous[sends[i].source] * sends[i].phase;
+    phase = bounded(phase, -0.5f, 0.5f) * bounded((0.23f - frame->dt) * 5.0f, 0.0f, 1.0f);
+    return model_oscillator(&v->osc[k], frame, phase);
+}
+#endif
+
 void prism_render_lane_measured(struct prism_voice *voices, unsigned count, const struct prism_render_params *base_params,
                            const struct prism_render_params *const *per_voice,
                            float *mix, float *right, float *mod, unsigned frames,
@@ -1134,6 +1158,14 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
         float note = glide_pitch(v, p, gliding ? 16u : 0u);
         float pitch = tuning * pitch_ratio((note - 69.0f) / 12.0f);
         struct model_frame f[PRISM_OSCS] = {{0}};
+#ifdef PRISM_M84_TRIAL
+        unsigned phase_only = 0;
+        int pair_sends = M84_OPT_ENABLED(OPT_PHASE_UNROLL);
+        if (M84_OPT_ENABLED(OPT_PHASE_SEND))
+            for (unsigned k = 0; k < PRISM_OSCS; k++)
+                if (p->mod_osc[k] && !p->xmod_osc[k])
+                    phase_only |= 1u << k;
+#endif
         for (unsigned k = 0; k < PRISM_OSCS; k++) {
             struct prism_osc *osc = &v->osc[k];
             if (!(p->enabled & (1u << k))) {
@@ -1215,7 +1247,11 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                 }
                 for (unsigned k = 0; k < PRISM_OSCS; k++) {
                     if (p->enabled & (1u << k)) {
-                        float y = p->mod_osc[k] ? coupled_oscillator(v, p, k, &f[k], i)
+                        float y =
+#ifdef PRISM_M84_TRIAL
+                            (phase_only & (1u << k)) ? phase_only_oscillator(v, k, p, &f[k], pair_sends) :
+#endif
+                            p->mod_osc[k] ? coupled_oscillator(v, p, k, &f[k], i)
                             : model_oscillator(&v->osc[k], &f[k], 0.0f);
                         source[PRISM_SRC_OSC1 + k] = y;
                         signal += p->levels[k] * y;

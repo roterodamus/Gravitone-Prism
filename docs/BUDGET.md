@@ -656,3 +656,25 @@ Reverb output-stage cost rose from 11,742 to 15,141 ticks when its network moved
 The A/B image is reproducible with `python3 tools/build_dsp_bench.py --trial`. In that temporary app, LED DIM 64 plus a bitmask selects the trial paths. Bits 1, 2, 4, 8 and 16 select shared unison, cutoff LUT, exp2 LUT, sine LUT and half-rate reverb respectively. Use live values for the trials so the comparison setting stays out of the saved settings. The USB session restored M8.2, restored all 516 live parameters and verified the saved settings and four banks byte-for-byte. [Per-case device report](../build/gravitone-dsp-bench/device-report.txt) · [Full-audio readings](../build/gravitone-dsp-bench/end-to-end.txt)
 
 Final app `FM-1_848300` uses 370,976 bytes of flash and 402,536 bytes of packed SRAM. The build measured 6,552 bytes of RAM code, 116,064 bytes of static data and BSS, and 279,912 bytes of pool. Free packed SRAM is 72,600 bytes. The isolated benchmark and A/B controls are excluded from that image.
+
+## M8.4 bounded ladder solve
+
+The B36014 FM-1 ran an A/B image with M8.3 DSP selected for each baseline and one candidate enabled at a time. Each pair used Safe at 44.1 kHz with the same eight input notes and patch settings. The table gives the median of three steady intervals at the 24 MHz timer. The CPU fraction uses the 256-frame audio deadline. Notes were counted from the USB audio fundamentals. All Safe trials added zero xruns and zero core failures.
+
+| Fixture and candidate | Sounding notes | Primary / worker ticks before → after | Total ticks before → after | Notes per CPU point before → after | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Triple Economy Supersaw, waveform animation | 4 | 82,210 / 76,084 → 81,735 / 75,682 | 85,367 → 84,980 | 0.0653 → 0.0656 | 0.5% faster, hold |
+| Resonant ladder, cutoff 47, resonance 75, drive 50 | 8 | 26,678 / 24,104 → 23,100 / 20,867 | 30,350 → 26,730 | 0.3672 → 0.4170 | 11.9% faster, keep |
+| Resonant ladder, cutoff 87, resonance 75, drive 50 | 8 | 26,340 / 23,717 → 26,289 / 23,713 | 30,019 → 29,866 | 0.3713 → 0.3732 | Wide-cutoff control, exact solve |
+| Three coupled sines, phase-only send loop | 3 | 77,466 / 36,365 → 75,774 / 35,603 | 80,304 → 78,631 | 0.0520 → 0.0532 | 2.1% faster, hold |
+| Same coupled patch, two sends per iteration | 3 | 77,466 / 36,365 → 74,618 / 35,047 | 80,304 → 77,468 | 0.0520 → 0.0540 | 3.5% faster, hold |
+
+The renderer recorded session-wide peaks of 129,413 ticks on attack and 90,638 on steady blocks. Those counters are cumulative across the comparisons. The largest steady-interval averages among the three low-cutoff ladder repeats were 30,384 and 26,867 ticks. The trial build used 402,572 of 475,136 bytes packed SRAM and had 72,564 bytes free.
+
+For normalized feedback gain `a`, clip coefficient `c`, and `q = abs(x)*c`, the shortcut uses `x/(1+q+a)`. The absolute error against the quadratic solution is bounded by `4*a/(27*c)`. The release requires `a <= c*0.000060` to leave a rounding margin. Larger feedback gains use the existing square-root solve. A host sweep compares the implementation both sides of the threshold, including all four applicable clip coefficients. This is a shortcut for the current ladder equation inspired by explicit nonlinear ladder research. [D’Angelo and Välimäki](https://research.spa.aalto.fi/publications/papers/ieee-taslp-2014-moog/)
+
+The waveform animation trial used a carrier and complementary phase-offset taps, and changed the fundamental levels in the USB capture. It skipped coupled oscillators. The existing Economy Supersaw met a similar block time with the same four sounding notes. The compiler emitted arithmetic/load pairs in the device build, and two-send unrolling remained below the 5% retention threshold. [Waveform animation paper](https://www.dafx14.fau.de/papers/dafx14_joseph_timoney_examining_the_oscillator_.pdf) · [pi32v2 reference](https://github.com/jvitkauskas/pi32v2-isa/blob/main/docs/ISA.md)
+
+Rebuild the comparison image with `python3 tools/build_dsp_bench.py --m84`. In the comparison app, LED DIM 64 selects the M8.3 DSP baseline. Add 1 for animation, 2 for the ladder shortcut, 4 for the phase-only send loop, and 8 alongside 4 for two-way unrolling. Set Safe explicitly for DSP comparisons. The temporary image booted in Unsafe over the installed M8.3 settings. In a separate Unsafe Full triple-Supersaw ramp, the load guard reduced its cap from 16 to 3 with zero added xruns. [USB measurements](../build/gravitone-m84/measurements.txt)
+
+Final build `FM-1_848400` uses 371,052 bytes of app flash and 402,536 bytes of packed SRAM, with 72,600 bytes free. RAM code uses 6,564 bytes, static data and BSS use 116,048 bytes, and the pool uses 279,912 bytes.

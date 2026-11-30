@@ -11,6 +11,17 @@ extern unsigned prism_trial_flags;
 #define PRISM_OPT_ENABLED(bit) ((OPT_UNISON | OPT_CUTOFF | OPT_PITCH | OPT_SINE) & (bit))
 #endif
 
+/* The next performance pass is enabled only in its dedicated A/B image. */
+enum { OPT_ANIMATION = 1, OPT_LADDER_BOUND = 2, OPT_PHASE_SEND = 4, OPT_PHASE_UNROLL = 8 };
+#ifdef PRISM_M84_TRIAL
+extern unsigned prism_m84_flags;
+#define M84_OPT_ENABLED(bit) (prism_m84_flags & (bit))
+#elif defined(PRISM_BENCH) || defined(PRISM_TRIAL)
+#define M84_OPT_ENABLED(bit) 0
+#else
+#define M84_OPT_ENABLED(bit) (OPT_LADDER_BOUND & (bit))
+#endif
+
 #include "dsp_tables.h"
 
 static inline __attribute__((always_inline)) float dsp_lookup(const float *table, float position)

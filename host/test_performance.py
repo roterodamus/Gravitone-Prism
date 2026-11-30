@@ -30,6 +30,8 @@ def run(exe, folder):
         for note in range(55, 71):
             script.extend([f"midi USB 90 {note:02x} 64", "wait 8"])
 
+    script.extend(["tap GLO", "turn SELECT 4", "said GUARD UNSAFE", "tap GLO"])
+    setting("GLOBAL_GUARD", 0)
     setting("GLOBAL_CEILING", 3)
     setting("POLY", 16)
     chord()
@@ -54,8 +56,10 @@ def run(exe, folder):
     script.append("midi USB B0 40 7F")
     script.extend(f"midi USB 80 {note:02x} 00" for note in range(55, 71))
     script.extend(["wait 200", "expect voices 4", "midi USB B0 40 00", "wait 500", "expect voices 0",
-                   "tap SAVE", "reboot", "wait 700", "listen", "tap GLO", "turn SELECT 4",
-                   "said PERFORMANCE CEILING 16, RATE 22.05 KHZ, OSC ECONOMY, GUARD SAFE"])
+                   "wait 100"])
+    setting("GLOBAL_GUARD", 0)
+    script.extend(["tap SAVE", "reboot", "wait 700", "listen", "tap GLO", "turn SELECT 4",
+                   "said PERFORMANCE CEILING 16, RATE 22.05 KHZ, OSC ECONOMY, GUARD UNSAFE"])
     # Measure one envelope and a low physical string through the complete voice/output chain.
     setting("FILTER_ROUTE", "SINGLE")
     setting("F1_MODEL", 0)
@@ -106,7 +110,7 @@ def run(exe, folder):
         period = max(range(600, 750), key=correlation)
         assert abs(44100/period - 65.406) < 1.5, (rate, period)
     assert all(abs(a-b) <= 2 for a,b in zip(*durations)), durations
-    print("Sixteen distinct pitches at both rates, shared delay exhaustion, sustain and Safe reboot passed")
+    print("Sixteen distinct pitches at both rates, shared delay exhaustion, sustain and Unsafe reboot passed")
 
 
 if __name__ == "__main__":
