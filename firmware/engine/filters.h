@@ -130,7 +130,7 @@ static inline float diode_step(float input, float state[4], const struct prism_f
     return p->mode == 3 ? tap[1] : tap[3];
 }
 
-static inline float svf_step(float input, float z[2], float g, float q, float inv, float *low)
+static inline __attribute__((always_inline)) float svf_step(float input, float z[2], float g, float q, float inv, float *low)
 {
     float band = (z[0] + g * (input - z[1])) * inv;
     *low = z[1] + g * band;
@@ -223,7 +223,7 @@ static int filter_ramp_start(struct prism_filter *filter, struct prism_filter_st
     return 1;
 }
 
-static inline void filter_ramp_step(struct prism_filter *f, const struct filter_ramp *step)
+static inline __attribute__((always_inline)) void filter_ramp_step(struct prism_filter *f, const struct filter_ramp *step)
 {
     for (unsigned k = 0; k < 4; k++)
         f->g[k] += step->g[k];

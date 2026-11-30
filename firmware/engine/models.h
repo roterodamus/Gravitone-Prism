@@ -30,7 +30,7 @@ static inline float economy_lookup(const int16_t *table, uint32_t phase)
     return (float)(table[i] + ((delta * fraction + 16384) >> 15)) * (1.0f / 32768.0f);
 }
 
-static inline float pm_sine(uint32_t phase)
+static inline __attribute__((always_inline)) float pm_sine(uint32_t phase)
 {
     /* Only retain the bits float represents exactly. This keeps the index below 2048. */
     return dsp_lookup(prism_pm_sine, (float)(phase >> 8) * (1.0f / 8192.0f));

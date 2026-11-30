@@ -261,3 +261,12 @@ Install [M8.7 offline](../build/gravitone-m8.7-offline.zip) with **Also install 
 - [x] USB confirmed 32 uncoupled notes and clean replacement tests at 26 PM notes, 18 mixed notes and four unison groups.
 - [x] Collected kernel and general renderer counts from all 19 stored test patches.
 - [ ] Listen to strong mixed XMOD and note replacements for the fixed-point tone and attack.
+
+## M8.8 RAM voice blocks and stereo output
+
+Install [M8.8 offline](../build/gravitone-m8.8-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] Confirm the splash and recall a saved patch after installation.
+- [x] USB benchmarked all 19 stored slots at 8 and 16 requested notes on M8.7, then verified the clean release loads in the budget table.
+- [x] The release sustained 22 dense PM notes with dynamic Moog F3, distortion and reverb in Unsafe with zero new xruns.
+- [ ] Listen to a filter-envelope sweep, a stereo Fold patch and the F3/distortion fixture on the physical outputs.

@@ -109,3 +109,11 @@
 - M8.7 / Render steal tails in the fused loops. This keeps more copies sounding through replacements. Retain the previous fade rate and panning in the kernel.
 - M8.7 / Report sampled kernel and general voice-block counts for the selected patch, and clear them on recall. Use the observed bank inventory to prioritize simple Moog and stereo dual-filter coverage.
 - M8.7 / Drop CPU2 output pipelining. It shortened the 20-note block by 1,717 ticks at the cost of one block of latency. Both paths passed at 20 notes and overloaded at 22.
+
+- M8.8 / Measure all 19 stored slots at 8 and 16 MIDI requests with their original routing, effects and arp. Rank candidates by covered patches times matched-load tick savings. Separate clean requests establish the baseline capacities behind the overload snapshots.
+- M8.8 / Ship RAM loops for sine keyfollow, triangle, pulse with sub, saw, and basic two- and three-oscillator Moog stacks. Preserve bandlimiting and the 16-sample cutoff cadence. Keep the existing generic path when a required model or envelope cannot use the closed RAM loop.
+- M8.8 / Use RAM for the block-specialized sparse sine PM path and the stereo basic/Fold F1/F2 path. The former adds two notes to each of A001–C001. The latter doubled Stereo Ember from four to eight. Full supersaw stereo stayed at two notes and was dropped.
+- M8.8 / Retain the existing F3 coefficient hold and square root. A 16-sample ramp increased output cost, and the cheaper root added no sounding voices. The existing left and right filters already share coefficient calculations.
+- M8.8 / Drop the no-division ADAA trial. Its exact same-region cases lowered output ticks and had the same 20-note limit.
+- M8.8 / Split Moog F3 and distortion state by channel after the voice join. The same-block CPU2 job and shared coefficient schedule raised the effects fixture from 20 to 22 notes. Reverb remains on the primary after joining.
+- M8.8 / Defer the oscillator state union. The 32-bit layout estimate saves 11,520 B across the two lanes. A tag-aware model-switch and rollback rewrite is needed before testing a capacity improvement.

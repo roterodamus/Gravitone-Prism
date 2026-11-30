@@ -680,6 +680,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         else
             memset(history[2], 0, sizeof history[2]);
     }
+    if (FM1B_CPU2 && !plat_cpu2_on())
+        prism_output_worker_set(0, 0);
     prism_output_chain(&synth, &active_params, &active_fx, lr, mix_a[0], mix_a[1], mix_b[0], mix_b[1],
                     active_params.global_source ? mod_a : 0, active_params.global_source ? mod_b : 0,
                     n, master_q12, values[PARAM_LEVEL], values[PARAM_PAN]);
@@ -875,6 +877,11 @@ int app_file_busy(void)
     return app_notes_held();
 }
 
+static int output_worker_dispatch(void (*job)(uint32_t), uint32_t frames)
+{
+    return FM1B_CPU2 && plat_cpu2_on() && plat_cpu2_run(job, frames);
+}
+
 void app_init(void)
 {
     memset(&prism_ui, 0, sizeof prism_ui);
@@ -895,8 +902,8 @@ void app_init(void)
     load_cap = PRISM_VOICES;
     last_complexity = last_fx_cost = headroom_blocks = 0;
     prism_init_models();
-    if (FM1B_CPU2)
-        plat_cpu2_set(1);
+    if (FM1B_CPU2 && plat_cpu2_set(1) == 0)
+        prism_output_worker_set(output_worker_dispatch, plat_cpu2_wait);
     for (unsigned i = 0; i < PARAM_COUNT; i++)
         values[i] = param_defs[i].def;
     memset(learned_cc, 0, sizeof learned_cc);

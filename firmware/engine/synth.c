@@ -131,7 +131,7 @@ void prism_contour_gate(struct prism_contour *env, int trigger, int held)
     }
 }
 
-static inline float contour_step(struct prism_contour *env, const struct prism_adsr *rates)
+static inline __attribute__((always_inline)) float contour_step(struct prism_contour *env, const struct prism_adsr *rates)
 {
     switch (env->stage) {
     case PRISM_ATTACK:
@@ -396,7 +396,7 @@ void prism_stop_source(struct prism_synth *s, const struct prism_controls *c, un
         mono_key(s, c, limit, s->held_count > 0);
 }
 
-static inline float blep(float phase, float dt, float inverse_dt)
+static inline __attribute__((always_inline)) float blep(float phase, float dt, float inverse_dt)
 {
     if (phase < dt) {
         float x = 1.0f - phase * inverse_dt;
@@ -409,7 +409,7 @@ static inline float blep(float phase, float dt, float inverse_dt)
     return 0.0f;
 }
 
-static inline float blamp(float phase, float dt, float inverse_dt)
+static inline __attribute__((always_inline)) float blamp(float phase, float dt, float inverse_dt)
 {
     float distance = phase < 0.5f ? phase : 1.0f - phase;
     if (distance >= dt)
@@ -418,13 +418,13 @@ static inline float blamp(float phase, float dt, float inverse_dt)
     return (dt * (1.0f / 3.0f)) * x * x * x;
 }
 
-static inline float shifted(float phase, float offset)
+static inline __attribute__((always_inline)) float shifted(float phase, float offset)
 {
     float result = phase - offset;
     return result < 0.0f ? result + 1.0f : result;
 }
 
-static inline float wave_sample(enum prism_wave wave, float phase, float dt, float inv, float width)
+static inline __attribute__((always_inline)) float wave_sample(enum prism_wave wave, float phase, float dt, float inv, float width)
 {
     switch (wave) {
     case PRISM_TRI:
@@ -1038,6 +1038,8 @@ static PRISM_HOT unsigned render_sine_ladder(struct prism_voice *v, const struct
 }
 
 #include "ram_sines.h"
+#include "ram_voice_block.h"
+#include "ram_sparse_pm.h"
 
 static int share_voice(const struct prism_voice *v, const struct prism_render_params *p)
 {
@@ -1268,6 +1270,24 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
             !p->amp_adsr.extended && !p->filter_env &&
             v->stage != PRISM_IDLE && render_ram_sines(v, p, f, filter, dynamic, mix, right, frames, profile))
             continue;
+        if (!mod && !gliding && v->stage != PRISM_IDLE) {
+            if (!p->coupled && (p->route == PRISM_SINGLE || p->route == PRISM_STEREO)) {
+                float sub = pitch * p->sub_step;
+                struct block_voice block = {filter, ramp, f, dynamic, sliding, sub,
+                    (p->enabled & 8u) ? 1.0f / sub : 0.0f, bounded(p->sub_width, sub, 1.0f - sub)};
+                if (p->filter_env)
+                    prism_contour_gate(&v->filter_env, 0, v->stage != PRISM_RELEASE);
+                if (try_voice_block(v, p, &block, mix, right, frames, profile)) {
+                    if (measure_block) {
+                        profile->uncoupled.ticks += clock() - block_start;
+                        profile->uncoupled.count++;
+                    }
+                    continue;
+                }
+            } else if (!sliding && !v->tail && try_sparse_pm(v, p, f, filter, mix, right, frames, pitch, profile)) {
+                continue;
+            }
+        }
         if (clock)
             profile->general_blocks++;
         int steady = !p->amp_adsr.extended && v->stage == PRISM_SUSTAIN && v->env == p->sustain;
@@ -1491,6 +1511,7 @@ static PRISM_HOT void output_dry(int32_t *stereo, const float *a, const float *a
 }
 
 #include "fx_impl.h"
+#include "output_split.h"
 
 void prism_output_chain(struct prism_synth *synth, const struct prism_render_params *p,
                         const struct prism_fx_config *fx, int32_t *stereo,
@@ -1549,6 +1570,11 @@ void prism_output_chain(struct prism_synth *synth, const struct prism_render_par
 
     if (!filter_on && !fx_model && !effects) {
         PRISM_HOT_CALL(output_dry)(stereo, a, ar, b, br, frames, ramp);
+        return;
+    }
+    if (output_worker_run && filter_on && filter.model == PRISM_MOOG && !sliding && frames == 256u) {
+        output_split(synth, p, fx, stereo, a, ar, b, br, mod_a, mod_b, ramp,
+                     filter, dynamic, note, fx_model, effects, frames);
         return;
     }
     for (unsigned i = 0; i < frames; i++) {

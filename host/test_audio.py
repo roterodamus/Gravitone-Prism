@@ -142,6 +142,9 @@ if __name__ == "__main__":
     assert fm_profile == 0, fm_profile
     assert dsp.probe_pm_feedback() == 0
     assert dsp.probe_sine_xmod() == 0
+    voice_blocks = dsp.probe_ram_voice_blocks()
+    assert voice_blocks == 0, voice_blocks
+    assert dsp.probe_split_output() == 0
     ram_render = dsp.probe_ram_render()
     assert ram_render == 0, ram_render
     assert dsp.probe_filter(0, 60, 45, 20, 110) > 10 * dsp.probe_filter(0, 60, 45, 20, 8000)

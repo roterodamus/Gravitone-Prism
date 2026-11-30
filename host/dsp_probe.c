@@ -210,6 +210,73 @@ int probe_pm_feedback(void)
     return v->previous[PRISM_SRC_OSC2] < 0.99f;
 }
 
+int probe_ram_voice_blocks(void)
+{
+    enum { BLOCK = 256, BLOCKS = 1723 };
+    const enum prism_wave waves[] = {PRISM_SINE, PRISM_TRI, PRISM_PULSE, PRISM_SAW, PRISM_FOLD, PRISM_SAW, PRISM_SINE};
+    for (unsigned fixture = 0; fixture < sizeof waves / sizeof *waves; fixture++) {
+        struct prism_controls c = {.cutoff = 73, .resonance = 38, .drive = 40, .attack = 22,
+            .decay = 40, .sustain = 83, .release = 12, .filter_adsr = {8, 32, 60, 14}};
+        c.osc[0].wave = waves[fixture];
+        c.osc[0].level = 73;
+        c.osc[0].p1 = 58;
+        c.osc[0].p2 = 37;
+        c.osc[0].width = 45;
+        c.filter[0].key = 37;
+        c.filter[0].env_amt = 56;
+        if (fixture == 2) {
+            c.sub_level = 20;
+            c.sub_width = 55;
+        }
+        if (fixture == 4 || fixture == 5) {
+            c.osc[1].wave = PRISM_HYBRID;
+            c.osc[1].level = 44;
+            c.osc[1].p1 = 35;
+        }
+        if (fixture == 4) {
+            c.route = PRISM_STEREO;
+            c.filter[0].model = PRISM_SALLEN_KEY;
+            c.filter[1].model = PRISM_BIQUAD;
+            c.filter[1].cutoff = 64;
+            c.filter[1].resonance = 47;
+        }
+        if (fixture == 6) {
+            c.osc[1].wave = c.osc[2].wave = PRISM_SINE;
+            c.fm_amount[0][1] = 3;
+            c.fm_amount[1][1] = -15;
+            c.fm_amount[2][1] = 99;
+            c.sub_level = 18;
+            c.noise_level = 8;
+            c.ring_level = 39;
+            c.ring_mix = 86;
+        }
+        struct prism_render_params p;
+        prism_prepare(&c, &p);
+        struct prism_synth s = {0};
+        prism_note_on(&s, 0, 48, 97, 1);
+        struct prism_voice ref = s.voice[0];
+        struct prism_profile profile = {.clock = profile_test_clock};
+        for (unsigned i = 0; i < BLOCKS; i++) {
+            if (i == 1500u) {
+                s.voice[0].stage = ref.stage = PRISM_RELEASE;
+                s.voice[0].tail = ref.tail = -0.15f;
+            }
+            float a[BLOCK], ar[BLOCK], b[BLOCK], br[BLOCK], unused_mod[BLOCK];
+            /* A modulation buffer selects the general renderer. Source OFF writes zero to it. */
+            prism_render_lane(&ref, 1, &p, a, ar, unused_mod, BLOCK);
+            prism_render_lane_measured(s.voice, 1, &p, 0, b, br, 0, BLOCK, &profile, 1);
+            if (memcmp(a, b, sizeof a) || memcmp(ar, br, sizeof ar))
+                return 1 + (int)fixture;
+            for (unsigned k = 0; k < BLOCK; k++)
+                if (!isfinite(b[k]) || fabsf(b[k]) > 8.0f)
+                    return 10 + (int)fixture;
+        }
+        if (profile.kernel_blocks < 1500u)
+            return 20 + (int)fixture;
+    }
+    return 0;
+}
+
 int probe_sine_xmod(void)
 {
     struct prism_controls c = {0};
@@ -1006,6 +1073,57 @@ static struct prism_fx_config m5_fx(void)
         .reverb_mix=.45f, .room=.7f, .damp=.55f, .pre=110.0f,
         .threshold=-18.0f, .ratio=.75f, .makeup=1.0f, .attack=.004f, .release=.0004f, .knee=6.0f,
     };
+}
+
+static int run_output_job(void (*job)(uint32_t), uint32_t frames)
+{
+    job(frames);
+    return 1;
+}
+
+static int wait_output_job(void)
+{
+    static unsigned calls;
+    /* Exercise successful commits and dropped jobs that must be rendered again. */
+    return (++calls & 1u) ? 0 : -1;
+}
+
+int probe_split_output(void)
+{
+    enum { BLOCK = 256 };
+    static struct prism_fx_storage memory[2];
+    struct prism_synth baseline = {.fx.memory = &memory[0], .env5_note = 55};
+    struct prism_synth candidate = {.fx.memory = &memory[1], .env5_note = 55};
+    struct prism_controls c = {.f3_on = 1, .dist_type = PRISM_HARD, .dist_amount = 55, .dist_mix = 60,
+        .env5_adsr = {25, 40, 35, 58}};
+    c.filter[2] = (struct prism_filter_control){.model = PRISM_MOOG, .cutoff = 67, .resonance = 45,
+        .drive = 20, .key = 37, .env_amt = 50};
+    struct prism_render_params p;
+    prism_prepare(&c, &p);
+    prism_contour_gate(&baseline.env5, 1, 1);
+    candidate.env5 = baseline.env5;
+    struct prism_fx_config fx = m5_fx();
+    fx.mask = PRISM_FX_REVERB;
+    for (unsigned i = 0; i < 1723u; i++) {
+        float left[BLOCK], right[BLOCK], zero[BLOCK] = {0};
+        int32_t a[2 * BLOCK], b[2 * BLOCK];
+        for (unsigned k = 0; k < BLOCK; k++) {
+            left[k] = 1.9f * random_bipolar(&rng);
+            right[k] = 1.7f * random_bipolar(&rng);
+        }
+        if (i == 1000u) {
+            prism_contour_gate(&baseline.env5, 0, 0);
+            prism_contour_gate(&candidate.env5, 0, 0);
+        }
+        prism_output_worker_set(0, 0);
+        prism_output_chain(&baseline, &p, &fx, a, left, right, zero, zero, 0, 0, BLOCK, 4096, 78, -14);
+        prism_output_worker_set(run_output_job, wait_output_job);
+        prism_output_chain(&candidate, &p, &fx, b, left, right, zero, zero, 0, 0, BLOCK, 4096, 78, -14);
+        prism_output_worker_set(0, 0);
+        if (memcmp(a, b, sizeof a))
+            return 1;
+    }
+    return 0;
 }
 
 int probe_m5_fx(void)

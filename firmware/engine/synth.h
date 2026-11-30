@@ -224,6 +224,7 @@ void prism_render_lane_mod(struct prism_voice *voices, unsigned count, const str
                            const struct prism_render_params *const *per_voice,
                            float *mix, float *right, float *mod, unsigned frames);
 
+void prism_output_worker_set(int (*run)(void (*job)(uint32_t), uint32_t), int (*wait)(void));
 void prism_output_chain(struct prism_synth *synth, const struct prism_render_params *params,
                         const struct prism_fx_config *fx, int32_t *stereo,
                         const float *a, const float *ar, const float *b, const float *br,

@@ -21,7 +21,7 @@ sys.path.insert(0, str(BASE / "tools"))
 from make_site import MBOOT_VERSION, product_of, strip_module, tool_pages
 
 BOOT_DIR = BASE / "web/m-bootloader"
-MILESTONE = "M8.7"
+MILESTONE = "M8.8"
 ARCHIVE = f"gravitone-{MILESTONE.lower()}-offline"
 
 

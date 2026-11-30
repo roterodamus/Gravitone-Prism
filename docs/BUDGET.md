@@ -872,3 +872,85 @@ The finished FM-1_848700 package sustained the following counts with zero new xr
 | Uncoupled sine | 16-slot ceiling | 32 notes | 91,697 |
 
 The release also passed six replacements at 26 PM notes, 18 mixed notes and four full unison notes. A 29-note dense request and a 23-note mixed request trimmed to their measured limits with zero xruns. The packed build passed its RAM call graph, single-precision and hardware access checks. The flash image is 389,552 B. The update package is 616,816 B.
+
+## M8.8 stored patch render profiling
+
+The B36014 FM-1 ran at 360 MHz on both cores, with a 44.1 kHz Full engine, 256-frame blocks, Unsafe and a 32-slot ceiling. The audio deadline is 139,320 ticks on the 24 MHz timer. MIDI pitches were consecutive from 53, and each stored patch was loaded with its sound, effects, unison and arpeggiator settings. Only the voice request and global ceiling were raised. Each row reports steady block ticks, sounding notes (copies where different), and new xruns. A separate clean request confirmed the rightmost column when an overload or trim obscured it. The clean count is the highest tested in this table, up to 16. Skip Circuit uses a gated arpeggiator, so the snapshots measure the active arp voice count rather than held chord polyphony.
+
+| Stored slot | Topology | 8 requested, ticks / notes / xruns | 16 requested, ticks / notes / xruns | Confirmed clean notes |
+| --- | --- | ---: | ---: | ---: |
+| A001 SATCH | Sine · Single Moog, sub, noise, ring, key, filter env, 3 cells PM, delay | 96,439 / 6 / 0 | 96,342 / 6 / 0 | 6 |
+| B001 WATCH | Sine · Single Moog, sub, noise, ring, key, filter env, 3 cells PM, delay | 96,690 / 6 / 0 | 96,740 / 6 / 0 | 6 |
+| C001 WATCH | Sine · Single Moog, sub, noise, ring, key, filter env, 3 cells PM, delay | 96,100 / 6 / 0 | 96,554 / 6 / 0 | 6 |
+| D001 Pure Sine | Sine · Single Moog | 25,597 / 8 / 0 | 47,310 / 16 / 0 | 16 |
+| D002 Soft Triangle | Tri · Single Moog | 82,113 / 8 / 0 | 101,690 / 10 / 0 | 10 |
+| D003 Hollow Pulse | Pulse · Single Moog, sub | 97,600 / 8 / 0 | 97,622 / 8 / 0 | 8 |
+| D004 Copper Pluck | Saw · Single Moog, key, filter env | 89,231 / 8 / 0 | 110,309 / 10 / 1 | 10 |
+| D005 Twin Brass | Saw/Saw Blend · Single Moog, filter env | 92,466 / 6 / 0 | 92,726 / 6 / 0 | 6 |
+| D006 Glass Bell | Fm 2Op/Sine · Single Moog, key, reverb | 109,733 / 6 / 1 | 109,161 / 6 / 1 | 6 |
+| D007 Cedar Keys | String/Tri · Single Moog, noise, key, delay | 115,052 / 6 / 1 | 114,287 / 6 / 1 | 6 |
+| D008 Orbit Pulse | Pulse/Tri · Single Moog, sub, ring, chorus | 117,107 / 6 / 1 | 116,292 / 6 / 1 | 6 |
+| D009 Wide Aurora | Saw Blend/Tri/Sine · Single Moog, unison 2, chorus/reverb | 98,537 / 2 (4) / 2 | 102,953 / 2 (4) / 1 | 2 |
+| D010 Vowel Drift | Formant/Tri/Saw Blend · Stereo Formant/Biquad, noise, ring, chorus/delay | 118,087 / 4 / 1 | 119,039 / 4 / 1 | 4 |
+| D011 Stereo Ember | Saw/Pulse/Fold · Stereo Sallen-Key/Biquad, filter env, dist/phaser/reverb | 113,828 / 4 / 1 | 112,336 / 4 / 1 | 4 |
+| D012 Magnet Keys | Sine/Tri/Sine · Serial4 Moog/Biquad, filter env, 2 cells PM, chorus/delay/reverb | 112,182 / 4 / 1 | 112,408 / 4 / 1 | 4 |
+| D013 Skip Circuit | Phase Dist/Pulse/Tri · Stereo Moog/Biquad, filter env, arp, delay/reverb | 68,861 / 0 / 0 | 68,723 / 1 / 0 | gated by arp |
+| D014 Tidal Machine | Evo Table/Formant/Tri · Para Mix Sallen-Key/Biquad, filter env, chorus/phaser/delay/reverb | 90,065 / 2 / 1 | 90,474 / 2 / 1 | 2 |
+| D015 Saw Citadel | Supersaw/Supersaw/Supersaw · Stereo Moog/Biquad, filter env, F3/dist/chorus/delay/reverb/comp | 118,248 / 2 / 1 | 118,600 / 2 / 1 | 2 |
+| D016 Gravity Engine | Fm 2Op/Phase Dist/Fold · Stereo Diode/Biquad, sub, ring, filter env, 3 cells incl. XMOD, F2 FM, F3/dist/phaser/delay/reverb/comp | 114,810 / 2 / 1 | 115,390 / 2 / 1 | 2 |
+
+### RAM kernel selection
+
+The score is the number of covered stored patches multiplied by their mean ticks saved at matched sounding loads. The match load varies by patch because the baseline must first sustain it cleanly. The isolated keyfollow fixture is reported separately from the stored-patch ranking.
+
+| Rank | Candidate and matched note loads | Covered patches | Score, ticks | Clean capacity change in the A/B tests |
+| --- | --- | ---: | ---: | --- |
+| 1 | Single Moog carriers, eight notes each | D002, D003, D004 | 146,650 | 10 → 16, 8 → 16, 10 → 16 |
+| 2 | Two- and three-oscillator Moog stacks, six, six and two notes | D005, D008, D009 | 105,474 | 6 → 14, 6 → 10, 2 → 4 |
+| 3 | Sparse sine PM with single Moog, six notes each | A001, B001, C001 | 74,865 | 6 → 8 on each |
+| 4 | Stereo F1/F2 with basic carriers and Fold, four notes | D011 | 35,603 | 4 → 8 |
+| — | Stereo F1/F2 with three Full supersaws, two notes | D015 | 25,551 | 2 → 2, dropped |
+| — | Isolated sine Moog, keyfollow 37% and filter envelope 56%, eight notes | Controlled fixture | 47,757 | Kept 24 clean notes. A 32-note request settled at 28. The control trimmed the 16-note request to 11 with an xrun. |
+
+All retained kernels preserve the 16-sample cutoff update cadence. Dispatch selects the mono, stereo, basic-wave stack or sparse all-sine PM path from block-invariant routing, models, and envelope flags. The sparse PM path includes both muted modulators, sub, noise and ring on A001–C001. The compiler links the eligible general-loop specializations into checked RAM. Unsupported models, extended envelopes, glide, model fades and other coupled routes continue through the general fallback. The platform requires a closed RAM call graph. Wholesale relocation would also need its model, modulation and filter callees. The retained hot paths already use 30,924 B of the 32,768 B code budget.
+
+### F3, distortion and the join
+
+In the dynamic Moog F3 fixture, one coefficient calculation served both channels every 16 frames. The baseline measured 16 updates per block at 48.65 ticks per update and 512 square-root calls per block at 8.66 ticks per call, with timer overhead included. Two Newton iterations instead of three measured 7.80 ticks per root. Channel-specific ladder histories remain separate.
+
+The all-on fixture used dense sine PM, dynamic Moog F3, hard distortion and reverb. At 12 notes, output timings are measured at matched load. The count column is the highest complete, zero-xrun request among the tested loads of 12, 20, 22 and 24. The ramp and cheap-root modes backed off to 18 even with 20 requested.
+
+| Candidate | Output ticks at 12 notes | Zero-xrun capacity result | Decision |
+| --- | ---: | --- | --- |
+| Existing output chain | 34,387 | 20 complete | Reference |
+| Shared 16-sample F3 coefficient ramp | 36,497 | Settled at 18 | Dropped |
+| F3 root with two Newton iterations | 34,184 | Settled at 18 | Dropped |
+| ADAA same-region shortcuts | 33,521 | 20 complete | Dropped |
+| F3 and distortion split across channels | 23,093 | 22 complete | Kept |
+
+The ADAA candidate returned ±1 when both samples were past the same clipping point and their midpoint when both samples were within ±1. Crossings still used the antiderivative quotient. These cases are exact in real arithmetic and can differ from the quotient in float rounding. The trial saved 866 output ticks at 12 notes and added no capacity. The coefficient ramp would change cutoff motion. The cheaper root changes ladder rounding. Both were excluded.
+
+The retained split starts a second CPU2 job after the voice join. Both channels use the same coefficient schedule and separate filter and distortion histories. The primary processes left while the worker processes right into a private result. After joining, the primary runs the stereo effects and output limiter. A failed worker job re-renders right from its saved state. The pipeline introduces zero additional blocks of latency. The release applies this split to Moog F3 with a fixed filter topology and a 256-frame output block. Other output cases use the existing chain.
+
+### Oscillator state layout
+
+A 32-bit ABI layout probe measured 84 B per model state and 840 B per voice. A union layout that keeps feedback, drift/walk, random state and ring ownership outside the union measured 44 B per model state. With separate active and incoming states for each oscillator, this could save 240 B per voice, or 11,520 B across 32 main voices and 16 worker copies. The model switch currently initializes both saw and table state, so a union needs model-specific initialization and rollback tests. The estimate gives SRAM headroom without a measured increase in sounding notes. The release keeps the original state layout.
+
+### Verified release loads
+
+The finished M8.8 image passed all the following requests in Unsafe with zero new xruns or worker failures. Counts are verified loads and are limited to the requests tested. This pass held a continuous USB audio stream and sampled engine diagnostics. The paired host render tests matched stereo samples exactly for the retained voice kernels and the split F3/distortion path, including failed-job replay.
+
+| Patch or fixture | Verified clean notes | Steady ticks per block |
+| --- | ---: | ---: |
+| A001 / B001 / C001 | 8 each | 92,442 / 91,867 / 92,073 |
+| D002 Soft Triangle | 24 | 94,394 |
+| D003 Hollow Pulse | 20 | 113,267 |
+| D004 Copper Pluck | 24 | 102,590 |
+| D005 Twin Brass | 14 | 111,678 |
+| D008 Orbit Pulse | 10 | 106,026 |
+| D009 Wide Aurora | 5, 10 copies | 115,021 |
+| D011 Stereo Ember | 8 | 112,007 |
+| Isolated keyfollow and filter envelope | 24 | 92,863 |
+| Dense PM with F3, distortion and reverb | 22 | 117,740 |
+
+The packed release measures 25,668 B of app RAM code, 30,924 B total RAM code, 163,568 B static data/BSS and 271,720 B pool. It uses 466,216 B of 475,136 B SRAM, leaving 8,920 B free. Flash is 410,636 B and the app-only package is 616,816 B. The checked RAM call graph, single-precision and platform access checks pass.
