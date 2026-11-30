@@ -69,8 +69,14 @@ static inline float formant_lookup(float phase)
 
 #include "spectral.h"
 
+static int16_t ram_sine[2049];
+
 void prism_init_models(void)
 {
+    for (unsigned i = 0; i <= 2048; i++) {
+        float x = 32767.0f * prism_pm_sine[i];
+        ram_sine[i] = (int16_t)(x + (x < 0.0f ? -0.5f : 0.5f));
+    }
     for (unsigned i = 0; i < FORMANT_SINE_SIZE; i++)
         formant_sine[i] = (int16_t)bounded(32767.0f * sine_turn((float)i / FORMANT_SINE_SIZE), -32767.0f, 32767.0f);
     spectral_init();

@@ -122,6 +122,71 @@ void probe_pm_sine(unsigned n, unsigned bin, float *out)
     }
 }
 
+static uint32_t profile_test_clock(void);
+
+void probe_ram_pm_sine(unsigned n, unsigned bin, float *out)
+{
+    uint32_t phase = 0, step = phase_word((float)bin / (float)n);
+    for (unsigned i = 0; i < n; i++, phase += step) {
+        int offset = 1280 * sine_q15(3u * phase);
+        out[i] = (float)sine_q15(phase + ((uint32_t)offset << 3)) * (1.0f / 32767.0f);
+    }
+}
+
+int probe_ram_render(void)
+{
+    enum { BLOCK = 256, RUN_BLOCKS = 1723 };
+    for (unsigned fixture = 0; fixture < 4; fixture++) {
+        struct prism_controls c = {.sustain = 100, .cutoff = 67, .unison = 1};
+        for (unsigned k = 0; k < 3; k++) {
+            c.osc[k].level = fixture < 2 ? 75 : k ? 0 : 100;
+            c.osc[k].wave = PRISM_SINE;
+        }
+        if (fixture < 2) {
+            for (unsigned k = 0; k < 3; k++)
+                for (unsigned src = 0; src < 3; src++)
+                    if (k != src) {
+                        c.fm_amount[k][src] = 60;
+                        c.fm_type[k][src] = fixture && src == (k + 1u + (k == 1)) % 3u;
+                    }
+        } else if (fixture == 2) {
+            c.route = PRISM_SERIAL;
+            c.filter[1].cutoff = 55;
+            c.filter[0].fm_src = c.filter[1].fm_src = PRISM_SRC_OSC1;
+            c.filter[0].fm_amt = 80;
+            c.filter[1].fm_amt = -80;
+        } else {
+            c.fm_amount[0][1] = 67;
+        }
+        struct prism_render_params p;
+        prism_prepare(&c, &p);
+        struct prism_render_params general = p;
+        /* An unconnected filter envelope makes the general renderer run the same signal path. */
+        general.filter_env = 1;
+        struct prism_synth synth = {0};
+        prism_note_on(&synth, 0, 60, 100, 1);
+        struct prism_voice reference = synth.voice[0];
+        struct prism_profile profile = {.clock = profile_test_clock};
+        float out[BLOCK], expected[BLOCK];
+        for (unsigned i = 0; i < RUN_BLOCKS; i++) {
+            if (i + 16u == RUN_BLOCKS) {
+                synth.voice[0].stage = reference.stage = PRISM_RELEASE;
+                synth.voice[0].release_step = reference.release_step = 0.002f;
+            }
+            prism_render_lane_measured(synth.voice, 1, &p, 0, out, 0, 0, BLOCK, &profile, 1u);
+            prism_render_voices(&reference, 1, &general, expected, BLOCK);
+            for (unsigned f = 0; f < BLOCK; f++)
+                if (!isfinite(out[f]) || fabsf(out[f]) > 8.0f)
+                    return 1 + (int)fixture;
+            if ((fixture == 1 || fixture == 2) && memcmp(out, expected, sizeof out))
+                return 5 + (int)fixture;
+        }
+        if (synth.voice[0].stage != PRISM_IDLE || profile.fast_samples < 430000u)
+            return 9 + (int)fixture;
+    }
+    return 0;
+}
+
 int probe_pm_feedback(void)
 {
     struct prism_controls c = {.sustain = 100};

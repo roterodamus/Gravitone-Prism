@@ -71,14 +71,14 @@ def test_spectra(probe):
         print(f"{name}: {' / '.join(measurements)} dB relative to harmonic energy")
 
 
-def test_pm_table(probe):
+def test_pm_table(sample, name, threshold):
     n = 4096
     output = (c_float * n)()
     results = []
     for note in (36, 57, 69, 96, 120):
         hz = 440 * 2 ** ((note - 69) / 12)
         bin_ = (round(hz * n / RATE) // 2) * 2 + 1
-        probe.probe_pm_sine(n, bin_, output)
+        sample(n, bin_, output)
         angles = [2 * math.pi * i * bin_ / n for i in range(n)]
         reference = [math.sin(x + math.pi * 0.15625 * math.sin(3 * x)) for x in angles]
         assert abs(sum(output) / n) < 1e-5
@@ -86,9 +86,9 @@ def test_pm_table(probe):
         spectrum = fft([a - b for a, b in zip(output, reference)])
         error = sum(abs(v) ** 2 for v in spectrum) / n
         db = 10 * math.log10(error / sum(v * v for v in reference))
-        assert db < -110, (note, db)
+        assert db < threshold, (note, db)
         results.append(round(db, 1))
-    print(f"Integer PM sine table residual at five pitches: {results} dB")
+    print(f"{name} PM sine table residual at five pitches: {results} dB")
 
 
 def compile_probe(build):
@@ -102,6 +102,8 @@ def compile_probe(build):
     probe.probe_wave.restype = None
     probe.probe_pm_sine.argtypes = [c_uint, c_uint, POINTER(c_float)]
     probe.probe_pm_sine.restype = None
+    probe.probe_ram_pm_sine.argtypes = [c_uint, c_uint, POINTER(c_float)]
+    probe.probe_ram_pm_sine.restype = None
     probe.probe_filter.argtypes = [c_uint, c_int, c_int, c_int, c_float]
     probe.probe_filter.restype = c_float
     probe.probe_cost.argtypes = [c_uint, c_uint, POINTER(c_float), POINTER(c_float)]
@@ -140,10 +142,13 @@ if __name__ == "__main__":
     assert fm_profile == 0, fm_profile
     assert dsp.probe_pm_feedback() == 0
     assert dsp.probe_sine_xmod() == 0
+    ram_render = dsp.probe_ram_render()
+    assert ram_render == 0, ram_render
     assert dsp.probe_filter(0, 60, 45, 20, 110) > 10 * dsp.probe_filter(0, 60, 45, 20, 8000)
     assert dsp.probe_filter(2, 100, 100, 100, 0) < 0.001
     assert dsp.probe_filter(1, 100, 100, 100, 0) < 0.001
     print("Voice allocation, 10 s randomized DSP, filter response and DC passed")
     test_spectra(dsp)
-    test_pm_table(dsp)
+    test_pm_table(dsp.probe_pm_sine, "Float", -110)
+    test_pm_table(dsp.probe_ram_pm_sine, "RAM int16", -85)
     report_cost(dsp)

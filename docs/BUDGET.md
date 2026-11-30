@@ -745,3 +745,48 @@ The A/B control uses the existing algorithms in the diagnostic image. The releas
 The next step above eight trimmed to eight on all three polyphonic cases. The mixed and dual-filter overload trials each added an xrun. A second seven-copy unison note triggered overload and left ten total copies across two notes after backoff. The two-note bipolar filter-FM sweep reached both −100% and +100% with zero new xruns or worker failures. The saved bank byte comparisons and all 516 live parameter checks passed after restoring the original firmware.
 
 Integer-phase PM changes phase rounding and sine interpolation, so strong feedback can sound slightly different. The fast XMOD path preserves the cubic pitch curve and matches the generic sine renderer in the host regression test. All tables and implementation code for this change are original.
+
+## M8.6 RAM render kernels
+
+The B36014 FM-1 ran the M8.5 stress patches with two cores at 360 MHz, Full quality, 44.1 kHz and 256-frame blocks. Tests used Unsafe, a patch polyphony request of 16 and a global ceiling of 16. The A/B image selected one candidate at a time and used the M8.5 renderer as its control. Each capacity point used consecutive MIDI pitches starting at 53. Both steady snapshots had to show every requested note and copy, with zero new xruns or worker failures.
+
+### A/B in implementation order
+
+| Candidate and patch | Control → candidate, same-load block ticks at 24 MHz | Zero-xrun capacity in the A/B image | Decision |
+| --- | ---: | --- | --- |
+| Fused RAM PM, six PM cells, 8 notes | 107,555 → 36,292 | 8 → 16 notes | Kept |
+| Fused RAM PM, 7-copy unison, 1 note | 93,518 → 31,280 | 1 → 2 complete seven-copy notes | Kept |
+| Standalone integer chain in coupled_oscillator, six PM cells, 8 notes | 107,555 → 94,689 | 8 → 10 notes | Dropped after the fused kernel reached the 16-slot ceiling |
+| Standalone integer chain, 7-copy unison, 1 note | 93,518 → 91,060 | 1 → 1 complete note | Dropped |
+| Single-Moog RAM loop, six mixed PM/XMOD cells, 8 notes | 123,055 → 55,110 | 8 → 16 notes | Kept |
+| Serial dual-Moog RAM loop, F1 and F2 FM, 8 notes | 109,004 → 48,091 | 8 → 16 notes | Kept |
+
+The fused PM loop splits into all six cross sends and a single OSC2 → OSC1 send. It uses unsigned 32-bit phase, an original 2,048-point sine table quantized to signed 16-bit SRAM at init, integer interpolation, and tapered send depths calculated once per voice block. All destinations read the previous sample. The mixed loop selects one PM and one XMOD source per destination at block entry, and the dual-Moog loop updates the two cutoffs every 16 frames. The specialized cases use settled sines, simple amp envelopes and the matching filter routing. Other patches and voices that are gliding, changing wave models, carrying steal tails or sliding static filter coefficients use the general renderer. In diagnostic logs, RAM-kernel elapsed ticks and frames contribute to `M8 PERF FAST`. The per-cell and filter-update timers in `M85` measure the general route.
+
+The fixed-point PM render can change deep feedback tone and unison beating. The low-index analytic PM table residual measured −93.7 dB at all five coherent test pitches, against a threshold of −85 dB. The standalone integer chain also quantizes PM. The mixed and dual-Moog RAM variants matched the general-rendered samples in ten-second host regressions including release. Those variants use the same cubic XMOD curve, sine lookup, filter coefficient law and modulation cadence.
+
+### Attack blocks by component
+
+The A/B image tagged blocks that allocated at least one new voice. It captured eight single-note attacks for each polyphonic patch and one seven-copy attack for unison. Values are mean 24 MHz ticks per tagged block. MIDI is part of Control. The worker overlaps primary rendering, so its ticks are shown separately. Detailed render timers were disabled during these measurements.
+
+| Patch | MIDI | Control | Lane setup | Primary | Worker | Join | Output | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Six PM cells, control → RAM | 1,461 → 1,289 | 2,406 → 2,133 | 637 → 641 | 65,908 → 21,674 | 49,130 → 15,940 | 247 → 284 | 1,953 → 1,858 | 71,187 → 26,629 |
+| Mixed PM/XMOD, control → RAM | 1,526 → 1,322 | 2,537 → 2,151 | 644 → 559 | 75,762 → 33,257 | 56,670 → 24,419 | 252 → 250 | 1,996 → 1,946 | 81,244 → 38,200 |
+| Dual filter FM, control → RAM | 1,611 → 1,216 | 2,509 → 2,006 | 612 → 600 | 67,450 → 28,798 | 50,635 → 20,962 | 266 → 265 | 2,001 → 1,887 | 72,906 → 33,592 |
+| Seven-copy FM unison, control → RAM | 3,439 → 3,761 | 4,325 → 4,465 | 956 → 1,001 | 100,224 → 32,953 | 70,734 → 22,772 | 382 → 421 | 2,118 → 2,016 | 108,130 → 40,981 |
+
+The release uses 7,472 B of app RAM code and 12,728 B of total RAM code, below the 32,768 B target. Static data and BSS total 121,012 B, including the 4,098 B PM table. The pool is 279,912 B. The packed linker reports 413,660 B of 475,136 B SRAM used. The device build checks the RAM call graph, single-precision code, hardware access and the 388,776 B flash image. The firmware package is 616,816 B.
+
+### Release capacity
+
+The finished FM-1_848600 build repeated every capacity point twice with zero new xruns or worker failures. The tick values are the mean of the two steady intervals. The deadline is 139,320 ticks.
+
+| Patch | M8.5 maximum | M8.6 maximum | M8.6 ticks per block at that load | Share of deadline |
+| --- | ---: | ---: | ---: | ---: |
+| Six cross cells, all PM | 8 notes | 16 notes | 68,071 | 49% |
+| Six cross cells, mixed PM/XMOD | 8 notes | 16 notes | 107,445 | 77% |
+| Filter FM on both filters | 8 notes | 16 notes | 91,774 | 66% |
+| Seven-copy unison with PM | 1 note, 7 copies | 2 notes, 14 copies | 52,390 | 38% |
+
+Sixteen is the engine's slot ceiling. All three full-polyphony patches reached it, and two seven-copy groups fit within it.

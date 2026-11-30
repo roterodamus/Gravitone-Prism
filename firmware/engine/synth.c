@@ -1037,6 +1037,8 @@ static PRISM_HOT unsigned render_sine_ladder(struct prism_voice *v, const struct
     return frame;
 }
 
+#include "ram_sines.h"
+
 static int share_voice(const struct prism_voice *v, const struct prism_render_params *p)
 {
     return v->stage != PRISM_IDLE && v->group_gain < 1.0f && !v->tail && !v->osc[0].fade &&
@@ -1260,6 +1262,9 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
             }
             continue;
         }
+        if (!mod && !sliding && !gliding && !v->tail && !p->amp_adsr.extended && !p->filter_env &&
+            v->stage != PRISM_IDLE && render_ram_sines(v, p, f, filter, dynamic, mix, right, frames, profile))
+            continue;
         int steady = !p->amp_adsr.extended && v->stage == PRISM_SUSTAIN && v->env == p->sustain;
         float amplitude = v->env * v->velocity * v->group_gain;
         int noise_on = p->noise_level > 0.0f || (p->source_mask & (1u << PRISM_SRC_NOISE));

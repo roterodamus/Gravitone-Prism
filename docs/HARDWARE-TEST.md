@@ -242,3 +242,12 @@ Install [M8.5 offline](../build/gravitone-m8.5-offline.zip) with **Also install 
 - [x] USB confirmed eight notes on the dual-filter patch and a two-note bipolar sweep of both cutoff-FM amounts without new xruns.
 - [ ] Listen for stable pitch, stereo spread and clean release in the seven-copy unison patch. USB confirmed one note with seven active copies and zero new xruns.
 - [x] USB diagnostics captured uncoupled, oscillator-FM, XMOD and filter-FM counters on both lanes.
+
+## M8.6 RAM voice rendering
+
+Install [M8.6 offline](../build/gravitone-m8.6-offline.zip) with **Also install m-bootloader** unchecked. USB verified the following capacities in Unsafe at 44.1 kHz. See the [fixture settings](BUDGET.md#m85-fm-render-profiling-and-capacity).
+
+- [ ] Check the splash and recall a saved patch after installing.
+- [x] Both six-cell patches and the dual-filter FM patch sustained 16 notes with zero xruns on USB.
+- [x] Two notes with seven-copy PM unison sustained 14 copies with zero xruns on USB.
+- [ ] Listen to deep cross-PM feedback and seven-copy unison for the fixed-point tone and beating.

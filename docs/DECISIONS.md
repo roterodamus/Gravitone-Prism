@@ -98,3 +98,8 @@
 - M8.5 / Prepare the existing pitch taper at the pitch-control update. Drop the one-pole source filter, which added cost and changed feedback harmonics.
 - M8.5 / Leave modulator phases independent in unison. The lane-local shared sine kept six copies at the same block cost and changed their beating.
 - M8.5 / Retain prepared-cost core scheduling and the timing-based guard. Weighting individual sends and filter-FM updates separately gave the same Safe caps and slightly higher whole-block timings on the test patches.
+
+- M8.6 / Use two fused RAM PM loops for the dense cross matrix and single OSC2-to-OSC1 send. Integer interpolation and block-prepared depths let the dense patch reach 16 notes and the unison patch play two seven-copy notes. The fixed-point loop can change feedback tone and beating.
+- M8.6 / Drop the separate integer PM chain inside coupled_oscillator. It reached ten dense PM notes in isolation, while the fused loop reached the 16-slot ceiling on the same patch. It gave no extra full unison group.
+- M8.6 / Specialize the six-cell mixed sine PM/XMOD loop and the serial dual-Moog cutoff-FM loop before entering the RAM sample loop. Both doubled capacity to 16 notes and matched the general renderer in host comparisons.
+- M8.6 / Profile allocation blocks by MIDI, control, lane setup, primary, worker, join and output in the A/B image. Most of the measured savings came from rendering on both cores. Keep attack instrumentation in the diagnostic experiment.
