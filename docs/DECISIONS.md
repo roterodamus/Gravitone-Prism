@@ -82,3 +82,7 @@
 
 - M8.2 / Use the supplied geometry, thresholded LCDDot and Bitcount SmallSquares, and existing RGB565 canvas for all parameter pages. Preserve the dedicated preset, save, Bluetooth, CPU and About screens. Plot non-percentage numbers in their real units with a bar normalized to the parameter's range. Render the selected option and a one-based index for named choices.
 - M8.2 / Cache the last page description and blit only the changed CPU, battery, counter, knob value, indicator or footer region. A full page redraw supplies the static key labels and rotated parameter names when entering a page.
+
+- M8.3 / Share the settled Moog ladder for centered single-sine unison and keep group members on one render lane. This lowered the measured two-note unison load by 40%. Keep the original per-copy path wherever stereo spread or independent modulation needs it.
+- M8.3 / Use original interpolated cutoff, pitch and sine tables. The FM-1 measured lower primitive and whole-block cost, especially for sustained sine polyphony. Preserve the previous pitch calculation outside the measured octave range.
+- M8.3 / Retain rational saturation, first-order ADAA and quarter-rate reverb. The cubic saturator cost more in isolation. Midpoint-only clipping emitted more off-harmonic energy and the half-rate reverb increased measured block load.

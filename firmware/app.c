@@ -6,6 +6,9 @@
 enum { PANEL_SOURCE = -1, MIDI_PER_BLOCK = 32 };
 static const uint32_t settings_magic = 0x30535250u;
 static int32_t values[PARAM_COUNT];
+#ifdef PRISM_TRIAL
+unsigned prism_trial_flags;
+#endif
 static uint32_t flash_jedec;
 static struct prism_synth synth;
 enum { HALF_VOICES = PRISM_VOICES / 2 };
@@ -368,6 +371,12 @@ static struct prism_controls read_controls(const int32_t *values)
 
 static void prepare_patch(void)
 {
+#ifdef PRISM_TRIAL
+    unsigned flags = values[PARAM_GLOBAL_GLOW] >= 64 ? (unsigned)values[PARAM_GLOBAL_GLOW] - 64u : 0u;
+    if ((prism_trial_flags ^ flags) & 16u)
+        synth.fx.active &= ~PRISM_FX_REVERB;
+    prism_trial_flags = flags;
+#endif
     if (!patch_dirty)
         return;
     patch_dirty = 0;
@@ -424,15 +433,28 @@ static unsigned split_lanes(unsigned active)
     }
     unsigned main_cost = 0, worker_cost = 0, mask = 0;
     worker_count = 0;
+    unsigned remaining = active;
+    unsigned shared = active;
+    if (active_params.share_ladder)
+        for (unsigned i = 0; i < PRISM_VOICES; i++)
+            if (voice_params[i])
+                shared &= ~(1u << i);
     for (unsigned k = 0; k < count; k++) {
-        unsigned slot = order[k];
-        if (worker_count < HALF_VOICES && worker_cost < main_cost) {
-            worker_cost += costs[slot];
-            mask |= 1u << slot;
-            worker_count++;
+        unsigned slot = order[k], group = 1u << slot;
+        if (!(remaining & group))
+            continue;
+        if (active_params.share_ladder && (shared & group))
+            group = prism_shared_mask(synth.voice, PRISM_VOICES, &active_params, shared & remaining, slot);
+        unsigned copies = (unsigned)__builtin_popcount(group);
+        unsigned cost = costs[slot] * copies;
+        if (worker_count + copies <= HALF_VOICES && worker_cost < main_cost) {
+            worker_cost += cost;
+            mask |= group;
+            worker_count += copies;
         } else {
-            main_cost += costs[slot];
+            main_cost += cost;
         }
+        remaining &= ~group;
     }
     /* Iterate each lane in slot order so equivalent patches sum reproducibly. */
     unsigned next = 0;
@@ -880,8 +902,14 @@ void app_init(void)
 }
 
 static void perf_report(void (*line)(const char *));
+#ifdef PRISM_BENCH
+static void bench_frame(void);
+#endif
 #include "src/ui/panel.h"
 #include "src/ui/splash.h"
+#ifdef PRISM_BENCH
+#include "src/bench/report.h"
+#endif
 
 static void perf_report(void (*line)(const char *))
 {
@@ -931,6 +959,9 @@ static void perf_report(void (*line)(const char *))
 
 void app_log(void (*line)(const char *text))
 {
+#ifdef PRISM_BENCH
+    bench_report(line);
+#endif
     static const char digits[] = "0123456789ABCDEF";
     char text[] = "GRAVITONE FLASH 000000";
     for (unsigned i = 0; i < 6; i++)

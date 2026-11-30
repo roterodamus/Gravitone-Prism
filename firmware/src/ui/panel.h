@@ -1209,6 +1209,9 @@ void app_ui_init(void)
 void app_frame(void)
 {
     app_input_only();
+#ifdef PRISM_BENCH
+    bench_frame();
+#endif
     btdev_page(prism_ui.ble_page);
     if (prism_ui.ble_page) {
         int count = btdev_count();

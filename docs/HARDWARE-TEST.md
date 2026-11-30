@@ -215,3 +215,12 @@ Install [M8.2 offline](../build/gravitone-m8.2-offline.zip) with **Also install 
 - [ ] Turn SELECT across groups and use section bookmarks. Confirm title, current patch, global counter and within-group counter follow the displayed page.
 - [ ] Turn one continuous knob, one named-choice knob and one numeric knob with units. Verify only the relevant value and indicator change and the screen reader still names the actual value.
 - [ ] Open Performance, Chord Setup, Presets, SAVE and Bluetooth MIDI, then return to parameter pages. Verify each transition fills the display and leaves no stale graphics.
+
+## M8.3 DSP efficiency
+
+Install [M8.3 offline](../build/gravitone-m8.3-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] On centered three-copy sine unison, compare a two-note chord with spread off and on. Check resonance, release and rapid retriggering for clicks.
+- [ ] Sustain 16 sine notes at 44.1 kHz and check CPU and xruns on the final build. The A/B comparison held all 16 pitches and measured a drop from 38.15% to 35.04% of the block.
+- [ ] Sweep cutoff on a resonant patch with key tracking and filter envelope. Try mono glide at both rates and listen for stepping or pitch errors.
+- [ ] Recall a patch with Hard distortion and reverb. Check its tone, reverb tail and transition to a dry patch.

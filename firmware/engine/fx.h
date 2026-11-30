@@ -3,6 +3,11 @@
 #include <stdint.h>
 
 enum { PRISM_FX_CHORUS = 1, PRISM_FX_PHASER = 2, PRISM_FX_DELAY = 4, PRISM_FX_REVERB = 8, PRISM_FX_COMP = 16 };
+#ifdef PRISM_TRIAL
+#define PRISM_TEST_REVERB_MULTIPLIER 2u
+#else
+#define PRISM_TEST_REVERB_MULTIPLIER 1u
+#endif
 enum { PRISM_CHORUS_RING = 1024, PRISM_DELAY_RING = 6144, PRISM_REVERB_RING = 512, PRISM_PRE_RING = 1024 };
 
 struct prism_stereo {
@@ -11,7 +16,7 @@ struct prism_stereo {
 
 struct prism_fx_storage {
     int16_t chorus[2][PRISM_CHORUS_RING], delay[2][PRISM_DELAY_RING];
-    int16_t reverb[4][PRISM_REVERB_RING], pre[PRISM_PRE_RING];
+    int16_t reverb[4][PRISM_REVERB_RING * PRISM_TEST_REVERB_MULTIPLIER], pre[PRISM_PRE_RING * PRISM_TEST_REVERB_MULTIPLIER];
 };
 
 struct prism_fx_config {
@@ -20,6 +25,9 @@ struct prism_fx_config {
     float phaser_mix, phaser_rate, phaser_depth, phaser_feedback;
     float delay_mix, delay_time, delay_feedback, delay_tone, delay_spread;
     float reverb_mix, room, damp, pre;
+#ifdef PRISM_TRIAL
+    float reverb_half_damp;
+#endif
     float threshold, ratio, makeup, attack, release, knee;
 };
 

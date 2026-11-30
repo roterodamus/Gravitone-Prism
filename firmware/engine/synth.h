@@ -150,7 +150,7 @@ struct prism_render_params {
     int sub_model, ring_pair;
     float drift, drift_rate, age;
     unsigned half_rate, economy;
-    unsigned limit, enabled, fast_sine;
+    unsigned limit, enabled, fast_sine, share_ladder;
     int complexity, glide_type;
     float glide_curve;
     enum prism_wave waves[PRISM_OSCS];
@@ -206,6 +206,8 @@ struct prism_profile {
     uint32_t (*clock)(void);
     uint32_t ticks[PRISM_STAGE_COUNT], samples, fast_ticks, fast_samples;
 };
+unsigned prism_shared_mask(const struct prism_voice *voices, unsigned count,
+                           const struct prism_render_params *params, unsigned allowed, unsigned first);
 void prism_render_lane_measured(struct prism_voice *voices, unsigned count,
                                 const struct prism_render_params *base,
                                 const struct prism_render_params *const *per_voice,

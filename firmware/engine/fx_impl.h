@@ -130,22 +130,31 @@ static struct prism_stereo delay_step(struct prism_fx *s, const struct prism_fx_
 static struct prism_stereo reverb_step(struct prism_fx *s, const struct prism_fx_config *p,
                                        struct prism_stereo x)
 {
-    if (fx_decimate(&s->reverb.rate, x, 4u)) {
+    unsigned scale = 1u;
+    float damp = p->damp;
+#ifdef PRISM_TRIAL
+    if (prism_trial_flags & 16u) {
+        scale = 2u;
+        damp = p->reverb_half_damp;
+    }
+#endif
+    unsigned reverb_size = PRISM_REVERB_RING * scale, pre_size = PRISM_PRE_RING * scale;
+    if (fx_decimate(&s->reverb.rate, x, 4u / scale)) {
         static const float lines[] = {149.0f, 211.0f, 293.0f, 419.0f};
         unsigned h = s->reverb.head, pre = s->reverb.pre_head;
         float a = s->reverb.rate.anti.l, b = s->reverb.rate.anti.r;
         float mono = .5f * (a + b);
         float feed =
-            p->pre < 1.0f ? mono : fx_tap(s->memory->pre, PRISM_PRE_RING, pre, s->reverb.pre_fill, p->pre);
+            p->pre < 1.0f ? mono : fx_tap(s->memory->pre, pre_size, pre, s->reverb.pre_fill, p->pre * (float)scale);
         s->memory->pre[pre] = fx_store(mono);
-        s->reverb.pre_head = fx_next(pre, PRISM_PRE_RING);
-        if (s->reverb.pre_fill < PRISM_PRE_RING)
+        s->reverb.pre_head = fx_next(pre, pre_size);
+        if (s->reverb.pre_fill < pre_size)
             s->reverb.pre_fill++;
         float f[4], sum = 0.0f;
         for (unsigned i = 0; i < 4; i++) {
-            float t = fx_tap(s->memory->reverb[i], PRISM_REVERB_RING, h, s->reverb.fill,
-                             lines[i] * (.45f + .75f * p->room));
-            f[i] = s->reverb.low[i] = fm_flush(fx_lerp(s->reverb.low[i], t, p->damp));
+            float t = fx_tap(s->memory->reverb[i], reverb_size, h, s->reverb.fill,
+                             lines[i] * (.45f + .75f * p->room) * (float)scale);
+            f[i] = s->reverb.low[i] = fm_flush(fx_lerp(s->reverb.low[i], t, damp));
             sum += f[i];
         }
         /* Householder feedback is energy-preserving before damping and decay. */
@@ -153,11 +162,11 @@ static struct prism_stereo reverb_step(struct prism_fx *s, const struct prism_fx
         for (unsigned i = 0; i < 4; i++)
             s->memory->reverb[i][h] = fx_store((i & 1u ? -.42f : .42f) * feed + decay * (f[i] - .5f * sum));
         s->reverb.rate.wet = (struct prism_stereo){.58f * (f[0] - f[1] + f[2]), .58f * (f[0] + f[1] - f[3])};
-        s->reverb.head = fx_next(h, PRISM_REVERB_RING);
-        if (s->reverb.fill < PRISM_REVERB_RING)
+        s->reverb.head = fx_next(h, reverb_size);
+        if (s->reverb.fill < reverb_size)
             s->reverb.fill++;
     }
-    return fx_wet(&s->reverb.rate, x, p->reverb_mix, 0.25f);
+    return fx_wet(&s->reverb.rate, x, p->reverb_mix, 0.25f * (float)scale);
 }
 
 static struct prism_stereo compressor_step(struct prism_fx *s, const struct prism_fx_config *p,

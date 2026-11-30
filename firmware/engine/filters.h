@@ -4,8 +4,8 @@
 static void filter_tune(struct prism_filter *f, float position)
 {
     f->position = bounded(position, 0.0f, 1.0f);
-    float hz = (f->half_rate ? 40.0f : 20.0f) * fm_exp2f(f->position * 9.813781f);
     if (f->model == PRISM_COMB_FILTER) {
+        float hz = (f->half_rate ? 40.0f : 20.0f) * fm_exp2f(f->position * 9.813781f);
         f->delay = bounded((float)PRISM_RATE / hz, 2.0f, PRISM_COMB - 2.0f);
         return;
     }
@@ -26,7 +26,13 @@ static void filter_tune(struct prism_filter *f, float position)
         }
         return;
     }
-    float g = fm_tanf((FM_PI / (float)PRISM_RATE) * bounded(hz, 20.0f, 18000.0f));
+    float g;
+    if (PRISM_OPT_ENABLED(OPT_CUTOFF))
+        g = dsp_lookup(f->half_rate ? prism_cutoff_1 : prism_cutoff_0, f->position * 256.0f);
+    else {
+        float hz = (f->half_rate ? 40.0f : 20.0f) * fm_exp2f(f->position * 9.813781f);
+        g = fm_tanf((FM_PI / (float)PRISM_RATE) * bounded(hz, 20.0f, 18000.0f));
+    }
     if (f->model == PRISM_BIQUAD || f->model == PRISM_SALLEN_KEY) {
         f->g[0] = g;
         f->pole = 1.0f / (1.0f + g * (g + f->q));

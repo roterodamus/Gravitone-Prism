@@ -554,3 +554,105 @@ The USB tests restored all 516 live parameters and verified saved settings and b
 Build `FM-1_848200` uses 362,952 bytes of app flash and 402,536 bytes of packed SRAM, with 72,600 bytes free. The cached page description adds 288 bytes of static RAM relative to M8.1. The pool and RAM-code sizes remain 279,912 and 6,624 bytes. The simulated polyphony and persistence fixture used 29–30 display blits, down from 53 in the M8.1 run of the same fixture. The host test also verified that a partial knob update produces the same framebuffer as a full redraw.
 
 For the reference page at 240 × 240, 6,261 of 57,600 pixels differ after converting both images to RGB565. Differences are concentrated in thresholded glyphs, integer alignment of fractional positions, and the CPU and battery outlines. The four column bounds, all three 12-segment bars, and the three battery cell fills match at RGB565. The FM-1 hardware refresh and readability checks are pending.
+
+## M8.3 FM-1 primitive benchmarks
+
+The B36014 device ran the temporary diagnostic app `FM-1_849900`, built with the same `-O2` DSP toolchain as Gravitone. The cases use 256 operations per pass and nine passes. Results include the loop, input loads and result accumulation. They are elapsed CPU-equivalent cycles from the 24 MHz timer at the measured 360 MHz clock. Audio remained active, so interrupts can inflate the peaks. The report recorded zero xruns and zero worker failures. Read the minimum and median when comparing primitives.
+
+Reproduce with `python3 tools/build_dsp_bench.py`. Install its app-only package using classic transfer, keep the device idle for 13 seconds, and capture **Report a problem**. Pass the text report to `python3 host/report_dsp_bench.py`. The report includes the direct numeric rows and clock.
+
+<details>
+<summary>All 66 primitive measurements</summary>
+
+| Primitive | Minimum | Median | Peak |
+| --- | ---: | ---: | ---: |
+| Loop and input | 12.25 | 12.30 | 17.34 |
+| Multiply-add | 17.87 | 17.99 | 40.84 |
+| Divide | 22.85 | 22.91 | 45.94 |
+| Float/int/float | 20.62 | 22.73 | 43.42 |
+| Square root | 51.86 | 68.61 | 72.89 |
+| Sine baseline | 53.32 | 69.08 | 73.83 |
+| Sine LUT | 36.15 | 36.27 | 156.56 |
+| Pitch ratio baseline | 90.00 | 100.55 | 108.93 |
+| Pitch ratio LUT | 54.02 | 54.14 | 81.50 |
+| Soft saturation baseline | 30.29 | 30.35 | 30.35 |
+| Cubic saturation | 39.32 | 40.43 | 54.49 |
+| Cutoff coefficient baseline | 164.77 | 166.93 | 170.51 |
+| Cutoff coefficient LUT | 31.05 | 31.11 | 84.14 |
+| Hard clip ADAA | 60.18 | 61.29 | 72.95 |
+| Hard clip 2x midpoint | 41.07 | 41.13 | 1016.78 |
+| Three resonant ladders | 674.18 | 682.09 | 700.55 |
+| One shared resonant ladder | 234.32 | 237.19 | 242.11 |
+| Amp sustain | 59.18 | 60.12 | 70.55 |
+| Output limiter | 44.77 | 45.76 | 58.07 |
+| Extended envelope | 291.97 | 294.67 | 320.68 |
+| LFO control update | 147.19 | 148.83 | 151.35 |
+| Engine control preparation | 6442.85 | 7368.75 | 7413.57 |
+| Oscillator sine | 363.46 | 375.47 | 380.98 |
+| Oscillator triangle | 379.16 | 389.88 | 395.51 |
+| Oscillator saw | 352.27 | 365.21 | 372.13 |
+| Oscillator hybrid | 407.40 | 413.55 | 1419.26 |
+| Oscillator square | 385.90 | 399.20 | 404.71 |
+| Oscillator pulse | 397.62 | 399.84 | 404.94 |
+| Oscillator FM | 458.85 | 462.66 | 1461.91 |
+| Oscillator phase distortion | 533.79 | 544.63 | 551.84 |
+| Oscillator fold | 443.55 | 446.25 | 466.76 |
+| Oscillator sync | 552.95 | 556.46 | 578.09 |
+| Oscillator white | 301.99 | 306.74 | 1317.54 |
+| Oscillator pink | 376.05 | 386.43 | 393.28 |
+| Oscillator pink fast | 331.82 | 335.92 | 351.09 |
+| Oscillator brown | 327.19 | 330.00 | 344.24 |
+| Oscillator String | 456.33 | 460.14 | 1481.25 |
+| Oscillator Supersaw | 869.36 | 882.13 | 891.15 |
+| Oscillator Formant | 589.45 | 598.83 | 605.74 |
+| Oscillator Walker | 450.12 | 456.33 | 1432.15 |
+| Oscillator Morph | 493.18 | 506.43 | 1495.90 |
+| Oscillator Feedback | 414.84 | 421.88 | 429.73 |
+| Filter Moog | 331.05 | 337.27 | 341.13 |
+| Filter Polyvox | 329.59 | 331.41 | 1307.34 |
+| Filter Diode | 391.82 | 400.72 | 983.67 |
+| Filter Biquad | 219.61 | 232.56 | 238.18 |
+| Filter Sallen-Key | 245.45 | 254.24 | 258.52 |
+| Filter Vowel | 301.46 | 303.40 | 1312.79 |
+| Filter Comb | 269.65 | 274.16 | 278.50 |
+| Distortion Light | 192.13 | 196.70 | 205.02 |
+| Distortion Soft | 183.69 | 185.57 | 189.14 |
+| Distortion Middle | 240.53 | 248.73 | 1242.66 |
+| Distortion Hard | 207.95 | 219.96 | 239.88 |
+| Distortion Digital | 257.34 | 263.55 | 268.42 |
+| Distortion Shaper | 254.30 | 255.12 | 258.81 |
+| Distortion Rectify | 193.83 | 196.88 | 209.82 |
+| Distortion Bits | 204.32 | 211.99 | 225.18 |
+| Distortion Rate | 183.34 | 185.57 | 198.87 |
+| Distortion Low pass | 260.16 | 262.91 | 1249.86 |
+| Distortion High pass | 258.16 | 261.27 | 262.27 |
+| Effects Chorus | 675.18 | 686.66 | 695.68 |
+| Effects Phaser | 624.90 | 633.87 | 642.42 |
+| Effects Delay | 418.07 | 427.32 | 1415.45 |
+| Effects Reverb | 543.05 | 547.50 | 1520.27 |
+| Effects Compressor | 290.92 | 293.44 | 302.81 |
+| Effects All | 1725.82 | 1749.49 | 2686.29 |
+
+</details>
+
+The isolated shared ladder saved 444.90 median cycles per three-input frame. The cutoff lookup saved 135.82 cycles per coefficient, the pitch-ratio lookup 46.41 cycles per lookup, and the sine lookup 32.81 cycles per lookup. The cubic saturator spent 10.08 more cycles than the current rational curve. Midpoint 2× clip is a minimal cost comparison. The present ADAA integrates the clip across the full interval between adjacent samples.
+
+### M8.3 full-audio A/B on the FM-1
+
+Temporary comparison app `FM-1_849800` ran both variants on the same unit. Tests used 44.1 kHz, Safe, the same MIDI notes and DSP settings on either side of each comparison. The “after” settings for each accepted candidate carried into the next comparison. The table uses steady `M81 TOTAL` intervals. CPU is that elapsed time divided by the 256-frame audio deadline. Notes per CPU point uses MIDI fundamentals observed in the audio, so unison copies do not inflate the count. Both render cores remained healthy and these fixtures added zero xruns.
+
+| Change and fixture | Sounding notes before → after | T24 ticks/block before → after | CPU | Notes per CPU point | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Shared ladder, two notes at 3× centered sine unison, 70% resonance | 2 → 2 | 24,677 → 14,816 | 17.71% → 10.63% | 0.1130 → 0.1881 | Keep |
+| Cutoff LUT, resonant F1 with envelope and key tracking | 7 → 7 | 91,154 → 90,734 | 65.43% → 65.13% | 0.1070 → 0.1075 | Keep |
+| exp2 LUT, saw patch with glide enabled | 8 → 8 | 79,655 → 79,213 | 57.17% → 56.86% | 0.1399 → 0.1407 | Keep |
+| Sine LUT, 16 plain sine notes | 16 → 16 | 53,144 → 48,816 | 38.15% → 35.04% | 0.4194 → 0.4566 | Keep |
+| Half-rate reverb, eight notes with wet mix at 70% | 8 → 8 | 36,360 → 39,867 | 26.10% → 28.62% | 0.3065 → 0.2796 | Keep existing quarter-rate reverb |
+
+The shared-ladder repeat with all four accepted optimizations enabled measured 13,592 ticks for the same two-note chord. The measured cutoff and pitch-ratio gains were small in the whole block. The isolated gains were much larger because both operate at control rate. The shared path covers centered single-sine unison through one settled Moog filter. Spread, independent voice modulation, other filter routes and moving filter state use the existing per-copy path. The nonlinear ladder hears the average oscillator drive, so detuned unison can change timbre. Allocator caps stayed the same.
+
+Reverb output-stage cost rose from 11,742 to 15,141 ticks when its network moved from 11.025 to 22.05 kHz. The comparison preserved delay times by doubling the ring lengths. Saturation kept its rational curve after the slower cubic primitive result. The Hard, Middle, Digital, Shaper and filtered distortion paths already use first-order ADAA. A host comparison of Hard ADAA and midpoint-only 2× clipping at five coherent pitches measured 1.5–2.5 dB less off-harmonic energy with ADAA. That comparison excludes the cost and filter response of a full oversampling implementation.
+
+The A/B image is reproducible with `python3 tools/build_dsp_bench.py --trial`. In that temporary app, LED DIM 64 plus a bitmask selects the trial paths. Bits 1, 2, 4, 8 and 16 select shared unison, cutoff LUT, exp2 LUT, sine LUT and half-rate reverb respectively. Use live values for the trials so the comparison setting stays out of the saved settings. The USB session restored M8.2, restored all 516 live parameters and verified the saved settings and four banks byte-for-byte. [Per-case device report](../build/gravitone-dsp-bench/device-report.txt) · [Full-audio readings](../build/gravitone-dsp-bench/end-to-end.txt)
+
+Final app `FM-1_848300` uses 370,976 bytes of flash and 402,536 bytes of packed SRAM. The build measured 6,552 bytes of RAM code, 116,064 bytes of static data and BSS, and 279,912 bytes of pool. Free packed SRAM is 72,600 bytes. The isolated benchmark and A/B controls are excluded from that image.

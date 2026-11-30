@@ -40,6 +40,8 @@ static inline float wrap_turn(float phase)
 
 static inline float sine_turn(float phase)
 {
+    if (PRISM_OPT_ENABLED(OPT_SINE))
+        return dsp_lookup(prism_sine_table, wrap_turn(phase) * 512.0f);
     return fm_sin_turns(phase);
 }
 

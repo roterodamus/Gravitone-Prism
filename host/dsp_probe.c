@@ -955,3 +955,43 @@ void probe_evolving(unsigned model, float hz, unsigned frames, float *samples, f
     }
     *cost=(float)(nanos()-start)/(float)frames;
 }
+
+int probe_m83_unison(void)
+{
+    struct prism_controls c = {
+        .cutoff = 62, .resonance = 70, .sustain = 100, .unison = 3, .limit = 6,
+        .osc = {{.wave = PRISM_SINE, .level = 100}}
+    };
+    struct prism_synth voices = {0};
+    struct prism_render_params shared;
+    prism_prepare(&c, &shared);
+    prism_play(&voices, &c, 6, 1, 60, 110);
+    float expected[256], actual[256];
+    prism_render_voices(voices.voice, PRISM_VOICES, &shared, actual, 256);
+    unsigned group = prism_shared_mask(voices.voice, PRISM_VOICES, &shared, (1u << PRISM_VOICES) - 1u, 0);
+    if (__builtin_popcount(group) != 3)
+        return 1;
+    int16_t delay_tokens[PRISM_VOICES];
+    for (unsigned i = 0; i < PRISM_VOICES; i++)
+        voices.voice[i].filters[0].delay = &delay_tokens[i];
+    struct prism_synth independent = voices;
+    struct prism_render_params separate = shared;
+    separate.share_ladder = 0;
+    for (unsigned block = 0; block < 6; block++) {
+        if (block == 3) {
+            prism_note_off(&voices, 1, 60);
+            prism_note_off(&independent, 1, 60);
+        }
+        prism_render_voices(voices.voice, PRISM_VOICES, &shared, actual, 256);
+        prism_render_voices(independent.voice, PRISM_VOICES, &separate, expected, 256);
+        for (unsigned i = 0; i < 256; i++)
+            if (fabsf(actual[i] - expected[i]) > 0.00001f || !isfinite(actual[i]))
+                return 2;
+    }
+    for (unsigned i = 0; i < PRISM_VOICES; i++)
+        if (voices.voice[i].filters[0].delay != &delay_tokens[i])
+            return 3;
+    c.spread = 50;
+    prism_prepare(&c, &shared);
+    return shared.share_ladder ? 4 : 0;
+}

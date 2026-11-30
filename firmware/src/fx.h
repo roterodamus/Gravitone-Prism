@@ -38,6 +38,9 @@ static struct prism_fx_config read_fx(const int32_t *v, uint32_t midi_clock)
         p.reverb_mix = (float)v[PARAM_REVERB_MIX] * 0.01f;
         p.room = (float)v[PARAM_REVERB_SIZE] * 0.01f;
         p.damp = 0.98f - (float)v[PARAM_REVERB_DAMP] * 0.0088f;
+#ifdef PRISM_TRIAL
+        p.reverb_half_damp = 1.0f - fm_sqrtf(1.0f - p.damp);
+#endif
         p.pre = (float)v[PARAM_REVERB_PRE] * 11.025f;
     }
     if (v[PARAM_COMP_ON]) {
