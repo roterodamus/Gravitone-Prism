@@ -106,6 +106,8 @@
     const box = el("p-" + id), slider = el("r-" + id);
     if (box && document.activeElement !== box) box.value = value;
     if (slider && document.activeElement !== slider) slider.value = value;
+    if (/^OSC[123]_MODEL$/.test(p.key) && el("search").value.trim())
+      renderParameters();
   }
   function setParam(p, raw) {
     if (busy) return;
@@ -129,6 +131,12 @@
     const group = el("group").value, list = document.createDocumentFragment();
     for (const p of prismParameterRows) {
       if (query ? !`${p.group} ${p.name} ${p.id}`.toLowerCase().includes(query) : p.group !== group) continue;
+      const shape = /^(OSC[123])_(WIDTH|P[123])$/.exec(p.key);
+      if (shape) {
+        const model = prismParameterRows.find(row => row.key === shape[1] + "_MODEL");
+        const pulse = model.enum[(draft.values[model.id] ?? model.default) - model.min] === "PULSE";
+        if (pulse !== (shape[2] === "WIDTH")) continue;
+      }
       const row = document.createElement("div"), label = document.createElement("label");
       row.className = "param"; label.htmlFor = "p-" + p.id;
       label.textContent = query ? p.group + " · " + p.name : p.name;
@@ -297,7 +305,11 @@
         const label = document.createElement("label"), input = document.createElement("select");
         label.append(p.name + " ", input);
         input.id = "performance-" + p.id;
-        p.enum.forEach((name, i) => input.append(option(i, name)));
+        const choices = p.enum.map((name, i) => ({name, value: i + p.min}));
+        if (p.key === "GLOBAL_CEILING") choices.sort((a, b) => Number(a.name) - Number(b.name));
+        choices.forEach(({name, value}) => {
+          if (p.key !== "GLOBAL_CEILING" || Number(name) <= 8) input.append(option(value, name));
+        });
         input.value = perf.get(p.id);
         input.dataset.device = "";
         input.onchange = () => task(async () => {

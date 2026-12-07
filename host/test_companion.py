@@ -20,7 +20,7 @@ def main(executable):
         link.run(800)
         info = device.hello()
         schema = json.loads((ROOT / "web/params.json").read_text())["parameters"]
-        assert info["name"] == "Gravitone" and info["params"] == len(schema)
+        assert info["name"] == "Gravitone Prism" and info["params"] == len(schema)
         assert info["files"] == 5
         params = device.params()
         assert len(params) == len(schema)
@@ -29,7 +29,7 @@ def main(executable):
                 assert expected[key] == got[key], (key, expected, got)
             assert expected["enum"] == got["labels"]
         values = device.get([p["id"] for p in schema])
-        assert values == {p["id"]: 8 if p["key"] == "POLY" else p["default"] for p in schema}
+        assert values == {p["id"]: 6 if p["key"] == "POLY" else p["default"] for p in schema}
         level = next(p for p in schema if p["key"] == "LEVEL")
         pid = level["id"]
         assert device.set(pid, 5000) == level["max"]
@@ -49,13 +49,13 @@ def main(executable):
         device.set(fields["POLY"]["id"], 8)
         for osc in range(1, 4):
             device.set(fields[f"OSC{osc}_LEVEL"]["id"], 100)
-        for name, expected in (("SUPERSAW", 5), ("FORMANT", 5), ("STRING", 4)):
+        for name, expected in (("FORMANT", 5), ("STRING", 4)):
             for osc in range(1, 4):
                 model = fields[f"OSC{osc}_MODEL"]
                 device.set(model["id"], model["enum"].index(name) + model["min"])
             link.run(100)
             assert any(f"effective == {expected}" in line for line in link.cmd(f"expect effective {expected}"))
-        print("Companion edits apply the raised Supersaw, Formant and String caps")
+        print("Companion edits apply the Formant and String caps")
         changes = {"FILTER_ROUTE": 7, "F2_MODEL": 3, "F3_ENABLE": 1, "DIST_TYPE": 4,
                    "DIST_INTENSITY": 40, "FM_2_1": -75, "FM_TYPE_2_1": 1, "ENV5_TRIGGER": 2}
         updated = {fields[key]["id"]: value for key, value in changes.items()}

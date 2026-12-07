@@ -12,6 +12,10 @@ static float internal_phase;
 static int32_t mod_values[PARAM_COUNT];
 static int32_t lfo_feedback[3];
 static unsigned modulation_count, voice_modulation;
+static uint16_t modulation_targets[MOD_MATRIX + MOD_ASSIGNMENTS];
+static unsigned modulation_target_count;
+static int16_t prepared_targets[PRISM_VOICES][MOD_MATRIX + MOD_ASSIGNMENTS];
+static uint32_t modulation_prepared;
 static const uint16_t lfo_controls[6][12] = {
     {PARAM_RATE, PARAM_DEPTH, PARAM_SHAPE, PARAM_PHASE, PARAM_LFO1_SYM, PARAM_LFO1_DELAY, PARAM_LFO1_FADE, PARAM_LFO1_KEY, PARAM_LFO1_POLY, PARAM_LFO1_RESET, PARAM_LFO1_CLOCK, PARAM_LFO1_DIV},
     {PARAM_LFO2_RATE, PARAM_LFO2_DEPTH, PARAM_LFO2_SHAPE, PARAM_LFO2_PHASE, PARAM_LFO2_SYM, PARAM_LFO2_DELAY, PARAM_LFO2_FADE, PARAM_LFO2_KEY, PARAM_LFO2_POLY, PARAM_LFO2_RESET, PARAM_LFO2_CLOCK, PARAM_LFO2_DIV},
@@ -151,26 +155,76 @@ static unsigned collect_sends(struct active_send *sends, unsigned *mask)
     return count;
 }
 
+static inline int send_delta(const struct active_send *s, const float *sources)
+{
+    float x = sources[s->source];
+    if (s->curve >= 3u)
+        x = s->curve == 5u ? 2.0f * x - 1.0f : s->curve == 4u ? -x : x;
+    else
+        x = mod_curve(x, (int)s->curve);
+    float via = s->via ? sources[s->via] : 1.0f;
+    const plat_param_t *p = &param_defs[s->target];
+    float change = x * via * s->scale * (float)(p->max - p->min);
+    return (int)(change + (change < 0.0f ? -0.5f : 0.5f));
+}
+
 static void apply_sends(const struct active_send *sends, unsigned count, const float *sources)
 {
-    memcpy(mod_values, values, sizeof mod_values);
-    for (unsigned i = 0; i < count; i++) {
-        const struct active_send *s = &sends[i];
-        float x = sources[s->source];
-        if (s->curve >= 3u)
-            x = s->curve == 5u ? 2.0f * x - 1.0f : s->curve == 4u ? -x : x;
-        else
-            x = mod_curve(x, (int)s->curve);
-        float via = s->via ? sources[s->via] : 1.0f;
-        const plat_param_t *p = &param_defs[s->target];
-        float change = x * via * s->scale * (float)(p->max - p->min);
-        mod_values[s->target] += (int)(change + (change < 0.0f ? -0.5f : 0.5f));
+    /* Restore only the destinations written for the previous voice. Keep the
+       original send order and clamp after all contributions to a destination. */
+    for (unsigned i = 0; i < modulation_target_count; i++) {
+        unsigned target = modulation_targets[i];
+        mod_values[target] = values[target];
     }
     for (unsigned i = 0; i < count; i++) {
-        unsigned k = sends[i].target;
+        const struct active_send *s = &sends[i];
+        mod_values[s->target] += send_delta(s, sources);
+    }
+    for (unsigned i = 0; i < modulation_target_count; i++) {
+        unsigned k = modulation_targets[i];
         mod_values[k] = clamp(mod_values[k], param_defs[k].min, param_defs[k].max);
     }
 }
+
+#if PRISM_PERF_SHARED_SENDS
+struct prepared_sends {
+    int base[MOD_MATRIX + MOD_ASSIGNMENTS];
+    uint8_t local[MOD_MATRIX + MOD_ASSIGNMENTS];
+    unsigned count;
+};
+
+static void prepare_shared_sends(struct prepared_sends *plan, const struct active_send *sends,
+                                 unsigned count, unsigned local_sources, const float *common)
+{
+    plan->count = 0;
+    for (unsigned i = 0; i < modulation_target_count; i++)
+        mod_values[modulation_targets[i]] = values[modulation_targets[i]];
+    for (unsigned i = 0; i < count; i++) {
+        const struct active_send *s = &sends[i];
+        if (((1u << s->source) | (1u << s->via)) & local_sources)
+            plan->local[plan->count++] = (uint8_t)i;
+        else
+            mod_values[s->target] += send_delta(s, common);
+    }
+    for (unsigned i = 0; i < modulation_target_count; i++)
+        plan->base[i] = mod_values[modulation_targets[i]];
+}
+
+static void apply_local_sends(const struct prepared_sends *plan, const struct active_send *sends,
+                              const float *sources)
+{
+    for (unsigned i = 0; i < modulation_target_count; i++)
+        mod_values[modulation_targets[i]] = plan->base[i];
+    for (unsigned i = 0; i < plan->count; i++) {
+        const struct active_send *s = &sends[plan->local[i]];
+        mod_values[s->target] += send_delta(s, sources);
+    }
+    for (unsigned i = 0; i < modulation_target_count; i++) {
+        unsigned k = modulation_targets[i];
+        mod_values[k] = clamp(mod_values[k], param_defs[k].min, param_defs[k].max);
+    }
+}
+#endif
 
 static struct prism_lfo_config lfo_config(unsigned i, float bpm, float midi_hz, uint32_t *pulse)
 {
@@ -197,14 +251,36 @@ static struct prism_lfo_config lfo_config(unsigned i, float bpm, float midi_hz, 
         .attack=attack, .decay=decay, .env=env, .shape=values[f[2]], .reset=values[f[9]]};
 }
 
-static unsigned prepare_modulation(unsigned frames, int single_core)
+static struct active_send sends[MOD_MATRIX + MOD_ASSIGNMENTS];
+static unsigned modulation_mask;
+
+static void refresh_sends(void)
 {
-    static struct active_send sends[MOD_MATRIX + MOD_ASSIGNMENTS];
-    static unsigned mask, prepared_serial;
+    static unsigned prepared_serial;
     if (prepared_serial != patch_serial) {
-        modulation_count = collect_sends(sends, &mask);
+        modulation_count = collect_sends(sends, &modulation_mask);
+        modulation_target_count = 0;
+        modulation_prepared = 0;
+        for (unsigned i = 0; i < modulation_count; i++) {
+            unsigned k = 0;
+            while (k < modulation_target_count && modulation_targets[k] != sends[i].target)
+                k++;
+            if (k == modulation_target_count)
+                modulation_targets[modulation_target_count++] = (uint16_t)sends[i].target;
+        }
         prepared_serial = patch_serial;
     }
+}
+
+static unsigned prepare_modulation(unsigned frames, int single_core)
+{
+#if PRISM_PERF_SLOW_MOD
+    static int global_cached;
+    int was_global = global_cached;
+    global_cached = 0;
+#endif
+    refresh_sends();
+    unsigned mask = modulation_mask;
     active_params = render_params;
     voice_modulation = 0;
     active_fx = read_fx(values, clock_interval);
@@ -250,12 +326,36 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
     unsigned poly = 0;
     struct prism_lfo_config cfg[6];
     uint32_t pulse[6];
+#if PRISM_PERF_SLOW_MOD
+    static float previous[6];
+    static unsigned held_mask;
+    static uint32_t source_serial;
+    if (source_serial != patch_serial || modulation_press != synth.press_age)
+        held_mask = 0;
+    source_serial = patch_serial;
+#endif
     float midi_hz = clock_interval ? 1000000.0f / (float)clock_interval : bpm / 60.0f;
     for (unsigned k = 0; k < 6; k++) {
         if (!(mask & (2u << k)))
             continue;
         cfg[k] = lfo_config(k, bpm, midi_hz, &pulse[k]);
         common[k+1u] = lfo_step(&global_lfo[k], &cfg[k], seconds, note, modulation_press != synth.press_age, pulse[k]);
+#if PRISM_PERF_SLOW_MOD
+        unsigned bit = 1u << k;
+        const struct prism_lfo_config *c = &cfg[k];
+        /* LFO1 has rate/depth/phase feedback. Preserve its original cadence. */
+        int slow = k && c->speed <= 0.4f && c->shape <= 1 && !c->reset &&
+            !c->key && !c->env && !values[lfo_controls[k][8]] &&
+            !values[lfo_controls[k][10]] && global_lfo[k].age >= c->delay + c->fade;
+        if (slow && !(held_mask & bit)) {
+            previous[k] = common[k+1u];
+            held_mask |= bit;
+        } else {
+            if (slow)
+                common[k+1u] = previous[k];
+            held_mask &= ~bit;
+        }
+#endif
         if (values[lfo_controls[k][8]] && active <= 4)
             poly |= 1u << k;
     }
@@ -276,6 +376,14 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
             {values[a[8]],values[a[9]],values[a[10]]},values[a[11]],values[a[12]]};
         env[k] = prism_contour_rates(adsr, &extra);
     }
+    if (modulation_count)
+        memcpy(mod_values, values, sizeof mod_values);
+#if PRISM_PERF_SHARED_SENDS
+    struct prepared_sends plan;
+    if (local_mask && modulation_count && active)
+        prepare_shared_sends(&plan, sends, modulation_count,
+            ((15u << 7) | (1u << 12) | (3u << 16)) | (poly << 1), common);
+#endif
     unsigned limit = PRISM_VOICES;
     for (unsigned i = 0; i < PRISM_VOICES; i++) {
         struct prism_voice *v = &synth.voice[i];
@@ -311,9 +419,29 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
         source[12] = v->velocity;
         source[16] = (float)v->note / 127.0f;
         source[17] = (float)((v->age * 747796405u) >> 24) / 127.5f - 1.0f;
+#if PRISM_PERF_SHARED_SENDS
+        apply_local_sends(&plan, sends, source);
+#else
         apply_sends(sends, modulation_count, source);
-        struct prism_controls mod = read_controls(mod_values);
-        prism_prepare(&mod, &local_params[i]);
+#endif
+        /* A voice can reuse its full prepared coefficients if every effective
+           destination is identical. A base patch edit invalidates all slots. */
+        uint32_t bit = 1u << i;
+        int changed = !(modulation_prepared & bit);
+        for (unsigned k = 0; k < modulation_target_count; k++) {
+            int value = mod_values[modulation_targets[k]];
+            changed |= value != prepared_targets[i][k];
+            prepared_targets[i][k] = (int16_t)value;
+        }
+        if (changed || i == newest) {
+            struct prism_controls mod = read_controls(mod_values);
+            if (changed) {
+                prism_prepare_cached(&mod, &local_params[i], &controls, &render_params);
+                modulation_prepared |= bit;
+            }
+            if (i == newest)
+                note_controls = mod;
+        }
         voice_params[i] = &local_params[i];
         voice_modulation = 1;
         unsigned cap = prism_budget_limit(voice_params[i], single_core ? 45u : 85u);
@@ -322,7 +450,6 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
         if (i == newest) {
             active_params = local_params[i];
             active_fx = read_fx(mod_values, clock_interval);
-            note_controls = mod;
             lfo_feedback[0] = mod_values[PARAM_RATE];
             lfo_feedback[1] = mod_values[PARAM_DEPTH];
             lfo_feedback[2] = mod_values[PARAM_PHASE];
@@ -330,10 +457,32 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
     }
     if (modulation_count && (!local_mask || newest == PRISM_VOICES)) {
         apply_sends(sends, modulation_count, common);
+#if PRISM_PERF_SLOW_MOD
+        static uint32_t controls_serial;
+        static int16_t cached_targets[MOD_MATRIX + MOD_ASSIGNMENTS];
+        int changed = !was_global || controls_serial != patch_serial;
+        for (unsigned k = 0; k < modulation_target_count; k++) {
+            int value = mod_values[modulation_targets[k]];
+            changed |= cached_targets[k] != value;
+            cached_targets[k] = (int16_t)value;
+        }
+        if (changed) {
+            note_controls = read_controls(mod_values);
+            /* With no local routes, reuse the first per-voice prepared slot. */
+            prism_prepare_cached(&note_controls, &local_params[0], &controls, &render_params);
+            modulation_prepared &= ~1u;
+            controls_serial = patch_serial;
+        }
+        global_cached = 1;
+        /* A clocked delay can change with no edits to the patch or sends. */
+        active_params = local_params[0];
+        active_fx = read_fx(mod_values, clock_interval);
+#else
         struct prism_controls mod = read_controls(mod_values);
-        prism_prepare(&mod, &active_params);
+        prism_prepare_cached(&mod, &active_params, &controls, &render_params);
         active_fx = read_fx(mod_values, clock_interval);
         note_controls = mod;
+#endif
         lfo_feedback[0] = mod_values[PARAM_RATE];
         lfo_feedback[1] = mod_values[PARAM_DEPTH];
         lfo_feedback[2] = mod_values[PARAM_PHASE];

@@ -59,10 +59,10 @@ expect voices 0
 tap SEL
 expect page 6
 expect global_page 3
-turn SELECT 27
+turn SELECT 26
 expect page 3
-expect global_page 30
-turn SELECT -27
+expect global_page 29
+turn SELECT -26
 expect page 6
 expect global_page 3
 said OSC 1 MODEL SINE, LEVEL 100%, COARSE 0st, FINE 0ct
@@ -73,24 +73,22 @@ turn K2 -1
 release OCT+
 said LEVEL 99%
 turn SELECT 1
-expect page 10
+expect page 9
 said OSC 1 SHP P1 50%, P2 50%, P3 0%, DRIFT 0%
 tap SEL
 expect page 7
 tap SEL
 expect page 8
 tap SEL
+expect page 12
+turn SELECT 1
+expect page 13
+turn K4 3
 expect page 13
 turn SELECT 1
-expect page 9
+expect page 14
 tap SEL
-expect page 14
-turn K4 3
-expect page 14
-turn SELECT 1
 expect page 15
-tap SEL
-expect page 16
 turn K2 2
 key 7 down
 wait 30
@@ -99,31 +97,32 @@ key 7 up
 wait 30
 expect voices 0
 turn SELECT 1
-expect page 17
-expect effective 8
-turn K1 -4
+expect page 16
+expect effective 6
+turn K1 -2
 expect effective 4
-turn K1 4
-expect effective 8
+turn K1 2
+expect effective 6
+turn SELECT 1
+expect page 17
 turn SELECT 1
 expect page 18
-turn SELECT 1
-expect page 19
 tap SEL
-expect page 37
+expect page 36
 tap SEL
-expect page 40
+expect page 39
 tap SEL
-expect page 43
+expect page 42
 tap SEL
 expect page 6
 turn ALGO 13
-said MODEL SUPERSAW
+said MODEL FM 2OP
 tap SEQ
 expect page 3
 said FILTER 1 CUTOFF 100%, RESO 0%, DRIVE 0%, MODE LP24
 tap GLO
-turn SELECT 5
+turn K1 3
+turn K2 1
 wait 950
 expect ble_page 1
 expect global_page 0
@@ -131,11 +130,12 @@ tap SAVE
 wait 500
 expect ble_dev 4
 tap HOME
-wait 50
 expect ble_page 0
+expect global_menu 1
+tap HOME
 expect page 5
 turn SELECT -1
-expect page 156
+expect page 155
 expect global_page 120
 turn SELECT 1
 expect page 5
@@ -144,34 +144,34 @@ said MACROS MACRO1
 tap SEQ
 expect page 3
 turn ALGO 3
-expect page 23
+expect page 22
 said MODEL BIQUAD
 tap SEQ
-expect page 25
+expect page 24
 tap SEQ
-expect page 31
+expect page 30
 turn K1 7
 said ROUTE STEREO
 tap SEQ
-expect page 32
+expect page 31
 turn ALGO 4
 said TYPE HARD
 tap SEQ
-expect page 28
+expect page 27
 tap SEQ
 expect page 3
 tap ENV
 expect page 2
 tap ENV
+expect page 33
+tap ENV
+expect page 52
+tap ENV
+expect page 56
+tap ENV
 expect page 34
-tap ENV
-expect page 53
-tap ENV
-expect page 57
-tap ENV
-expect page 35
 turn SELECT 1
-expect page 36
+expect page 35
 tap ENV
 expect page 2
 tap LFO
@@ -181,7 +181,7 @@ said LFO2 RATE
 tap EDIT
 said MOD 1 SOURCE
 turn K2 1
-said DEST 9 CUTOFF
+said FILTER 1 CUTOFF
 turn SELECT 1
 said MOD 1 CURVE
 tap EDIT
@@ -275,6 +275,8 @@ tap FX
 said REVERB MIX
 turn K1 4
 expect fx_mask 15
+turn SELECT 1
+said REVERB DECAY
 tap FX
 said COMPRESSOR ACTIVE
 turn K1 1

@@ -7,23 +7,23 @@ turn SELECT 1
 turn K1 4
 press SAVE
 wait 500
-said SAVE PATCH BANK SLOT POSITION CHARACTER
+said SAVE PATCH
 release SAVE
-turn K1 1
-turn K4 3
+tap OCT+
+turn K1 3
 tap SAVE
 wait 100
 said SAVED
 expect patch_slot 128
 turn PRESET 1
-said PRESETS B001 SATCH
+said PRESETS B000 SATCH
 expect patch_slot 128
 expect global_page 0
 turn PRESET -1
-said PRESETS INIT
-expect patch_slot -1
+said PRESETS B127
+expect patch_slot 255
 turn PRESET 1
-said PRESETS B001 SATCH
+said PRESETS B000 SATCH
 expect patch_slot 128
 tap HOME
 turn SELECT 1
@@ -37,11 +37,11 @@ said PLAY LEVEL 29%
 turn PRESET 1
 expect preset_bank 1
 tap OCT+
-said PRESETS INIT
+said PRESETS C000
 expect preset_bank 2
-expect patch_slot -1
+expect patch_slot 256
 tap OCT-
-said PRESETS B001 SATCH
+said PRESETS B000 SATCH
 expect preset_bank 1
 tap HOME
 expect preset_bank -1

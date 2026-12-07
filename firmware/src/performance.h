@@ -2,7 +2,11 @@
 /* Delay ownership is changed only on the primary core before worker dispatch. */
 _Static_assert(PRISM_COMB == PRISM_STRING && DELAY_RINGS < 32, "shared ring geometry");
 static int16_t delay_pool[DELAY_RINGS][PRISM_STRING] PLAT_POOL;
+#if PRISM_PERF_SHARED_RINGS
+#define global_combs (delay_pool + (DELAY_RINGS - 2u))
+#else
 static int16_t global_combs[2][PRISM_COMB] PLAT_POOL;
+#endif
 static unsigned last_rate, attack_peak, steady_peak, previous_xruns, delays_in_use;
 static uint32_t previous_age;
 static const char *limit_reason;
@@ -55,8 +59,14 @@ static unsigned bind_delays(unsigned limit)
     if (!widest && !delays_in_use)
         return limit;
     delays_in_use = widest;
-    if (widest && limit > DELAY_RINGS / widest) {
-        limit = DELAY_RINGS / widest;
+#if PRISM_PERF_SHARED_RINGS
+    unsigned available = active_params.filter[2].model == PRISM_COMB_FILTER
+        ? DELAY_RINGS - 2u : DELAY_RINGS;
+#else
+    const unsigned available = DELAY_RINGS;
+#endif
+    if (widest && limit > available / widest) {
+        limit = available / widest;
         limit_reason = "DELAY MEMORY";
     }
     if (active > limit)
@@ -69,6 +79,7 @@ static unsigned bind_delays(unsigned limit)
                 int16_t **ring = state ? &state->string : &voice->filters[k - PRISM_OSCS].delay;
                 if (voice->stage == PRISM_IDLE || !(paths[v] & (1u << k))) {
                     *ring = 0;
+#if !PRISM_PERF_SHARED_RINGS
                 } else if (!pass && *ring) {
                     unsigned id = (unsigned)((uintptr_t)*ring - (uintptr_t)delay_pool) / sizeof delay_pool[0];
                     occupied |= 1u << id;
@@ -76,6 +87,21 @@ static unsigned bind_delays(unsigned limit)
                     unsigned id = (unsigned)__builtin_ctz(~occupied);
                     occupied |= 1u << id;
                     *ring = delay_pool[id];
+#else
+                } else {
+                    unsigned id = *ring ? (unsigned)((uintptr_t)*ring - (uintptr_t)delay_pool) /
+                        sizeof delay_pool[0] : DELAY_RINGS;
+                    if (!pass && id < available)
+                        occupied |= 1u << id;
+                    if (pass && id >= available) {
+                        id = (unsigned)__builtin_ctz(~occupied);
+                        occupied |= 1u << id;
+                        /* A live voice can keep its history when F3 takes its slot. */
+                        if (*ring)
+                            memcpy(delay_pool[id], *ring, sizeof delay_pool[0]);
+                        *ring = delay_pool[id];
+                    }
+#endif
                 }
                 if (state)
                     voice->osc[k].incoming.string = *ring;

@@ -1,101 +1,152 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
+import { readFileSync, readdirSync } from "node:fs";
+import { runInNewContext, Script } from "node:vm";
+import { decodeBank } from "../web/patch-format.js";
+import { logicalImage } from "../third_party/fm1-base/web/fm1pkg.js";
 
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const libraries = ["fm1ports.js", "fm1ota.js"].map(name =>
+const path = name => new URL(`../${name}`, import.meta.url);
+const read = name => readFileSync(path(name), "utf8");
+const html = read("build/site/install/index.html");
+const footer = /<footer\b[^>]*>([\s\S]*?)<\/footer>/.exec(html)[1];
+for (const contributor of ["Charles Vestal", "Leo Kuroshita", "Chris Farrell", "Henri David", "Kerem Kilic"]) {
+  assert(footer.includes(contributor), `installer footer is missing ${contributor}`);
+  assert(html.includes(`Copyright (C) 2026 ${contributor}`) || contributor === "Kerem Kilic",
+    `upstream notice for ${contributor} was lost`);
+}
+for (const document of ["CREDITS.md", "LICENSING.md", "licences/MPL-2.0.txt"]) {
+  assert(footer.includes(`href="../${document}"`));
+  assert(read(`build/site/${document}`).length > 100);
+}
+assert(read("build/site/docs/COPIED-CODE.md").includes("## Beta installer"));
+const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join("\n");
+assert(js.length > 1000, "the install script must be executed by the startup test");
+const ids = new Map([...html.matchAll(/\bid="([\w-]+)"/g)].map(([,id]) =>
+  [id, {checked:false, events:{}, addEventListener(event, callback) { this.events[event] = callback; }}]));
+const startup = new Script(js);
+const get = id => ids.get(id);
+const browserNavigator = {};
+startup.runInNewContext({
+  document:{getElementById:get, querySelectorAll:() => [], documentElement:{}},
+  atob, navigator:browserNavigator, window:{addEventListener() {}}, localStorage:{getItem() { return null; }},
+});
+assert.deepEqual([...html.matchAll(/type="checkbox" id="([^"]+)"/g)].map(match => match[1]), ["risk", "bakok", "factory"]);
+assert.equal(get("go").disabled, true);
+get("factory").checked = true;
+get("risk").checked = true;
+get("risk").events.change();
+assert.equal(get("go").disabled, true);
+get("bakok").checked = true;
+get("bakok").events.change();
+assert.equal(get("go").disabled, false);
+await get("go").events.click();
+assert.match(get("alert").textContent, /Chrome or Edge/);
+let requestedMidi = false;
+browserNavigator.requestMIDIAccess = async () => { requestedMidi = true; throw new Error("test denial"); };
+await get("go").events.click();
+assert(requestedMidi, "the offline firmware must validate before asking for MIDI");
+assert.equal(get("go").disabled, false);
+get("risk").checked = false;
+get("risk").events.change();
+assert.equal(get("go").disabled, true);
+
+const meta = JSON.parse(/^const meta = (.*);$/m.exec(html)[1]);
+const pack = Buffer.from(meta.pkg, "base64");
+const factory = Buffer.from(meta.factory, "base64");
+assert.deepEqual(pack, readFileSync(path("firmware/build/gravitone prism.fwsc")));
+assert.deepEqual(factory, readFileSync(path("patches/factory/bank-A.prb")));
+assert.deepEqual(factory, readFileSync(path("build/site/firmware/bank-A.prb")));
+const schema = new Map(JSON.parse(read("web/params.json")).parameters.map(p => [p.id, p]));
+assert.equal(decodeBank(factory, schema).filter(Boolean).length, 43);
+assert.equal(meta.boot, undefined);
+assert(!readdirSync(path("build/site/firmware")).some(name => name.includes("m-bootloader")));
+assert.doesNotMatch(html, /id="(?:mboot|stockgo|stockfile)"|up\.installBoot\(|meta\.boot/);
+assert.match(html, /https:\/\/github\.com\/jvitkauskas\/m-flasher/);
+assert.match(html, /type="checkbox" id="factory">/);
+
+const libraries = ["fm1ports.js", "fm1pkg.js", "fm1ota.js", "companion/companion.js"].map(name =>
   read(`third_party/fm1-base/web/${name}`).replace(/^import .*$/gm, "").replace(/^export\s+/gm, ""));
-const adapter = read("web/installer-updater.js");
-const { PrismUpdater, UPGRADE } = runInNewContext(
-  [...libraries, adapter, "({ PrismUpdater, UPGRADE })"].join("\n"),
+const { PrismUpdater, installFactoryBank, F_WRITE, UPGRADE } = runInNewContext(
+  [...libraries, read("web/installer-updater.js"), read("web/installer-presets.js"),
+    "({ PrismUpdater, installFactoryBank, F_WRITE, UPGRADE })"].join("\n"),
   { setTimeout: callback => callback() }
 );
-const diagnosticRequest = [0xF0, 0x7D, 0x4C, 0x47, 0xF7];
-const line = text => [0xF0, 0x7D, 0x4C, 0x47, ...Buffer.from(text), 0xF7];
-const html = read("build/site/install/index.html");
-const meta = JSON.parse(/^const meta = (.*);$/m.exec(html)[1]);
-const identity = { text: meta.product, model: "FM-1" };
 
-const device = (report) => {
-  const sent = [];
-  const link = {
-    sent,
-    closed: false,
-    drain() {},
-    send(message) { sent.push(Array.from(message)); return true; },
-    async read() { return report.shift() ?? null; },
-    close() { this.closed = true; },
-  };
-  return { id: identity, link };
-};
-
-const updater = new PrismUpdater({});
-const classic = device([]);
-updater.serve = async (_link, _image, address, _idle, _progress, options) => {
-  assert.equal(address, 0xF0000000);
+const up = new PrismUpdater({});
+const sent = [];
+const link = { send: data => sent.push(Array.from(data)), close() {} };
+const image = logicalImage(pack);
+up.serve = async (_link, _image, addr, _idle, _progress, options) => {
+  assert.equal(addr, 0xF0000000);
   assert.equal(options.fast, false);
   return { finished: true };
 };
 const stages = [];
-const firmware = Buffer.from("FELUCCA-LOADER-1");
-await updater.write(classic, firmware, (phase, mode) => stages.push([phase, mode]));
+await up.write({id: {text:"ota-FM-1_900"}, link}, image, (stage, mode) => stages.push([stage, mode]));
 assert.deepEqual(stages, [["mode", "classic"]]);
-assert.deepEqual(classic.link.sent, [Array.from(UPGRADE)]);
-
-for (const report of [
-  [line("PRISM FLASH B36014"), line("end")],
-  [line("PRISM FLASH 000000"), line("end")],
-  [line("end")],
-  [line("PRISM FLASH 856014")],
-  [line("PRISM FLASH 856014"), line("PRISM FLASH B36014"), line("end")],
-]) {
-  const target = device(report);
-  updater.waitFor = async () => target;
-  updater.serve = () => assert.fail("ineligible chip must never enter the bootloader writer");
-  await assert.rejects(updater.bootStages([], identity.text, () => {}), { code: "bootrefused" });
-  assert.deepEqual(target.link.sent, [diagnosticRequest]);
-  assert(target.link.closed);
+assert.deepEqual(sent, [Array.from(UPGRADE)]);
+for (const [loader, payload] of [["ota-FM-1_016", image], ["ota-FM-1_999", image], ["ota-FM-1_900", new Uint8Array(32)]]) {
+  sent.length = 0;
+  await assert.rejects(up.write({id:{text:loader}, link}, payload, () => {}), {code:"foreign"});
+  assert.equal(sent.length, 0);
 }
 
-const boot = device([line("no crash recorded"), line("GRAVITONE FLASH 856014"), line("end")]);
-const back = device([]);
-const returns = [boot, back];
-updater.waitFor = async (filter) => {
-  assert(!filter({ text: "FM-1_4900", model: "FM-1" }));
-  assert(filter(identity));
-  return returns.shift();
-};
-updater.serve = async (link, image, address) => {
-  assert.equal(link, boot.link);
-  assert.equal(image, firmware);
-  assert.equal(address, 0xE0000000);
-  return { finished: true };
-};
-const bootStages = [];
-await updater.bootStages(firmware, identity.text, phase => bootStages.push(phase));
-assert.deepEqual(boot.link.sent, [diagnosticRequest, Array.from(UPGRADE)]);
-assert.deepEqual(bootStages, ["bootstart", "bootwrite", "bootdone"]);
-assert(boot.link.closed && back.link.closed);
+const blank = Buffer.alloc(264);
+Buffer.from([80,82,66,49,1,0,128,0]).copy(blank);
+function clientFor(initial, { corrupt = false } = {}) {
+  let bank = initial, writes = 0;
+  return {
+    get writes() { return writes; },
+    async files() {
+      return [
+        { index:2, name:"bank-B", kind:"bank", flags:F_WRITE, room:32736 },
+        { index:1, name:"bank-A", kind:"bank", flags:F_WRITE, room:32736 },
+      ];
+    },
+    async read(index) { assert.equal(index, 1); return bank; },
+    async write(index, data, _progress, options) {
+      assert.equal(index, 1);
+      assert.equal(options.chunk, 336);
+      assert.deepEqual(data, factory);
+      bank = corrupt ? Buffer.alloc(8) : data;
+      writes++;
+    },
+  };
+}
 
-const payload = Buffer.from(meta.boot.pkg.split(",")[1], "base64");
-const source = readFileSync(new URL(`../third_party/fm1-base/web/m-bootloader/fm1-uboot-${meta.boot.version}.fwsc`, import.meta.url));
-assert.deepEqual(payload, source);
-assert.equal(meta.boot.sha256, createHash("sha256").update(source).digest("hex"));
-assert.equal(read("build/site/licences/MIT-m-bootloader.txt"), read("third_party/fm1-base/web/m-bootloader/LICENSE"));
-assert.match(html, /new PrismUpdater\(midi, lg\)/);
-assert.match(html, /type="checkbox" id="mboot">/);
-assert.equal((html.match(/data-t="stockboot"/g) ?? []).length, 2);
-assert.match(html, /Flashing the stock firmware also restores the M-VAVE bootloader/);
-assert.match(html, /await confirmed\(withBoot, isStock\)/);
-const confirmation = /^function confirmed\([\s\S]+?^}/m.exec(html)[0];
-const controls = { confirm: { showModal() {}, addEventListener() {} } };
-const confirmInstall = runInNewContext(confirmation + "\nconfirmed", {
-  $: id => controls[id] ??= {},
-});
-void confirmInstall(false, true);
-assert.equal(controls.confirmstock.hidden, false);
-void confirmInstall(false, false);
-assert.equal(controls.confirmstock.hidden, true);
-console.log("Installer: classic transfer, Puya-only boot step, offline package, MIT notice and stock restore warning passed");
+const populated = Buffer.from(factory);
+populated[290] ^= 1;
+for (const existing of [blank, Buffer.alloc(0), populated, factory]) {
+  const client = clientFor(existing);
+  assert.equal(await installFactoryBank(client, factory), "factorydone");
+  assert.equal(client.writes, 1);
+}
+await assert.rejects(installFactoryBank(clientFor(blank, { corrupt:true }), factory), /verification failed/);
+
+const run = /^async function run\([\s\S]+?^}/m.exec(html)[0];
+async function runCase(option, failInstall = false, resumed = false) {
+  let permitted = 0, uploaded = 0;
+  const controls = {factory:{checked:option}, risk:{checked:true}, bakok:{checked:true}};
+  const execute = runInNewContext(run + "\nrun", {
+    $: id => controls[id] ??= {},
+    navigator:{requestMIDIAccess:async () => ({})},
+    atob, productOf: () => meta.product, logicalImage: () => image, checkUfw() {}, isPrismAppImage: () => true,
+    writing:false, updateInstallButton() {}, remember() {}, sayK() {}, log() {},
+    ufwEntries: () => ({}), meta,
+    updater: () => ({
+      find:async () => resumed && {link:{close() {}}},
+      install:async () => { if (failInstall) throw new Error("failed"); permitted++; },
+      resume:async () => !failInstall && ++permitted > 0,
+    }),
+    installFactoryPresets:async () => { uploaded++; return "factorydone"; },
+  });
+  await execute(meta.product);
+  assert.equal(permitted, Number(!failInstall));
+  assert.equal(uploaded, Number(option && !failInstall));
+}
+for (const option of [false,true]) {
+  for (const failed of [false,true]) {
+    for (const resumed of [false,true]) await runCase(option, failed, resumed);
+  }
+}
+console.log("Installer app-only transfer, rejection of foreign loaders, three-checkbox startup, opt-in and verified Bank A overwrites passed");

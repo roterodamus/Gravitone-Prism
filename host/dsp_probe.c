@@ -1,6 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Same translation unit as the DSP, so the probes exercise the inlined paths. */
+#define PRISM_M89_TRIAL
+#define PRISM_ALT_REVERB 1
+#define PRISM_FX_TRIAL
+#define PRISM_FX2_TRIAL
 #include "../firmware/engine/synth.c"
+
+unsigned prism_m89_flags, prism_fx_flags, prism_fx2_mode;
 #include <math.h>
 #include <string.h>
 #include <time.h>
@@ -168,6 +174,26 @@ int probe_ram_render(void)
         struct prism_voice reference = synth.voice[0];
         struct prism_profile profile = {.clock = profile_test_clock};
         float out[BLOCK], expected[BLOCK];
+        struct prism_voice attacking = synth.voice[0];
+        struct prism_profile counts = {0};
+        attacking.tail = 0.12f;
+        prism_render_lane_measured(&attacking, 1, &p, 0, out, 0, 0, BLOCK, &counts, 1u);
+        if (counts.kernel_blocks != 1 || counts.general_blocks || counts.fast_ticks)
+            return 13 + (int)fixture;
+        if (fixture == 0) {
+            for (unsigned idle = 0; idle < 2; idle++) {
+                struct prism_voice a = synth.voice[0], b = synth.voice[0];
+                a.tail = b.tail = -0.15f;
+                if (idle)
+                    a.stage = b.stage = PRISM_IDLE;
+                prism_fx2_mode = FX2_PM_LOCAL;
+                prism_render_lane(&a, 1, &p, out, 0, 0, BLOCK);
+                prism_fx2_mode = 0;
+                prism_render_lane(&b, 1, &p, expected, 0, 0, BLOCK);
+                if (memcmp(out, expected, sizeof out) || a.tail != b.tail || a.last != b.last)
+                    return 17 + (int)idle;
+            }
+        }
         for (unsigned i = 0; i < RUN_BLOCKS; i++) {
             if (i == 40u)
                 synth.voice[0].tail = reference.tail = -0.12f;
@@ -213,7 +239,7 @@ int probe_pm_feedback(void)
 int probe_ram_voice_blocks(void)
 {
     enum { BLOCK = 256, BLOCKS = 1723 };
-    const enum prism_wave waves[] = {PRISM_SINE, PRISM_TRI, PRISM_PULSE, PRISM_SAW, PRISM_FOLD, PRISM_SAW, PRISM_SINE};
+    const enum prism_wave waves[] = {PRISM_SINE, PRISM_TRI, PRISM_PULSE, PRISM_SAW, PRISM_FOLD, PRISM_SAW, PRISM_SINE, PRISM_SUPERSAW};
     for (unsigned fixture = 0; fixture < sizeof waves / sizeof *waves; fixture++) {
         struct prism_controls c = {.cutoff = 73, .resonance = 38, .drive = 40, .attack = 22,
             .decay = 40, .sustain = 83, .release = 12, .filter_adsr = {8, 32, 60, 14}};
@@ -233,7 +259,15 @@ int probe_ram_voice_blocks(void)
             c.osc[1].level = 44;
             c.osc[1].p1 = 35;
         }
-        if (fixture == 4) {
+        if (fixture == 7) {
+            for (unsigned k = 1; k < PRISM_OSCS; k++) {
+                c.osc[k].wave = PRISM_SUPERSAW;
+                c.osc[k].level = 41;
+                c.osc[k].p1 = 38 + (int)k;
+                c.osc[k].p2 = 61;
+            }
+        }
+        if (fixture == 4 || fixture == 7) {
             c.route = PRISM_STEREO;
             c.filter[0].model = PRISM_SALLEN_KEY;
             c.filter[1].model = PRISM_BIQUAD;
@@ -273,6 +307,118 @@ int probe_ram_voice_blocks(void)
         }
         if (profile.kernel_blocks < 1500u)
             return 20 + (int)fixture;
+    }
+    return 0;
+}
+
+int probe_m89_voice_blocks(void)
+{
+    enum { BLOCK = 256, BLOCKS = 1723 };
+    for (unsigned fixture = 0; fixture < 6; fixture++) {
+        struct prism_controls c = {.cutoff = 73, .resonance = 38, .drive = 40, .attack = 22,
+            .decay = 40, .sustain = 83, .release = 12, .filter_adsr = {8, 32, 60, 14},
+            .sub_level = 5, .sub_width = 50, .noise_level = 10, .ring_level = 12, .ring_mix = 60};
+        unsigned serial = fixture % 3 == 0;
+        c.half_rate = fixture >= 3;
+        c.route = serial ? PRISM_SERIAL4 : fixture % 3 == 1 ? PRISM_STEREO : PRISM_BLEND;
+        c.filter_mix = 41;
+        c.osc[0].wave = serial ? PRISM_SINE : PRISM_FORMANT;
+        c.osc[1].wave = PRISM_TRI;
+        c.osc[2].wave = serial ? PRISM_SINE : PRISM_HYBRID;
+        for (unsigned k = 0; k < PRISM_OSCS; k++) {
+            c.osc[k].level = 29;
+            c.osc[k].p1 = 45;
+            c.osc[k].p2 = 66;
+            c.osc[k].width = 50;
+        }
+        if (serial) {
+            c.fm_amount[0][1] = 31;
+            c.fm_amount[1][2] = -37;
+        }
+        c.filter[0].model = serial ? PRISM_MOOG : fixture % 3 == 1 ? PRISM_VOWEL : PRISM_SALLEN_KEY;
+        c.filter[0].key = 37;
+        c.filter[0].env_amt = 56;
+        c.filter[1].model = PRISM_BIQUAD;
+        c.filter[1].cutoff = 64;
+        c.filter[1].resonance = 47;
+        struct prism_synth ref = {0}, candidate = {0};
+        struct prism_profile profile = {.clock = profile_test_clock};
+        struct prism_render_params p;
+        float sum = 0.0f;
+        for (unsigned i = 0; i < BLOCKS; i++) {
+            if (i % 220u == 0 || i % 220u == 100) {
+                prism_note_on(&ref, 0, 40 + (int)(i % 31u), 99, 1);
+                prism_note_on(&candidate, 0, 40 + (int)(i % 31u), 99, 1);
+            } else if (i % 220u == 140) {
+                prism_all_notes_off(&ref, 0, 0);
+                prism_all_notes_off(&candidate, 0, 0);
+            }
+            if (i % 13u == 0)
+                c.filter[1].cutoff = 25 + random_value(51);
+            if (i == 100u)
+                c.osc[1].wave = PRISM_PULSE;
+            if (i == 105u)
+                c.osc[1].wave = PRISM_TRI;
+            prism_prepare(&c, &p);
+            float l[BLOCK], r[BLOCK], a[BLOCK], b[BLOCK];
+            prism_m89_flags = 0;
+            prism_render_lane(ref.voice, 1, &p, l, r, 0, BLOCK);
+            prism_m89_flags = M89_VOICES;
+            prism_render_lane_measured(candidate.voice, 1, &p, 0, a, b, 0, BLOCK,
+                                       i & 1u ? &profile : 0, 1);
+            prism_m89_flags = 0;
+            if (memcmp(a, l, sizeof a) || memcmp(b, r, sizeof b))
+                return 1 + (int)fixture;
+            for (unsigned k = 0; k < BLOCK; k++) {
+                if (!isfinite(a[k]) || !isfinite(b[k]) || fabsf(a[k]) > 16.0f || fabsf(b[k]) > 16.0f)
+                    return 10 + (int)fixture;
+                sum += (a[k] + b[k]) * 0.5f;
+            }
+        }
+        if (profile.kernel_blocks < 350u || !profile.general_blocks || fabsf(sum / (BLOCKS * BLOCK)) > 0.05f)
+            return 20 + (int)fixture;
+    }
+    return 0;
+}
+
+int probe_pm_and_clip_options(void)
+{
+    const unsigned sends = 3;
+    struct prism_voice voice = {0};
+    struct prism_render_params p = {.mod_osc = {sends}};
+    struct prism_profile profile = {.clock = profile_test_clock};
+    voice.osc[0].wave = PRISM_SINE;
+    for (unsigned i = 0; i < sends; i++)
+        p.send[0][i] = (struct prism_mod_send){.source = PRISM_SRC_OSC1 + i, .phase = 0.125f * (float)(i + 1u)};
+    for (unsigned j = 0; j < PRISM_RATE * 10u; j++) {
+        for (unsigned i = 0; i < sends; i++)
+            voice.previous[PRISM_SRC_OSC1 + i] = random_bipolar(&rng);
+        struct model_frame standard = {.pm_phase = j * 42000791u, .pm_step = 42000791u, .pm_scale = 1.0f};
+        standard.pm_limit = 268427264;
+        for (unsigned i = 0; i < sends; i++)
+            standard.pm_depth[i] = (int)(p.send[0][i].phase * 16384.0f);
+        struct model_frame unrolled = standard, integer = standard, sampled = standard;
+        p.pm_options = 0;
+        float ref = coupled_oscillator(&voice, &p, 0, &standard, j, 0);
+        p.pm_options = PRISM_PM_UNROLL;
+        float pair = coupled_oscillator(&voice, &p, 0, &unrolled, j, 0);
+        p.pm_options = PRISM_PM_INTEGER | PRISM_PM_UNROLL;
+        float fixed = coupled_oscillator(&voice, &p, 0, &integer, j, 0);
+        float traced = coupled_oscillator(&voice, &p, 0, &sampled, j, &profile);
+        if (pair != ref || traced != fixed || integer.pm_phase != standard.pm_phase ||
+            !isfinite(fixed) || fabsf(fixed - ref) > 0.0007f)
+            return 1;
+    }
+    for (unsigned i = 0; i < sends; i++)
+        if (profile.coupled[0][0][i].count != PRISM_RATE * 10u)
+            return 2;
+    for (unsigned j = 0; j < PRISM_RATE * 10u; j++) {
+        float old = 16.0f * random_bipolar(&rng);
+        float x = 16.0f * random_bipolar(&rng);
+        struct prism_dist_state a = {.previous = old}, b = a;
+        float reference = aa_clip_mode(&a, x, 0), fast = aa_clip_mode(&b, x, 1);
+        if (!isfinite(fast) || fabsf(fast - reference) > 0.0008f || b.previous != x)
+            return 3;
     }
     return 0;
 }
@@ -992,6 +1138,98 @@ int probe_m3_coupling(void)
     return 0;
 }
 
+int probe_m3_xmod_models(void)
+{
+    const enum prism_wave models[] = {PRISM_TRI, PRISM_PULSE, PRISM_FM, PRISM_PD, PRISM_FOLD};
+    for (unsigned model = 0; model < sizeof models / sizeof *models; model++) {
+        struct prism_voice voice = {0};
+        struct prism_render_params p = {0};
+        p.waves[0] = voice.osc[0].wave = models[model];
+        voice.osc[0].dc = 0.19f;
+        struct prism_osc reference = voice.osc[0];
+        uint32_t random = 389;
+        for (unsigned i = 0; i < PRISM_RATE * 10u; i++) {
+            float pitch = random_bipolar(&random);
+            float factor = 1.0f + pitch * (0.693147f + pitch * (0.240227f + pitch * 0.055504f));
+            float rate = 0.5f * (1.0f + random_bipolar(&random));
+            float phase = (i & 7u) ? 0.5f * random_bipolar(&random) : 0.0f;
+            struct model_frame frame = {
+                .dt = bounded(0.45f * rate * rate * rate * rate, 0.000001f, 0.45f),
+                .width = 0.5f + 0.45f * random_bipolar(&random),
+                .p1 = 0.5f + 0.5f * random_bipolar(&random),
+                .p2 = 0.5f + 0.5f * random_bipolar(&random),
+                .p3 = 0.5f + 0.5f * random_bipolar(&random),
+                .fm_step = 0.44f * rate,
+                .fm_amount = 0.64f * rate,
+            };
+            struct model_frame generic = frame;
+            generic.dt = bounded(frame.dt * factor, 0.000001f, 0.45f);
+            generic.inv = 1.0f / generic.dt;
+            generic.width = bounded(frame.width, generic.dt, 1.0f - generic.dt);
+            generic.fm_step = bounded(frame.fm_step * factor, 0.0f, 0.45f);
+            float want = model_oscillator(&reference, &generic, phase);
+            float got = xmod_voice_sample(&voice, &p, 0, &frame, i, phase, factor);
+            if (got != want || fm_fabsf(got) > 3.0f ||
+                voice.osc[0].phase != reference.phase || voice.osc[0].dc != reference.dc ||
+                voice.osc[0].state.aux != reference.state.aux ||
+                voice.osc[0].state.feedback != reference.state.feedback)
+                return (int)model + 1;
+        }
+    }
+    return 0;
+}
+
+int probe_m3_delay_voices(void)
+{
+    int16_t string_ring[2][PRISM_STRING] = {{0}};
+    int16_t comb_ring[2][PRISM_COMB] = {{0}};
+    struct prism_osc strings[2] = {
+        {.wave = PRISM_KS, .state = {.string = string_ring[0], .random = 332}},
+        {.wave = PRISM_KS, .state = {.string = string_ring[1], .random = 332}},
+    };
+    struct prism_filter_state combs[2] = {{.delay = comb_ring[0]}, {.delay = comb_ring[1]}};
+    uint32_t random = 3997;
+    for (unsigned elapsed = 0; elapsed < PRISM_RATE * 10u; ) {
+        if (!(elapsed & 8191u)) {
+            strings[0].state.string_fill = strings[1].state.string_fill = 0;
+            combs[0].fill = combs[1].fill = 0;
+        }
+        float rate = 0.5f * (1.0f + random_bipolar(&random));
+        float p1 = 0.5f * (1.0f + random_bipolar(&random));
+        float p2 = 0.5f * (1.0f + random_bipolar(&random));
+        struct model_frame f = {.dt = bounded(0.45f * rate * rate * rate, 0.000001f, 0.45f),
+            .p1 = p1, .p2 = p2};
+        f.inv = 1.0f / f.dt;
+        tune_string(&f);
+        struct prism_filter c = {.model = PRISM_COMB_FILTER, .mode = (int)(elapsed >> 8) % 3,
+            .delay = 2.0f + rate * (float)(PRISM_COMB - 4u), .shape = p2, .resonance = p1};
+        struct string_run string = string_run_begin(&strings[1], &f);
+        struct comb_run comb = comb_run_begin(&combs[1], &c);
+        for (unsigned i = 0; i < 256u; i++) {
+            float excitation = random_bipolar(&random);
+            float a = model_oscillator(&strings[0], &f, 0.0f);
+            float b = string_run_step(&string);
+            float x = filter_sample(&combs[0], &c, excitation);
+            float y = comb_run_step(&comb, excitation);
+            if (a != b || x != y || fm_fabsf(b) > 2.2f || fm_fabsf(y) > 3.0f)
+                return 1;
+        }
+        string_run_end(&strings[1], &string);
+        comb_run_end(&combs[1], &comb);
+        const struct prism_model_state *a = &strings[0].state, *b = &strings[1].state;
+        if (strings[0].phase != strings[1].phase || strings[0].dc != strings[1].dc ||
+            a->string_head != b->string_head || a->string_fill != b->string_fill || a->random != b->random ||
+            a->string_ap != b->string_ap || a->string_last != b->string_last || a->feedback != b->feedback ||
+            memcmp(string_ring[0], string_ring[1], sizeof string_ring[0]))
+            return 2;
+        if (combs[0].head != combs[1].head || combs[0].fill != combs[1].fill || combs[0].z[0] != combs[1].z[0] ||
+            memcmp(comb_ring[0], comb_ring[1], sizeof comb_ring[0]))
+            return 3;
+        elapsed += 256u;
+    }
+    return 0;
+}
+
 #include "../firmware/engine/modulation.h"
 
 int probe_m4(void)
@@ -1031,6 +1269,57 @@ int probe_m4(void)
             return 6;
     }
     return mod_curve(-0.5f, 1) == -0.25f && mod_curve(0.59f, 2) == 0.5f ? 0 : 7;
+}
+
+int probe_velocity_amp(void)
+{
+    for (unsigned half = 0; half < 2; half++) {
+        struct prism_controls c = m3_patch();
+        c.half_rate = half;
+        c.envelope[0] = (struct prism_envelope_control){.velocity = 82, .delay = 9, .hold = 8};
+        c.attack = 1;
+        c.decay = 2;
+        c.sustain = 38;
+        c.release = 1;
+        struct prism_synth synth = {0};
+        prism_play(&synth, &c, 1, 0, 60, 42);
+        struct prism_voice *v = &synth.voice[0];
+        struct prism_contour ref = v->amp_env;
+        struct prism_render_params p;
+        prism_prepare(&c, &p);
+        for (unsigned i = 0; i < 2500; i++) {
+            if (i == 42 || i == 132 || i == 900) {
+                if (i == 42)
+                    c.envelope[0].delay = 0;
+                else if (i == 132)
+                    c.envelope[0].hold = 0;
+                else
+                    c.sustain = 51;
+                prism_prepare(&c, &p);
+            }
+            if (i == 1200)
+                v->stage = PRISM_RELEASE;
+            unsigned stage = v->stage;
+            float expected = v->env, output;
+            if (stage != PRISM_IDLE) {
+                if (ref.stage == PRISM_IDLE && stage != PRISM_RELEASE)
+                    prism_contour_gate(&ref, 1, 1);
+                prism_contour_gate(&ref, 0, stage != PRISM_RELEASE);
+                expected = prism_contour_advance(&ref, &p.amp_adsr, 1, v->note, v->velocity);
+                if (ref.stage == PRISM_IDLE || (stage == PRISM_RELEASE && expected <= 0.000001f)) {
+                    expected = 0.0f;
+                    stage = PRISM_IDLE;
+                }
+            }
+            prism_render_voices(v, 1, &p, &output, 1);
+            if (!isfinite(output) || v->stage != stage || v->env != expected ||
+                v->amp_env.stage != ref.stage || v->amp_env.from != ref.from ||
+                v->amp_env.elapsed != ref.elapsed || v->amp_env.release != ref.release ||
+                v->amp_env.value != ref.value || v->amp_env.output != ref.output)
+                return (int)i + 1;
+        }
+    }
+    return 0;
 }
 
 void probe_m4_cost(unsigned kind, float *ns, float *ticks)
@@ -1075,8 +1364,12 @@ static struct prism_fx_config m5_fx(void)
     };
 }
 
+static unsigned output_attempts;
+
 static int run_output_job(void (*job)(uint32_t), uint32_t frames)
 {
+    if (++output_attempts % 3u == 0)
+        return 0;
     job(frames);
     return 1;
 }
@@ -1088,15 +1381,17 @@ static int wait_output_job(void)
     return (++calls & 1u) ? 0 : -1;
 }
 
-int probe_split_output(void)
+static int probe_split_filter(enum prism_filter_model model)
 {
     enum { BLOCK = 256 };
     static struct prism_fx_storage memory[2];
+    memset(memory, 0, sizeof memory);
+    output_attempts = 0;
     struct prism_synth baseline = {.fx.memory = &memory[0], .env5_note = 55};
     struct prism_synth candidate = {.fx.memory = &memory[1], .env5_note = 55};
     struct prism_controls c = {.f3_on = 1, .dist_type = PRISM_HARD, .dist_amount = 55, .dist_mix = 60,
         .env5_adsr = {25, 40, 35, 58}};
-    c.filter[2] = (struct prism_filter_control){.model = PRISM_MOOG, .cutoff = 67, .resonance = 45,
+    c.filter[2] = (struct prism_filter_control){.model = model, .cutoff = 67, .resonance = 45,
         .drive = 20, .key = 37, .env_amt = 50};
     struct prism_render_params p;
     prism_prepare(&c, &p);
@@ -1117,13 +1412,198 @@ int probe_split_output(void)
         }
         prism_output_worker_set(0, 0);
         prism_output_chain(&baseline, &p, &fx, a, left, right, zero, zero, 0, 0, BLOCK, 4096, 78, -14);
+        prism_m89_flags = M89_OUTPUT;
         prism_output_worker_set(run_output_job, wait_output_job);
         prism_output_chain(&candidate, &p, &fx, b, left, right, zero, zero, 0, 0, BLOCK, 4096, 78, -14);
         prism_output_worker_set(0, 0);
+        prism_m89_flags = 0;
         if (memcmp(a, b, sizeof a))
             return 1;
     }
+    return output_attempts != 1723u;
+}
+
+int probe_split_output(void)
+{
+    if (probe_split_filter(PRISM_MOOG))
+        return 1;
+    if (probe_split_filter(PRISM_BIQUAD))
+        return 2;
+    if (probe_split_filter(PRISM_SALLEN_KEY))
+        return 3;
     return 0;
+}
+
+/* The fixtures have identical attacks, control changes, and tails on every run. */
+void probe_fx_variant(unsigned flags, unsigned parallel_f3, unsigned blocks, int32_t *output, unsigned mode)
+{
+    enum { BLOCK = 256 };
+    static struct prism_fx_storage memory;
+    memset(&memory, 0, sizeof memory);
+    struct prism_synth synth = {.fx.memory = &memory, .env5_note = 60};
+    struct prism_controls c = {.f3_on = 1, .dist_type = PRISM_HARD, .dist_amount = 55, .dist_mix = 60,
+        .env5_adsr = {25, 40, 35, 58}};
+    c.filter[2] = (struct prism_filter_control){.model = parallel_f3 ? PRISM_MOOG : PRISM_SALLEN_KEY,
+        .cutoff = 67, .resonance = 35, .drive = 20, .key = 37, .env_amt = 40};
+    struct prism_render_params p;
+    prism_prepare(&c, &p);
+    struct prism_fx_config fx = m5_fx();
+    prism_contour_gate(&synth.env5, 1, 1);
+    prism_fx_flags = flags;
+    if (mode >= 100u)
+        fx.options = mode - 100u;
+    prism_fx2_mode = mode < 100u ? mode : 0u;
+    prism_output_worker_set(parallel_f3 ? run_output_job : 0, parallel_f3 ? wait_output_job : 0);
+    uint32_t random = 17u;
+    for (unsigned j = 0; j < blocks; j++) {
+        float l[BLOCK], r[BLOCK], zero[BLOCK] = {0};
+        for (unsigned i = 0; i < BLOCK; i++) {
+            unsigned sample = j * BLOCK + i;
+            unsigned beat = sample % 4096u;
+            float gain = 0.00022f * (float)(4096u - beat);
+            float tone = sine_turn((float)sample * (196.0f / PRISM_RATE)) +
+                0.25f * sine_turn((float)sample * (392.0f / PRISM_RATE));
+            l[i] = j < blocks / 2u ? gain * tone + 0.08f * random_bipolar(&random) : 0.0f;
+            r[i] = j < blocks / 2u ? 0.73f * gain * tone + 0.08f * random_bipolar(&random) : 0.0f;
+        }
+        fx.phaser_depth = j < blocks / 3u ? 0.42f : 0.61f;
+        if (j == blocks / 2u)
+            prism_contour_gate(&synth.env5, 0, 0);
+        prism_output_chain(&synth, &p, &fx, output + j * 2u * BLOCK,
+                           l, r, zero, zero, 0, 0, BLOCK, 4096, 78, -14);
+    }
+    prism_output_worker_set(0, 0);
+    prism_fx_flags = prism_fx2_mode = 0;
+}
+
+int probe_fx2_fusion(void)
+{
+    enum { BLOCK = 256 };
+    static struct prism_fx_storage memory[2];
+    struct prism_synth reference = {.fx.memory = &memory[0]}, candidate = {.fx.memory = &memory[1]};
+    struct prism_fx_config fx = m5_fx();
+    fx.mask = PRISM_FX_PHASER;
+    prism_fx_flags = FX_BLOCK;
+    uint32_t random = 80u;
+    for (unsigned j = 0; j < PRISM_RATE * 10u / BLOCK + 1u; j++) {
+        float a[BLOCK], b[BLOCK], ar[BLOCK], br[BLOCK];
+        int32_t x[2 * BLOCK], y[2 * BLOCK];
+        for (unsigned i = 0; i < BLOCK; i++) {
+            a[i] = random_bipolar(&random);
+            ar[i] = random_bipolar(&random);
+            b[i] = random_bipolar(&random);
+            br[i] = random_bipolar(&random);
+        }
+        fx.phaser_depth = 0.3f + 0.25f * random_bipolar(&random);
+        prism_fx2_mode = 0;
+        prism_output_chain(&reference, 0, &fx, x, a, ar, b, br, 0, 0, BLOCK, 4096, 79, -16);
+        prism_fx2_mode = FX2_FUSE;
+        prism_output_chain(&candidate, 0, &fx, y, a, ar, b, br, 0, 0, BLOCK, 4096, 79, -16);
+        if (memcmp(x, y, sizeof x)) {
+            prism_fx_flags = prism_fx2_mode = 0;
+            return 1;
+        }
+    }
+    prism_fx_flags = prism_fx2_mode = 0;
+    return 0;
+}
+
+static int probe_reverb_blocks(void)
+{
+    static struct prism_fx_storage serial_memory, block_memory;
+    struct prism_fx serial = {.memory = &serial_memory}, block = {.memory = &block_memory};
+    struct prism_fx_config p = {.mask = PRISM_FX_REVERB, .reverb_mix = 0.6f};
+    float left[FX_BLOCK_FRAMES], right[FX_BLOCK_FRAMES];
+    uint32_t random = 17u;
+    for (unsigned step = 0; step < 4u * PRISM_RATE / FX_BLOCK_FRAMES; step++) {
+        unsigned n = step & 1u ? FX_BLOCK_FRAMES : FX_BLOCK_FRAMES - 3u;
+        if (!(step & 7u)) {
+            p.reverb_model = step & 16u ? PRISM_REVERB_PLATE : PRISM_REVERB_HALL;
+            p.room = 0.5f + 0.5f * random_bipolar(&random);
+            p.decay = 0.5f + 0.5f * random_bipolar(&random);
+            p.damp = 0.53f + 0.45f * random_bipolar(&random);
+            p.diffusion = 0.5f + 0.5f * random_bipolar(&random);
+            p.lowcut = step & 8u ? 0.2f : 0.0f;
+            p.modulation = step & 8u ? 0.8f : 0.0f;
+            p.pre = step & 8u ? 45.0f * 11.025f : 0.0f;
+        }
+        fx_begin(&serial, &p);
+        fx_begin(&block, &p);
+        uint32_t before = random;
+        for (unsigned i = 0; i < n; i++) {
+            left[i] = 0.65f * random_bipolar(&random);
+            right[i] = 0.65f * random_bipolar(&random);
+        }
+        fx_process_block(&block, &p, left, right, n);
+        for (unsigned i = 0; i < n; i++) {
+            struct prism_stereo in;
+            in.l = 0.65f * random_bipolar(&before);
+            in.r = 0.65f * random_bipolar(&before);
+            struct prism_stereo expected = fx_chain(&serial, &p, in);
+            if (left[i] != expected.l || right[i] != expected.r)
+                return 60 + (int)p.reverb_model;
+        }
+    }
+    return 0;
+}
+
+int probe_reverb_models(void)
+{
+    enum { BLOCK = FX_BLOCK_FRAMES };
+    static struct prism_fx_storage memory;
+    for (unsigned model = PRISM_REVERB_PLATE; model <= PRISM_REVERB_ROOM; model++) {
+        struct prism_fx fx = {.memory = &memory};
+        struct prism_fx_config p = {.mask = PRISM_FX_REVERB, .reverb_model = model,
+            .reverb_mix = 1.0f, .room = 0.62f, .damp = 0.62f, .pre = 14.0f * 11.025f,
+            .decay = 0.7f, .diffusion = 0.66f, .modulation = 0.32f};
+        for (unsigned n = 0; n < sizeof memory.reverb_arena / sizeof *memory.reverb_arena; n++)
+            memory.reverb_arena[n] = 30000;
+        float energy = 0.0f, stereo = 0.0f;
+        for (unsigned n = 0; n < PRISM_RATE; n++) {
+            if (!(n % BLOCK))
+                fx_begin(&fx, &p);
+            float pulse = n == 128 ? 0.9f : 0.0f;
+            struct prism_stereo y = fx_chain(&fx, &p, (struct prism_stereo){pulse, pulse});
+            if (n < 128 && (y.l != 0.0f || y.r != 0.0f))
+                return (int)(10u + model);
+            if (n > PRISM_RATE / 8u) {
+                energy += y.l * y.l + y.r * y.r;
+                stereo += (y.l - y.r) * (y.l - y.r);
+            }
+        }
+        if (!(energy > 1e-8f && stereo > 1e-8f))
+            return (int)(20u + model);
+        float dc_l = 0.0f, dc_r = 0.0f;
+        uint32_t random = 17u;
+        for (unsigned n = 0; n < 10u * PRISM_RATE; n++) {
+            if (!(n % BLOCK)) {
+                p.room = 0.5f + 0.5f * random_bipolar(&random);
+                p.damp = 0.53f + 0.45f * random_bipolar(&random);
+                p.decay = 0.5f + 0.5f * random_bipolar(&random);
+                p.diffusion = 0.5f + 0.5f * random_bipolar(&random);
+                p.modulation = 0.5f + 0.5f * random_bipolar(&random);
+                p.lowcut = 0.5f + 0.5f * random_bipolar(&random);
+                p.pre = 45.0f * 11.025f * (1.0f + random_bipolar(&random));
+                fx_begin(&fx, &p);
+            }
+            float sample = 0.65f * random_bipolar(&random);
+            struct prism_stereo y = fx_chain(&fx, &p, (struct prism_stereo){sample, sample});
+            if (!isfinite(y.l) || !isfinite(y.r) || fabsf(y.l) > 4.0f || fabsf(y.r) > 4.0f)
+                return (int)(30u + model);
+            dc_l += y.l;
+            dc_r += y.r;
+        }
+        if (fabsf(dc_l) > 0.004f * 10u * PRISM_RATE || fabsf(dc_r) > 0.004f * 10u * PRISM_RATE)
+            return (int)(40u + model);
+        p.reverb_model = PRISM_REVERB_CLASSIC;
+        fx_begin(&fx, &p);
+        for (unsigned n = 0; n < 1024; n++) {
+            struct prism_stereo y = fx_chain(&fx, &p, (struct prism_stereo){0.0f, 0.0f});
+            if (y.l != 0.0f || y.r != 0.0f)
+                return (int)(50u + model);
+        }
+    }
+    return probe_reverb_blocks();
 }
 
 int probe_m5_fx(void)
@@ -1198,9 +1678,14 @@ int probe_m5_fx(void)
         p.knee=18.0f*r;
         p.makeup=1.0f+6.9f*r;
         fx_begin(&state,&p);
-        for (unsigned n=0;n<256;n++) {
-            float signal=.76f*random_bipolar(&random);
-            struct prism_stereo y=fx_chain(&state,&p,(struct prism_stereo){signal,-signal*.8f});
+        float left[256], right[256];
+        for (unsigned n = 0; n < 256; n++) {
+            left[n] = .76f * random_bipolar(&random);
+            right[n] = left[n] * -.8f;
+        }
+        fx_process_block(&state, &p, left, right, 256);
+        for (unsigned n = 0; n < 256; n++) {
+            struct prism_stereo y = {left[n], right[n]};
             if (!isfinite(y.l) || !isfinite(y.r) || fm_fabsf(y.l)>24.0f || fm_fabsf(y.r)>24.0f)
                 return 6;
             y.l=limit_sample(y.l);

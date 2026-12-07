@@ -23,17 +23,18 @@ def read_params():
         if (not 1 <= row["id"] <= 65535 or row["id"] in ids
                 or not re.fullmatch(r"[A-Z][A-Z0-9_]*", row["key"]) or row["key"] in keys
                 or not -32768 <= row["min"] <= row["default"] <= row["max"] <= 32767
-                or row["mod"] not in (0, 1) or not 1 <= page <= 255 or not 1 <= knob <= 4
-                or (page, knob) in positions
+                or row["mod"] not in (0, 1) or not (page == 0 and knob == 0 or 1 <= page <= 255 and 1 <= knob <= 4)
+                or (page and (page, knob) in positions)
                 or (row["enum"] and len(row["enum"]) != row["max"] - row["min"] + 1)
                 or not row["name"] or not row["group"]
                 or len(row["unit"]) > 6 or any(len(label) > 12 for label in row["enum"])):
             raise ValueError(f"invalid parameter row {row}")
-        if pages.setdefault(page, row["group"]) != row["group"]:
+        if page and pages.setdefault(page, row["group"]) != row["group"]:
             raise ValueError(f"multiple groups on page {page}")
         ids.add(row["id"])
         keys.add(row["key"])
-        positions.add((page, knob))
+        if page:
+            positions.add((page, knob))
     if set(pages) != set(range(1, len(pages) + 1)):
         raise ValueError("pages must be sequential")
     return sorted(rows, key=lambda p: p["id"]), [pages[p] for p in sorted(pages)]
@@ -80,7 +81,8 @@ def parameter_doc(rows):
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for p in rows:
         labels = ", ".join(p["enum"])
-        lines.append(f"| {p['id']} | {p['group']} | K{p['knob']} | {p['name']} | {p['min']} | "
+        knob = f"K{p['knob']}" if p["page"] else "Model-dependent"
+        lines.append(f"| {p['id']} | {p['group']} | {knob} | {p['name']} | {p['min']} | "
                      f"{p['max']} | {p['default']} | {p['unit']} | {labels} | {p['mod']} |")
     return "\n".join(lines) + "\n"
 

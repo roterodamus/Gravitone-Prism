@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "cases.h"
 
+#ifndef PRISM_PRIMITIVES_ONLY
 static struct prism_fx_storage bench_fx_memory PLAT_POOL;
 static int16_t bench_delay[PRISM_STRING] PLAT_POOL;
+#endif
 static uint32_t bench_stats[BENCH_COUNT][3], bench_samples[BENCH_REPEATS];
 static unsigned bench_row, bench_repeat;
 
@@ -10,7 +12,11 @@ static void bench_frame(void)
 {
     if (bench_row == BENCH_COUNT || synth.held_count)
         return;
+#ifdef PRISM_PRIMITIVES_ONLY
+    uint32_t ticks = prism_primitive_sample(bench_row, plat_ticks24);
+#else
     uint32_t ticks = prism_bench_sample(bench_row, plat_ticks24, &bench_fx_memory, bench_delay);
+#endif
     unsigned slot = bench_repeat++;
     while (slot && ticks < bench_samples[slot - 1u]) {
         bench_samples[slot] = bench_samples[slot - 1u];

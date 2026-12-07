@@ -3,13 +3,14 @@
 """Package the milestone's static site and self-contained installer."""
 import base64
 from html import escape
-import hashlib
+from render_reverb import FIXTURES, render_auditions
 import json
 import os
 from pathlib import Path
 import shutil
 import sys
 import tempfile
+import re
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,15 +19,11 @@ FIRMWARE = ROOT / "firmware"
 BUILD = FIRMWARE / "build"
 OUTPUT = ROOT / "build"
 sys.path.insert(0, str(BASE / "tools"))
-from make_site import MBOOT_VERSION, product_of, strip_module, tool_pages
+from make_site import product_of, strip_module, tool_pages
 
-BOOT_DIR = BASE / "web/m-bootloader"
-MILESTONE = "M8.8"
-ARCHIVE = f"gravitone-{MILESTONE.lower()}-offline"
-
-
-def data_url(package):
-    return "data:application/octet-stream;base64," + base64.b64encode(package).decode("ascii")
+FACTORY_BANK = ROOT / "patches/factory/bank-A.prb"
+VERSION = "1.0.0-beta.1"
+ARCHIVE = f"gravitone-{VERSION}-offline"
 
 
 def replace_once(template, old, new):
@@ -35,73 +32,175 @@ def replace_once(template, old, new):
     return template.replace(old, new, 1)
 
 
-def stock_restore_notice(template):
-    warnings = {
-        "ja": "純正ファームウェアを書き込むと、ブートローダーも M-VAVE 純正に戻り、m-bootloader は上書きされます。",
-        "en": "Flashing the stock firmware also restores the M-VAVE bootloader, replacing m-bootloader if it is installed.",
+def replace_section(template, start, end, replacement=""):
+    left = template.index(start)
+    right = template.index(end, left)
+    return template[:left] + replacement + template[right:]
+
+
+def app_only_template(template):
+    template = replace_once(template, "</head>", '<link rel="stylesheet" href="../panel.css">\n</head>')
+    template = replace_once(template, "<body>", '<body class="installer">')
+    template = replace_once(template, 'href="../" data-t="manual"', 'href="../index.html" data-t="manual"')
+    template = replace_once(template, '  <h1>Install {{NAME}}</h1>',
+        '  <header>\n'
+        '    <a class="wordmark compact" href="../index.html" aria-label="Gravitone Prism home">\n'
+        '      <span class="gravitone" aria-hidden="true">GRAVITONE</span>\n'
+        '      <span class="wordmark-sub" aria-hidden="true"><span class="spectrum"></span><span class="prism">PRISM</span></span>\n'
+        '    </a>\n'
+        '    <h1 data-t="installtitle">Install firmware</h1>\n'
+        '  </header>')
+    template = replace_section(template, '  <p class="small" data-t="direct">', '  <p><button type="button" id="go"',
+        '  <p class="small"><span data-t="mflasher"></span> '
+        '<a href="https://github.com/jvitkauskas/m-flasher">M-Flasher project</a>.</p>\n'
+        '  <p class="small" data-t="apponly"></p>\n'
+        '  <p class="opt"><input type="checkbox" id="risk">'
+        '<label for="risk" data-t="riskok"></label></p>\n'
+        '  <p class="opt"><input type="checkbox" id="bakok">'
+        '<label for="bakok" data-t="backupok"></label></p>\n'
+        '  <p class="opt"><input type="checkbox" id="factory">'
+        '<label for="factory" data-t="factoryopt"></label></p>\n')
+    template = replace_section(template, '  <h2 data-t="stockh">', '  <h2 data-t="reporth">',
+        '  <h2 data-t="recoveryh"></h2>\n'
+        '  <p class="small"><span data-t="stocknotice"></span> '
+        '<a href="https://github.com/jvitkauskas/m-flasher">M-Flasher project</a> · '
+        '<a href="https://www.m-vave.com/download">M-VAVE downloads</a></p>\n'
+        '  <p><a href="../firmware/bank-A.prb" download data-t="factorydownload"></a> · '
+        '<a href="../firmware/gravitone.fwsc" download>Gravitone .fwsc</a></p>\n')
+    template = replace_section(template, '<dialog id="appask"', '<footer>')
+    template = replace_section(template, "<footer>", '<script type="module">',
+        """<footer aria-labelledby="credits-title">
+  <h2 id="credits-title" data-t="creditsh">Credits</h2>
+  <p class="small">Roterodamus and Gravitone contributors · Gravitone Prism and its factory presets.</p>
+  <p class="small">Charles Vestal and fm1-base contributors · installer template and USB MIDI update tools.
+    Leo Kuroshita and Hügelton Instruments · Felucca and felucca-bsp.
+    Chris Farrell · fm-static port detection and package checks.
+    Henri David and Charles Vestal · companion client for patch transfer.
+    Kerem Kilic and Ellic Studio · Melodee’s resource-transfer design in fm1-base.
+    <a href="https://github.com/charlesvestal/fm1-base">fm1-base source</a> ·
+    <a href="https://github.com/seajaysec/fm-static">fm-static source</a></p>
+  <p class="small">Panel fonts · Tiny5 Project Authors and Bitcount Project Authors.
+    PRISM wordmark · Font Awesome Free by Fonticons, Inc.
+    USB recovery tools · m-bootloader and M-Flasher by Julius Vitkauskas.</p>
+  <p class="small"><a href="../CREDITS.md" data-t="fullcredits">Full credits</a> ·
+    <a href="../LICENSING.md" data-t="licensing">Licensing</a> ·
+    <a href="../licences/MPL-2.0.txt">MPL-2.0</a> ·
+    <a href="{{REPO}}">{{REPO_SHORT}}</a></p>
+</footer>
+""")
+    template = replace_once(template, '<script type="module">', '<script>')
+    template = replace_once(template, "let image = null, boot = null, res = null;\n", "")
+    template = replace_section(template, "/* the firmware's own steps around an install", "/* ports the user picked",
+        '''
+let writing = false;
+function updateInstallButton() {
+  $("go").disabled = writing || !$("risk").checked || !$("bakok").checked;
+}
+$("risk").addEventListener("change", updateInstallButton);
+$("bakok").addEventListener("change", updateInstallButton);
+updateInstallButton();
+say("{{NAME}} " + meta.version);
+window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = t("leave"); } });
+
+''')
+    template = replace_section(template, "/* before anything is written:", "  let installed = false",
+        '''async function run(product) {
+  if (writing || !$("risk").checked || !$("bakok").checked) return;
+  if (!navigator.requestMIDIAccess) { sayK("nomidi"); return; }
+  const withFactory = $("factory").checked;
+  let img;
+  try {
+    const pkg = Uint8Array.from(atob(meta.pkg), char => char.charCodeAt(0));
+    if (productOf(pkg) !== product) throw new Error();
+    img = logicalImage(pkg);
+    checkUfw(img);
+    if (!isPrismAppImage(img)) throw new Error();
+  } catch (_) { sayK("badpkg"); return; }
+  writing = true;
+  updateInstallButton();
+  let midi;
+  try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (_) { sayK("denied"); writing = false; updateInstallButton(); return; }
+  $("portpick").hidden = true;
+''')
+    template = replace_section(template, '      if (k === "done" && !withBoot)', '    };',
+        '      if (k === "done") { $("bar").value = 100; sayK("done"); }\n')
+    template = replace_section(template, "      const done = await up.resume", '    if (e && e.code === "notfound")',
+        '''      installed = await up.resume(img, step, product);
+      if (!installed) sayK("stopped");
+    } else {
+      await up.install(img, product, step);
+      installed = true;
     }
-    for lang, warning in warnings.items():
-        section = f"\n  {lang}: {{\n"
-        template = replace_once(template, section, section + f"    stockboot: {json.dumps(warning, ensure_ascii=False)},\n")
-    intro = '<p class="small" data-t="stockwhy"></p>'
-    template = replace_once(template, intro, intro + '\n  <p><strong data-t="stockboot"></strong></p>')
-    confirm = '<p id="confirmboot" data-t="confirmboot"></p>'
-    template = replace_once(template, confirm, confirm + '\n    <p id="confirmstock" hidden><strong data-t="stockboot"></strong></p>')
-    template = replace_once(template, "function confirmed(withBoot)", "function confirmed(withBoot, isStock)")
-    template = replace_once(template, '$("confirmboot").hidden = !withBoot;',
-                            '$("confirmboot").hidden = !withBoot;\n  $("confirmstock").hidden = !isStock;')
-    return replace_once(template, "await confirmed(withBoot)", "await confirmed(withBoot, isStock)")
+  } catch (e) {
+    if (e && e.code && TEXT[lang][e.code]) sayK(e.code, e.detail || "");
+    else sayK("error", e && e.message);
+''')
+    template = replace_section(template, "  remember(up ?", "/* the crash report:",
+        '''  remember(up ? up.answered : []);
+  if (installed && withFactory) {
+    try {
+      sayK("factorywrite");
+      const result = await installFactoryPresets(midi, up, meta, (at, total) => sayPct("factorywrite", at / total * 100));
+      sayK(result);
+    } catch (e) {
+      log(String(e && e.stack || e));
+      sayK("factoryfail");
+    }
+  }
+  writing = false;
+  updateInstallButton();
+}
+
+$("go").addEventListener("click", () => run(meta.product));
+
+''')
+    template = replace_once(template, "new Updater(midi, lg)", "new PrismUpdater(midi, lg)")
+    template = replace_once(template, '"stockbad", "stockmodified", "bootrefused", "resfail", "foreign"',
+                            '"factoryfail", "foreign", "open"')
+    template = re.sub(r"^    (?:mboot\w*|bootstart|bootwrite|bootdone|bootrefused|confirmboot|stock\w*|back|foreign|backuplink|open):.*\n", "", template, flags=re.M)
+    return template
 
 
-def install_page(package, boot_package, config):
+def install_page(package, factory, config):
     identity = product_of(package)
     if not identity.startswith(config["id_prefix"]) or b"FELUCCA-LOADER-1" not in package:
         raise ValueError("build the Gravitone package with the fm1-base update loader first")
-    if product_of(boot_package) != "FM-1_099":
-        raise ValueError("expected an FM-1 m-bootloader package")
-    boot_meta = {"pkg": data_url(boot_package), "version": MBOOT_VERSION,
-                 "sha256": hashlib.sha256(boot_package).hexdigest()}
-    meta = {"version": MILESTONE, "product": identity, "pkg": data_url(package),
-            "backup": False, "res": None, "boot": boot_meta}
+    meta = {"version": VERSION, "product": identity, "pkg": base64.b64encode(package).decode("ascii"),
+            "factory": base64.b64encode(factory).decode("ascii")}
     repo = os.environ.get("GITHUB_REPOSITORY")
     source = f"https://github.com/{repo}" if repo else "../LICENSING.md"
-    source_label = repo or "Licensing and upstream sources"
     values = {
-        "{{NAME}}": config["name"], "{{REPO}}": source, "{{REPO_SHORT}}": source_label,
-        "{{LICENSE}}": config["licence"], "{{CREDITS}}": " Built on fm1-base.",
+        "{{NAME}}": config["name"], "{{REPO}}": source, "{{REPO_SHORT}}": repo or "Licensing and upstream sources",
+        "{{LICENSE}}": config["licence"],
         "{{RES}}": "Gravitone data", "{{RES_JA}}": "Gravitone data",
-        "/*META*/": json.dumps(meta), "/*APP*/": "null",
+        "/*META*/": json.dumps(meta),
         "/*LIB*/": "\n".join([
             *(strip_module((BASE / "web" / name).read_text(encoding="utf-8"))
-              for name in ("fm1ports.js", "fm1pkg.js", "fm1ota.js")),
+              for name in ("fm1ports.js", "fm1pkg.js", "fm1ota.js", "companion/companion.js")),
             'PORT_NAMES.push("gravitone");',
-            (ROOT / "web/installer-updater.js").read_text(encoding="utf-8"),
+            *((ROOT / "web" / name).read_text(encoding="utf-8")
+              for name in ("installer-updater.js", "installer-presets.js")),
         ]),
     }
-    template = stock_restore_notice((BASE / "web/installer.html").read_text(encoding="utf-8"))
-    template = replace_once(template, "new Updater(midi, lg)", "new PrismUpdater(midi, lg)")
-    template = replace_once(template, 'mboot: "Also install m-bootloader:',
-                            f'mboot: "Also install m-bootloader {MBOOT_VERSION} (Puya flash only):')
-    template = replace_once(template, '\n    mboot: "m-bootloader ',
-                            f'\n    mboot: "m-bootloader {MBOOT_VERSION} (Puya P25Q80) ')
-    template = replace_once(template, 'href="https://github.com/jvitkauskas/m-bootloader"',
-                            f'href="https://github.com/jvitkauskas/m-bootloader/releases/tag/v{MBOOT_VERSION}"')
-    template = replace_once(template, '</a></p>\n  </div>\n  <p class="backup">',
-                            '</a> · <a href="../licences/MIT-m-bootloader.txt">MIT License</a></p>'
-                            '\n  </div>\n  <p class="backup">')
-    template = replace_once(template, '{{NAME}} is installed, but m-bootloader could not be: nothing else was changed.',
-                            '{{NAME}} is installed. m-bootloader requires verified Puya flash and a complete transfer.')
+    template = app_only_template((BASE / "web/installer.html").read_text(encoding="utf-8"))
+    messages = json.loads((ROOT / "web/installer-text.json").read_text(encoding="utf-8"))
+    for lang, labels in messages.items():
+        opening = f"\n  {lang}: {{\n"
+        extra = "".join(f"    {key}: {json.dumps(value, ensure_ascii=False)},\n" for key, value in labels.items())
+        template = replace_once(template, opening, opening + extra)
     for key, value in values.items():
-        if key not in template and key.startswith("/*"):
-            raise ValueError(f"installer template is missing {key}")
-        template = template.replace(key, escape(value) if key.startswith("{{") else value)
+        if key.startswith("/*"):
+            template = replace_once(template, key, value)
+        else:
+            template = template.replace(key, escape(value))
     return template
 
 
 def patch_page():
     template = (ROOT / "web/patches.html").read_text(encoding="utf-8")
     schema = json.loads((ROOT / "web/params.json").read_text(encoding="utf-8"))["parameters"]
-    performance = [p for p in schema if p["group"] == "PERFORMANCE"]
+    performance = [p for p in schema if p["group"] in ("PERFORMANCE", "PERF OPTIONS")]
     schema = [p for p in schema if not p["key"].startswith(("GLOBAL_", "CHORD_"))]
     libraries = [
         BASE / "web/fm1ports.js", BASE / "web/companion/companion.js", BASE / "web/companion/zip.js",
@@ -117,10 +216,24 @@ def patch_page():
     return template
 
 
+def panel_styles():
+    css = (ROOT / "web/panel.css").read_text(encoding="utf-8")
+    panel_fonts = ROOT / "docs/gravitone_ui_assets/fonts"
+    fonts = (
+        (panel_fonts / "Tiny5-Regular.ttf", "font/ttf"),
+        (panel_fonts / "Bitcount_SmallSquares.ttf", "font/ttf"),
+        (ROOT / "web/fonts/fa-solid-900.woff2", "font/woff2"),
+    )
+    # Embed the local faces so the extracted site works from file URLs.
+    for font, media_type in fonts:
+        encoded = base64.b64encode(font.read_bytes()).decode("ascii")
+        css = replace_once(css, f'url("fonts/{font.name}")', f'url("data:{media_type};base64,{encoded}")')
+    return css
+
+
 def main():
     config = tomllib.loads((FIRMWARE / "fm1.toml").read_text(encoding="utf-8"))
-    package = BUILD / "gravitone.fwsc"
-    boot = BOOT_DIR / f"fm1-uboot-{MBOOT_VERSION}.fwsc"
+    package = BUILD / "gravitone prism.fwsc"
     if not package.is_file() or not (BUILD / "emu/app.wasm").is_file():
         sys.exit("Build the device firmware and web emulator before packaging the site.")
     OUTPUT.mkdir(exist_ok=True)
@@ -130,18 +243,23 @@ def main():
             (site / directory).mkdir(parents=True)
         for name in ("index.html", "params.json"):
             shutil.copy2(ROOT / "web" / name, site / name)
+        (site / "panel.css").write_text(panel_styles(), encoding="utf-8")
         for name in ("LICENSING.md", "CREDITS.md", "LICENSE"):
             shutil.copy2(ROOT / name, site)
         shutil.copy2(BASE / "LICENSE", site / "licences/MPL-2.0.txt")
-        shutil.copy2(BOOT_DIR / "LICENSE", site / "licences/MIT-m-bootloader.txt")
+        shutil.copy2(ROOT / "web/fonts/Font-Awesome-LICENSE.txt", site / "licences/Font-Awesome-LICENSE.txt")
         for name in ("Apache-2.0.txt", "BSD-2-Clause-micro-ecc.txt"):
             shutil.copy2(BASE / "LICENSES" / name, site / "licences")
         for name in ("Barlow-OFL.txt", "Terminus-LICENSE.txt"):
             shutil.copy2(BASE / "assets/fonts" / name, site / "licences")
-        for name in ("LCDDot_LICENSE_NOTE.txt", "Bitcount_LICENSE.txt"):
+        for name in ("Tiny5_LICENSE.txt", "Bitcount_LICENSE.txt"):
             shutil.copy2(ROOT / "docs/gravitone_ui_assets/fonts" / name, site / "licences")
-        shutil.copy2(package, site / "firmware")
-        shutil.copy2(boot, site / "firmware" / f"m-bootloader-{MBOOT_VERSION}.fwsc")
+        shutil.copy2(package, site / "firmware/gravitone.fwsc")
+        shutil.copy2(FACTORY_BANK, site / "firmware/bank-A.prb")
+        (site / "patches/factory").mkdir(parents=True)
+        shutil.copy2(FACTORY_BANK.with_name("README.md"), site / "patches/factory/README.md")
+        (site / "docs").mkdir()
+        shutil.copy2(ROOT / "docs/COPIED-CODE.md", site / "docs/COPIED-CODE.md")
         shutil.copy2(BUILD / "firmware.json", site / "firmware.json")
         shutil.copytree(BUILD / "emu", site / "emu")
         shutil.copytree(BASE / "web/fonts", site / "fonts")
@@ -150,12 +268,22 @@ def main():
             path = site / name
             path.parent.mkdir(exist_ok=True)
             path.write_text(content, encoding="utf-8")
-        (site / "install/index.html").write_text(install_page(package.read_bytes(), boot.read_bytes(), config),
+        (site / "install/index.html").write_text(install_page(package.read_bytes(), FACTORY_BANK.read_bytes(), config),
                                                 encoding="utf-8")
         (site / "patches.html").write_text(patch_page(), encoding="utf-8")
+        render_auditions(site / "emu/audition", ("classic",))
+        emulator = site / "emu/index.html"
+        players = "\n".join(f'<p>{name.title()} <audio controls preload="none" src="audition/classic-{name}.wav"></audio></p>'
+                            for name in FIXTURES)
+        page = emulator.read_text(encoding="utf-8")
+        emulator.write_text(replace_once(page, "</body>", "<section><h2>Classic reverb auditions</h2>\n"
+                                         + players + "\n</section>\n</body>"), encoding="utf-8")
         (site / ".nojekyll").touch()
         shutil.make_archive(str(OUTPUT / ARCHIVE), "zip", temporary, site.name)
-        shutil.copytree(site, OUTPUT / "site", dirs_exist_ok=True)
+        destination = OUTPUT / "site"
+        if destination.exists():
+            shutil.rmtree(destination)
+        shutil.copytree(site, destination)
     print(f"Site: {OUTPUT / 'site'}")
     print(f"Offline archive: {OUTPUT / (ARCHIVE + '.zip')}")
 

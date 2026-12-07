@@ -1,0 +1,40 @@
+{
+  "en": {
+    "mflasher": "Before installing Gravitone, use M-Flasher to back up your FM-1 and install m-bootloader for USB recovery. If m-bootloader is already installed, you can leave it in place. See the",
+    "apponly": "The Gravitone firmware update preserves the installed bootloader. Connect one FM-1 over USB and close other MIDI apps.",
+    "factoryopt": "Write the 43 factory presets to Bank A after installation (optional). This replaces all of Bank A.",
+    "factorywrite": "Firmware installed. Writing Bank A presets",
+    "factorydone": "Firmware installed. All 43 factory presets are in Bank A.",
+    "factoryfail": "Firmware installed. Bank A could not be verified. Download the factory bank below and use Patch Manager to install it.",
+    "factorydownload": "Download the 43-preset Bank A file",
+    "recoveryh": "Restore stock firmware",
+    "stocknotice": "Use M-Flasher and the official FM-1 firmware for stock recovery. A full stock restore can replace m-bootloader with the M-VAVE bootloader.",
+    "foreign": "A compatible Felucca app loader is required. Exit the current update mode and consult the M-Flasher recovery guide before trying again.",
+    "open": "This stock firmware blocks third-party browser updates. Use M-Flasher to install the Gravitone .fwsc, then import the factory bank in Patch Manager if you want the presets.",
+    "riskok": "I have installed m-bootloader, or I accept the risk that a failed update could leave my FM-1 unable to boot.",
+    "backupok": "I have backed up my FM-1, or I have nothing to back up.",
+    "installtitle": "Install firmware",
+    "creditsh": "Credits",
+    "fullcredits": "Full credits",
+    "licensing": "Licensing"
+  },
+  "ja": {
+    "mflasher": "Gravitone のインストール前に M-Flasher で FM-1 をバックアップし、USB 復旧用の m-bootloader をインストールしてください。すでにインストール済みならそのまま使えます。",
+    "apponly": "Gravitone の更新では既存のブートローダーが保持されます。FM-1 を一台だけ USB 接続し、ほかの MIDI アプリを閉じてください。",
+    "factoryopt": "更新後にバンク A を 43 個のプリセットで上書きする（任意）。",
+    "factorywrite": "ファームウェアの更新が完了しました。バンク A に書き込み中",
+    "factorydone": "更新が完了しました。バンク A に 43 個のプリセットが入りました。",
+    "factoryfail": "更新が完了しました。バンク A を検証できませんでした。下のファイルとパッチ管理を使ってください。",
+    "factorydownload": "バンク A の 43 プリセットをダウンロード",
+    "recoveryh": "純正ファームウェアに戻す",
+    "stocknotice": "純正ファームウェアへの復旧には M-Flasher と公式ファイルを使用してください。完全復旧では m-bootloader が純正ブートローダーに置き換わることがあります。",
+    "foreign": "対応する Felucca アプリ更新ローダーが必要です。更新モードを終了し、M-Flasher の復旧手順を確認してください。",
+    "open": "この純正ファームウェアはブラウザーからの更新に対応していません。M-Flasher で Gravitone の .fwsc を書き込み、必要ならパッチ管理でプリセットを読み込んでください。",
+    "riskok": "m-bootloader をインストール済みです。または更新に失敗すると FM-1 が起動できなくなるリスクを了承します。",
+    "backupok": "FM-1 をバックアップ済みです。またはバックアップするデータがありません。",
+    "installtitle": "ファームウェアのインストール",
+    "creditsh": "クレジット",
+    "fullcredits": "クレジット一覧",
+    "licensing": "ライセンス"
+  }
+}

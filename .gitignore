@@ -3,3 +3,13 @@
 /firmware/build/
 /firmware/web/words/
 __pycache__/
+
+# Local simulator output and device captures
+midi_out.txt
+/old.bin
+/docs/crashreport*
+
+# Local reference downloads and Python tooling
+/docs/bitcount.zip
+/.venv/
+*.py[cod]

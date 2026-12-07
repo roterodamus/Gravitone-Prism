@@ -73,8 +73,39 @@ static int filter_page_model(unsigned index)
     return -1;
 }
 
+static unsigned pulse_width_control(unsigned index, int *side)
+{
+    static const unsigned models[] = {PARAM_OSC1_MODEL, PARAM_OSC2_MODEL, PARAM_OSC3_MODEL};
+    static const unsigned shapes[] = {PARAM_OSC1_P1, PARAM_OSC2_P1, PARAM_OSC3_P1};
+    static const unsigned widths[] = {PARAM_OSC1_WIDTH, PARAM_OSC2_WIDTH, PARAM_OSC3_WIDTH};
+    for (unsigned osc = 0; osc < PRISM_OSCS; osc++) {
+        unsigned offset = index - shapes[osc];
+        if (offset < 3u && values[models[osc]] == 3) {
+            *side = offset == 0 ? -1 : offset == 1 ? 1 : 0;
+            return widths[osc];
+        }
+    }
+    return PARAM_COUNT;
+}
+
+static int pulse_width_amount(unsigned width, int side)
+{
+    return clamp(side * (values[width] - 50), 0, 45);
+}
+
+static const char *panel_param_name(unsigned index)
+{
+    int side;
+    if (pulse_width_control(index, &side) != PARAM_COUNT && side)
+        return side < 0 ? "P1 NARROW" : "P2 WIDE";
+    return param_defs[index].name;
+}
+
 static int panel_hidden(unsigned index)
 {
+    int side;
+    if (pulse_width_control(index, &side) != PARAM_COUNT && !side)
+        return 1;
     if (index == PARAM_DRIVE || index == PARAM_F2_DRIVE || index == PARAM_F3_DRIVE) {
         int model = filter_page_model(index);
         return model == PRISM_BIQUAD || model == PRISM_VOWEL || model == PRISM_COMB_FILTER;
@@ -86,7 +117,14 @@ static void param_text(unsigned index, char *out)
 {
     const plat_param_t *param = &param_defs[index];
     int value = (int)values[index];
-    if (is_destination(index)) {
+    int side;
+    unsigned width = pulse_width_control(index, &side);
+    if (width != PARAM_COUNT && side) {
+        int amount = (pulse_width_amount(width, side) * 100 + 22) / 45;
+        if (side > 0 && amount)
+            out = append_text(out, "+");
+        append_text(append_number(out, side * amount, 1), "%");
+    } else if (is_destination(index)) {
         int destination = target_index(value);
         if (destination < 0) {
             append_text(out, "OFF");
@@ -132,9 +170,62 @@ void app_say(const char *title, const char *value)
 }
 
 static void say_presets(void);
+static void say_save(void);
 
-enum { GLO_PANEL, GLO_MIDI, GLO_CPU, GLO_ABOUT, GLO_PERFORMANCE, GLO_BT };
-static const char *const global_names[] = {"GLOBAL", "GLOBAL MIDI", "CPU", "ABOUT", "PERFORMANCE", "BT MIDI"};
+enum { SETTINGS_MIDI, SETTINGS_PERFORMANCE, SETTINGS_ABOUT, SETTINGS_DIAGNOSTICS, SETTINGS_COUNT };
+static const char *const settings_titles[] = {"MIDI", "DEVICE", "ABOUT", "DIAGNOSTICS"};
+
+static const unsigned settings_midi[] = {
+    PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_VELOCITY,
+};
+static const unsigned settings_performance[] = {
+    PARAM_GLOBAL_CEILING, PARAM_GLOBAL_RATE, PARAM_GLOBAL_QUALITY, PARAM_GLOBAL_GUARD, PARAM_GLOBAL_FX_PERF,
+    PARAM_GLOBAL_ADAA, PARAM_GLOBAL_CPU2_FX, PARAM_GLOBAL_PM_PERF, PARAM_GLOBAL_ACCEL, PARAM_GLOBAL_GLOW,
+    PARAM_GLOBAL_TUNE,
+};
+
+static unsigned settings_rows(const unsigned **rows)
+{
+    if (prism_ui.global_at == SETTINGS_MIDI) {
+        *rows = settings_midi;
+        return sizeof settings_midi / sizeof *settings_midi;
+    }
+    *rows = settings_performance;
+    return prism_ui.global_at == SETTINGS_PERFORMANCE
+        ? sizeof settings_performance / sizeof *settings_performance : 0;
+}
+
+static void say_settings(void)
+{
+    char text[64];
+    if (prism_ui.ble_page) {
+        char name[21];
+        if (prism_ui.ble_code >= 0)
+            append_number(append_text(text, "CODE "), prism_ui.ble_code, 6);
+        else if (btdev_found(btdev_pick(), name, 0))
+            append_text(text, name);
+        else
+            btdev_title(text);
+        app_say("BT-MIDI CONNECT", text);
+        return;
+    }
+    const unsigned *rows;
+    if (settings_rows(&rows)) {
+        unsigned index = rows[prism_ui.global_row];
+        if (index == PARAM_COUNT)
+            append_text(text, FM1B_BLE_CENTRAL ? "BLUETOOTH MIDI, K2 TO OPEN" : "BLUETOOTH MIDI UNAVAILABLE");
+        else
+            param_text(index, append_text(append_text(text, param_defs[index].name), " "));
+    } else if (prism_ui.global_at == SETTINGS_ABOUT) {
+        append_text(text, APP_NAME " " APP_VERSION ", by Roterodamus. USB recovery");
+    } else {
+        char *out = append_number(append_text(text, "CPU AUDIO "), (int)prism_ui.cpu, 1);
+        out = append_number(append_text(out, " PERCENT, XRUNS "), (int)prism_ui.xruns, 1);
+        out = append_number(append_text(out, ", VOICES "), (int)effective_voices, 1);
+        append_number(append_text(out, " OF "), values[PARAM_POLY], 1);
+    }
+    app_say(settings_titles[prism_ui.global_at], text);
+}
 
 static int chord_page(void)
 {
@@ -144,43 +235,31 @@ static int chord_page(void)
 static void say_page(void)
 {
     if (prism_ui.save_menu) {
-        app_say("SAVE PATCH", "BANK SLOT POSITION CHARACTER");
+        say_save();
         return;
     }
     if (prism_ui.preset_menu) {
         say_presets();
         return;
     }
-    if (prism_ui.ble_page) {
-        char title[32];
-        btdev_title(title);
-        app_say("BT MIDI", title);
-        return;
-    }
-    if (prism_ui.global_menu && prism_ui.global_at == GLO_CPU) {
-        char text[80];
-        char *out = append_number(text, (int)prism_ui.cpu, 1);
-        out = append_text(out, " PERCENT, XRUNS ");
-        out = append_number(out, (int)prism_ui.xruns, 1);
-        out = append_number(append_text(out, ", EFFECTIVE VOICES "), (int)effective_voices, 1);
-        out = append_number(append_text(out, " OF "), values[PARAM_POLY], 1);
-        append_text(append_text(out, ", "), limit_reason);
-        app_say("CPU", text);
-        return;
-    }
-    if (prism_ui.global_menu && prism_ui.global_at == GLO_ABOUT) {
-        app_say(APP_NAME " " APP_VERSION, "USB INSTALLER FOR RECOVERY");
+    if (prism_ui.global_menu) {
+        say_settings();
         return;
     }
     char text[80] = "";
     char *out = text;
     for (unsigned i = 0; i < 4; i++) {
-        char value[16];
+        char value[40];
         unsigned index = param_knobs[prism_ui.page][i];
         if (index == PARAM_COUNT || panel_hidden(index))
             continue;
-        param_text(index, value);
-        const char *name = param_defs[index].name;
+        int target = is_destination(index) ? target_index(values[index]) : -1;
+        if (target >= 0)
+            append_text(append_text(append_text(value, param_pages[param_defs[target].group]), " "),
+                        param_defs[target].name);
+        else
+            param_text(index, value);
+        const char *name = panel_param_name(index);
         if ((unsigned)(out - text) + prism_text_length(name) + prism_text_length(value) + 4 >= sizeof text)
             break;
         if (i)
@@ -200,21 +279,69 @@ static void say_page(void)
     app_say(param_pages[prism_ui.page], text);
 }
 
+static void key_note(unsigned key, unsigned slot, unsigned velocity)
+{
+    unsigned note = prism_ui.key_notes[key][slot];
+    play_note((int)note, PANEL_SOURCE - (int)key, velocity);
+    if (prism_ui.key_echo[key])
+        send_note(note, velocity);
+}
+
 static void release_key(unsigned key)
 {
-    int source = PANEL_SOURCE - (int)key;
-    for (unsigned k = 0; k < prism_ui.key_count[key]; k++) {
-        unsigned note = prism_ui.key_notes[key][k];
-        play_note((int)note, source, 0);
-        if (prism_ui.key_echo[key])
-            send_note(note, 0);
+    unsigned count = prism_ui.key_count[key];
+    if (prism_ui.strum_key == key + 1u) {
+        count = prism_ui.strum_started;
+        prism_ui.strum_key = 0;
     }
+    for (unsigned k = 0; k < count; k++)
+        key_note(key, k, 0);
     prism_ui.key_count[key] = 0;
+}
+
+static void order_strum(uint8_t *notes, unsigned count, unsigned mode)
+{
+    enum { STRUM_UP = 1, STRUM_DOWN, STRUM_ALTERNATE, STRUM_OUTSIDE };
+    if (mode == STRUM_ALTERNATE) {
+        mode = prism_ui.strum_down ? STRUM_DOWN : STRUM_UP;
+        prism_ui.strum_down ^= 1u;
+    }
+    uint8_t sorted[CHORD_TONES];
+    memcpy(sorted, notes, count);
+    for (unsigned i = 0; i < count; i++) {
+        unsigned index = i;
+        if (mode == STRUM_DOWN)
+            index = count - 1u - i;
+        else if (mode == STRUM_OUTSIDE)
+            index = i % 2u ? count - 1u - i / 2u : i / 2u;
+        notes[i] = sorted[index];
+    }
+}
+
+static unsigned strum_gap(void)
+{
+    return 160u - 3u * (unsigned)values[PARAM_CHORD_STRUM_SPEED] / 2u;
+}
+
+static void strum_input(void)
+{
+    if (!prism_ui.strum_key)
+        return;
+    uint32_t now = plat_ms();
+    if ((int32_t)(now - prism_ui.strum_at) < 0)
+        return;
+    uint32_t lock = plat_lock();
+    unsigned key = prism_ui.strum_key - 1u;
+    key_note(key, prism_ui.strum_started++, prism_ui.strum_velocity);
+    if (prism_ui.strum_started == prism_ui.key_count[key])
+        prism_ui.strum_key = 0;
+    else
+        prism_ui.strum_at = now + strum_gap();
+    plat_unlock(lock);
 }
 
 static void play_key(unsigned key, unsigned velocity)
 {
-    int source = PANEL_SOURCE - (int)key;
     uint8_t *notes = prism_ui.key_notes[key];
     unsigned count = 1;
     if (prism_ui.chord_active)
@@ -223,27 +350,18 @@ static void play_key(unsigned key, unsigned velocity)
         notes[0] = (uint8_t)clamp(53 + (int)key + 12 * values[PARAM_OCTAVE] + values[PARAM_GLOBAL_TRANSPOSE], 0, 127);
     prism_ui.key_count[key] = (uint8_t)count;
     prism_ui.key_echo[key] = !values[PARAM_ARP_ON];
-    for (unsigned k = 0; k < count; k++) {
-        play_note(notes[k], source, velocity);
-        if (prism_ui.key_echo[key])
-            send_note(notes[k], velocity);
-        if (!prism_ui.chord_active || arp.active)
-            continue;
-        int previous = prism_ui.previous_chord[k];
-        if (previous >= 0 && values[PARAM_CHORD_GLIDE])
-            for (unsigned voice = 0; voice < effective_voices; voice++) {
-                struct prism_voice *v = &synth.voice[voice];
-                if (v->source == source && v->note == notes[k] && v->stage != PRISM_IDLE && v->stage != PRISM_RELEASE) {
-                    v->pitch_note = v->glide_start = (float)previous;
-                    v->glide_elapsed = 0;
-                    v->glide_total = (unsigned)values[PARAM_CHORD_GLIDE] * PRISM_RATE / 1000u;
-                }
-            }
-        prism_ui.previous_chord[k] = (int8_t)notes[k];
+    unsigned mode = values[PARAM_CHORD_STRUM];
+    if (prism_ui.chord_active && count > 1 && mode && prism_ui.key_echo[key]) {
+        order_strum(notes, count, mode);
+        key_note(key, 0, velocity);
+        prism_ui.strum_key = (uint8_t)(key + 1u);
+        prism_ui.strum_started = 1;
+        prism_ui.strum_velocity = (uint8_t)velocity;
+        prism_ui.strum_at = plat_ms() + strum_gap();
+        return;
     }
-    if (prism_ui.chord_active)
-        for (unsigned k = count; k < CHORD_TONES; k++)
-            prism_ui.previous_chord[k] = -1;
+    for (unsigned k = 0; k < count; k++)
+        key_note(key, k, velocity);
 }
 
 static unsigned panel_velocity(unsigned key)
@@ -265,7 +383,7 @@ static void chord_keys(uint32_t keys, uint32_t changed)
         prism_ui.chord_layout = (uint8_t)layout;
         prism_ui.chord_hold = 0;
         memset(prism_ui.root_age, 0, sizeof prism_ui.root_age);
-        memset(prism_ui.previous_chord, -1, sizeof prism_ui.previous_chord);
+        prism_ui.strum_down = 0;
         memset(&prism_ui.chord_gesture, 0, sizeof prism_ui.chord_gesture);
         changed |= keys;
     }
@@ -377,13 +495,23 @@ static void open_global(unsigned at)
     prism_ui.save_menu = prism_ui.preset_menu = 0;
     prism_ui.global_menu = 1;
     prism_ui.global_at = (uint8_t)at;
-    prism_ui.ble_page = at == GLO_BT;
+    prism_ui.global_row = 0;
+    prism_ui.ble_page = 0;
     prism_ui.knob_seen = 0;
-    prism_ui.page = at == GLO_MIDI ? PAGE_GLOBAL_MIDI : at == GLO_PERFORMANCE ? PAGE_PERFORMANCE : PAGE_GLOBAL;
     prism_ui.status = 0;
     prism_ui.redraw = 1;
-    btdev_page(prism_ui.ble_page);
-    say_page();
+    btdev_page(0);
+    say_settings();
+}
+
+static void settings_bluetooth(int open)
+{
+    prism_ui.ble_page = open;
+    prism_ui.ble_code = open ? plat_ble_passkey() : -1;
+    prism_ui.status = 0;
+    prism_ui.redraw = 1;
+    btdev_page(open);
+    say_settings();
 }
 
 struct page_section {
@@ -396,7 +524,7 @@ static const struct page_section page_sections[] = {
     {3, {PAGE_OSC_1, PAGE_OSC_1_SHP, PAGE_OSC_1_KEY}},
     {3, {PAGE_OSC_2, PAGE_OSC_2_SHP, PAGE_OSC_2_KEY}},
     {3, {PAGE_OSC_3, PAGE_OSC_3_SHP, PAGE_OSC_3_KEY}},
-    {2, {PAGE_SUB, PAGE_OSC_WIDTH}},
+    {1, {PAGE_SUB}},
     {3, {PAGE_NOISE, PAGE_RING, PAGE_RING_MOD}},
     {4, {PAGE_VOICE, PAGE_VOICE_LIMIT, PAGE_GLIDE, PAGE_DRIFT}},
     {3, {PAGE_FM_TO_OSC1, PAGE_FM1_TYPES, PAGE_FM1_AUX}},
@@ -431,7 +559,7 @@ static const struct page_section page_sections[] = {
     {1, {PAGE_CHORUS}},
     {2, {PAGE_PHASER, PAGE_PHASER_SETUP}},
     {2, {PAGE_DELAY, PAGE_DELAY_CLOCK}},
-    {1, {PAGE_REVERB}},
+    {2, {PAGE_REVERB, PAGE_REVERB_DECAY}},
     {2, {PAGE_COMPRESSOR, PAGE_COMP_DYNAMICS}},
     {1, {PAGE_MOD_CLOCK}},
     {3, {PAGE_ARP, PAGE_ARP_CLOCK, PAGE_ARP_SETUP}},
@@ -559,34 +687,22 @@ static void home_button(uint32_t buttons, uint32_t pressed, uint32_t released)
     }
 }
 
-/* Each list starts with INIT and then shows the occupied slots in that bank. */
-static unsigned preset_list(unsigned bank, uint8_t *slots)
+static unsigned preset_wrap(int index)
 {
-    const uint8_t *data = bank_data(bank);
-    unsigned count = 0;
-    if (data)
-        for (unsigned i = 0; i < PATCH_SLOTS; i++)
-            if (slot_length(data, i))
-                slots[count++] = (uint8_t)i;
-    return count;
+    const int count = PATCH_SLOTS;
+    return (unsigned)((index % count + count) % count);
 }
 
-static void preset_label(char *out, unsigned bank, int slot)
+static void preset_label(char *out, unsigned bank, unsigned slot, const uint8_t *header)
 {
-    if (slot < 0) {
-        append_text(out, "INIT");
-        return;
-    }
     *out++ = (char)('A' + bank);
-    out = append_number(out, slot + 1, 3);
-    out = append_text(out, " ");
-    const uint8_t *bank_header = bank_data(bank);
-    const uint8_t *patch = bank_header ? slot_data(bank_header, (unsigned)slot) : 0;
-    unsigned length = bank_header ? slot_length(bank_header, (unsigned)slot) : 0;
-    if (!patch || length < PATCH_HEADER || !patch[8]) {
-        append_text(out, "PATCH");
+    out = append_number(out, (int)slot, 3);
+    if (!header || slot_length(header, slot) < PATCH_HEADER)
         return;
-    }
+    const uint8_t *patch = slot_data(header, slot);
+    if (!patch[8])
+        return;
+    *out++ = ' ';
     for (unsigned i = 0; i < 16 && patch[8+i]; i++)
         *out++ = (char)patch[8+i];
     *out = 0;
@@ -594,109 +710,158 @@ static void preset_label(char *out, unsigned bank, int slot)
 
 static void say_presets(void)
 {
-    uint8_t slots[PATCH_SLOTS];
+    unsigned bank = prism_ui.preset_bank;
     char text[24];
-    unsigned count = preset_list(prism_ui.preset_bank, slots);
-    unsigned cursor = prism_ui.preset_cursor;
-    preset_label(text, prism_ui.preset_bank, cursor && cursor <= count ? slots[cursor-1u] : -1);
+    preset_label(text, bank, prism_ui.preset_cursor, bank_data(bank));
     app_say("PRESETS", text);
 }
 
-static void preset_choose(unsigned position, const uint8_t *slots)
+static void preset_choose(unsigned slot)
 {
-    prism_ui.preset_cursor = position;
-    if (position)
-        patch_select((int)(prism_ui.preset_bank * PATCH_SLOTS + slots[position-1u]));
-    else
-        patch_apply(-1, 0, 0);
+    prism_ui.preset_cursor = slot;
+    patch_select((int)(prism_ui.preset_bank * PATCH_SLOTS + slot));
     prism_ui.status = 0;
-    prism_ui.redraw = 1;
     say_presets();
 }
 
 static void browse_patches(int32_t turn)
 {
-    uint8_t slots[PATCH_SLOTS];
     if (!prism_ui.preset_menu) {
         prism_ui.preset_menu = 1;
         prism_ui.status = 0;
         prism_ui.redraw = 1;
-        prism_ui.preset_cursor = 0;
-        if (selected_slot >= 0)
+        if (selected_slot >= 0) {
             prism_ui.preset_bank = (uint8_t)((unsigned)selected_slot / PATCH_SLOTS);
-        unsigned count = preset_list(prism_ui.preset_bank, slots);
-        for (unsigned i = 0; selected_slot >= 0 && i < count; i++)
-            if (slots[i] == (unsigned)selected_slot % PATCH_SLOTS)
-                prism_ui.preset_cursor = i + 1;
-        say_presets();
+            prism_ui.preset_cursor = (unsigned)selected_slot % PATCH_SLOTS;
+            say_presets();
+        } else {
+            preset_choose(0);
+        }
         return;
     }
-    unsigned count = preset_list(prism_ui.preset_bank, slots);
-    unsigned next = (unsigned)clamp((int)prism_ui.preset_cursor + clamp(turn, -128, 128), 0, (int)count);
+    unsigned next = preset_wrap((int)prism_ui.preset_cursor + turn % (int)PATCH_SLOTS);
     if (next != prism_ui.preset_cursor)
-        preset_choose(next, slots);
+        preset_choose(next);
 }
 
 static void preset_bank_change(int step)
 {
     int bank = clamp((int)prism_ui.preset_bank + step, 0, NBANKS - 1);
-    if (bank == prism_ui.preset_bank)
-        return;
-    prism_ui.preset_bank = (uint8_t)bank;
-    uint8_t slots[PATCH_SLOTS];
-    unsigned count = preset_list((unsigned)bank, slots);
-    unsigned position = count ? 1u : 0u;
-    for (unsigned i = 0; selected_slot >= 0 && i < count; i++)
-        if (slots[i] == (unsigned)selected_slot % PATCH_SLOTS)
-            position = i + 1u;
-    preset_choose(position, slots);
+    if (bank != prism_ui.preset_bank) {
+        prism_ui.preset_bank = (uint8_t)bank;
+        preset_choose(prism_ui.preset_cursor);
+    }
+}
+
+static int save_slot_in_use(void)
+{
+    const uint8_t *header = bank_data(prism_ui.save_target / PATCH_SLOTS);
+    return header && slot_length(header, prism_ui.save_target % PATCH_SLOTS);
+}
+
+static void say_save(void)
+{
+    unsigned bank = prism_ui.save_target / PATCH_SLOTS;
+    char target[24];
+    preset_label(target, bank, prism_ui.save_target % PATCH_SLOTS, bank_data(bank));
+    if (prism_ui.save_confirm) {
+        char text[64];
+        char *end = append_text(append_text(append_text(text, target), " WITH "), prism_ui.save_name);
+        append_text(end, " SAVE YES HOME NO");
+        app_say("OVERWRITE", text);
+    } else {
+        char text[56];
+        char *end = append_text(append_text(append_text(text, target), save_slot_in_use() ? " IN USE " : " EMPTY "),
+                                "NAME ");
+        append_text(end, prism_ui.save_name);
+        app_say("SAVE PATCH", text);
+    }
 }
 
 static void enter_save(void)
 {
-    prism_ui.preset_menu = 0;
+    prism_ui.preset_menu = prism_ui.save_confirm = 0;
     prism_ui.save_menu = 1;
     prism_ui.save_target = selected_slot < 0 ? prism_ui.preset_bank * PATCH_SLOTS : (unsigned)selected_slot;
     prism_ui.save_character = 0;
-    static const char fallback[] = "PATCH";
-    const char *name = !memcmp(selected_name, "INIT", 5) ? fallback : selected_name;
-    memset(prism_ui.save_name, ' ', 16);
-    memcpy(prism_ui.save_name, name, prism_text_length(name));
-    prism_ui.save_name[16] = 0;
+    const char *name = !memcmp(selected_name, "INIT", 5) ? "PATCH" : selected_name;
+    append_text(prism_ui.save_name, name);
+    prism_ui.status = 0;
     prism_ui.redraw = 1;
-    app_say("SAVE PATCH", "BANK SLOT POSITION CHARACTER");
+    say_save();
 }
 
-static void edit_save(unsigned knob, int32_t turn)
+static void edit_save(unsigned encoder, int32_t turn)
 {
-    unsigned bank = prism_ui.save_target / PATCH_SLOTS;
-    unsigned slot = prism_ui.save_target % PATCH_SLOTS;
+    char *name = prism_ui.save_name;
+    int length = (int)prism_text_length(name), cursor = prism_ui.save_character;
     int step = clamp(turn, -128, 128);
-    if (knob == 0)
-        bank = (unsigned)clamp((int)bank + step, 0, NBANKS - 1);
-    else if (knob == 1)
-        slot = (unsigned)clamp((int)slot + step, 0, PATCH_SLOTS - 1);
-    else if (knob == 2)
-        prism_ui.save_character = (uint8_t)clamp((int)prism_ui.save_character + step, 0, 15);
-    else {
-        char *ch = prism_ui.save_name + prism_ui.save_character;
-        *ch = (char)clamp((int)*ch + step, 32, 126);
+    if (encoder == EN_PRESET) {
+        unsigned bank = prism_ui.save_target / PATCH_SLOTS;
+        unsigned slot = prism_ui.save_target % PATCH_SLOTS;
+        prism_ui.save_target = bank * PATCH_SLOTS + preset_wrap((int)slot + turn % (int)PATCH_SLOTS);
+        say_save();
+    } else if (encoder == EN_K1) {
+        if (cursor == length) {
+            if (length == 16)
+                return;
+            name[length] = ' ';
+            name[length + 1] = 0;
+        }
+        /* Cycle through the same printable ASCII used in the bank format. */
+        name[cursor] = (char)(32 + ((name[cursor] - 32 + turn % 95 + 95) % 95));
+    } else if (encoder == EN_K2) {
+        prism_ui.save_character = (uint8_t)clamp(cursor + step, 0, length);
+    } else if (encoder == EN_K3) {
+        if (step > 0) {
+            int added = clamp(step, 0, 16 - length);
+            for (int i = length; i >= cursor; i--)
+                name[i + added] = name[i];
+            memset(name + cursor, ' ', (unsigned)added);
+            prism_ui.save_character = (uint8_t)(cursor + added);
+        } else {
+            int removed = clamp(-step, 0, cursor);
+            for (int i = cursor; i <= length; i++)
+                name[i - removed] = name[i];
+            prism_ui.save_character = (uint8_t)(cursor - removed);
+        }
+    } else {
+        return;
     }
-    prism_ui.save_target = bank * PATCH_SLOTS + slot;
+    prism_ui.status = 0;
     prism_ui.redraw = 1;
+}
+
+static void save_submit(void)
+{
+    if (!prism_ui.save_confirm && save_slot_in_use()) {
+        prism_ui.save_confirm = 1;
+        prism_ui.redraw = 1;
+        say_save();
+        return;
+    }
+    int previous_slot = selected_slot;
+    char previous_name[17];
+    memcpy(previous_name, selected_name, sizeof previous_name);
+    selected_slot = (int)prism_ui.save_target;
+    append_text(selected_name, prism_ui.save_name);
+    unsigned length = prism_text_length(selected_name);
+    while (length && selected_name[length - 1] == ' ')
+        selected_name[--length] = 0;
+    if (!length)
+        append_text(selected_name, "PATCH");
+
+    prism_ui.save_confirm = 0;
+    if (save_settings(1) == -1) {
+        selected_slot = previous_slot;
+        memcpy(selected_name, previous_name, sizeof selected_name);
+    } else {
+        prism_ui.save_menu = 0;
+    }
 }
 
 static void save_button(uint32_t buttons, uint32_t pressed, uint32_t released)
 {
-    if (prism_ui.ble_page) {
-        prism_ui.save_pending = 0;
-        if (pressed & (1u << B_SAVE)) {
-            prism_ui.status = btdev_word(btdev_save());
-            prism_ui.redraw = 1;
-            app_say("BT MIDI", prism_ui.status);
-        }
-        return;
-    }
     if (pressed & (1u << B_SAVE)) {
         prism_ui.save_started = plat_ms();
         prism_ui.save_pending = 1;
@@ -709,21 +874,47 @@ static void save_button(uint32_t buttons, uint32_t pressed, uint32_t released)
         enter_save();
     } else if (released & (1u << B_SAVE)) {
         prism_ui.save_pending = 0;
-        int previous_slot = selected_slot;
-        char previous_name[17];
-        memcpy(previous_name, selected_name, sizeof previous_name);
-        if (prism_ui.save_menu) {
-            selected_slot = (int)prism_ui.save_target;
-            memcpy(selected_name, prism_ui.save_name, 17);
-            for (int i = 15; i >= 0 && selected_name[i] == ' '; i--)
-                selected_name[i] = 0;
-            prism_ui.save_menu = 0;
-        }
-        if (save_settings() == -1) {
-            selected_slot = previous_slot;
-            memcpy(selected_name, previous_name, sizeof selected_name);
+        if (prism_ui.save_menu || selected_slot >= 0) {
+            if (!prism_ui.save_menu)
+                enter_save();
+            save_submit();
+        } else {
+            save_settings(1);
         }
     }
+}
+
+static void save_editor_input(uint32_t buttons, uint32_t pressed, uint32_t released)
+{
+    if (pressed & (1u << B_OCTUP))
+        prism_ui.oct_fine = 1;
+    for (unsigned i = 0; i < NE; i++) {
+        int32_t turn = plat_enc((int)i);
+        if (turn && !prism_ui.save_confirm && !(pressed & (1u << B_HOME)))
+            edit_save(i, turn);
+    }
+    if (pressed & (1u << B_HOME)) {
+        prism_ui.save_pending = prism_ui.home_pending = 0;
+        if (prism_ui.save_confirm) {
+            prism_ui.save_confirm = 0;
+            say_save();
+        } else {
+            prism_ui.save_menu = 0;
+        }
+        prism_ui.status = 0;
+        prism_ui.redraw = 1;
+        return;
+    }
+    if (!prism_ui.save_confirm && (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP)))) {
+        unsigned slot = prism_ui.save_target % PATCH_SLOTS;
+        unsigned bank = prism_ui.save_target / PATCH_SLOTS;
+        bank = (bank + (pressed & (1u << B_OCTUP) ? 1u : NBANKS - 1u)) % NBANKS;
+        prism_ui.save_target = bank * PATCH_SLOTS + slot;
+        prism_ui.status = 0;
+        prism_ui.redraw = 1;
+        say_save();
+    }
+    save_button(buttons, pressed, released);
 }
 
 static void change_param(unsigned index, int32_t turn, int step)
@@ -731,6 +922,16 @@ static void change_param(unsigned index, int32_t turn, int step)
     char value[16];
     prism_ui.status = 0;
     prism_ui.redraw = 1;
+    int side;
+    unsigned width = pulse_width_control(index, &side);
+    if (width != PARAM_COUNT && side) {
+        int amount = pulse_width_amount(width, side);
+        if (amount || turn > 0)
+            app_param_set(width, 50 + side * clamp(amount + step * clamp(turn, -45, 45), 0, 45));
+        param_text(index, value);
+        app_say(panel_param_name(index), value);
+        return;
+    }
     int value_at = values[index];
     if (is_destination(index)) {
         unsigned count = sizeof mod_targets / sizeof *mod_targets, position = 0;
@@ -750,12 +951,91 @@ static void change_param(unsigned index, int32_t turn, int step)
                 moves--;
             }
         }
+    } else if (index == PARAM_GLOBAL_CEILING) {
+        /* Enumerate by voice count while retaining stable companion values. */
+        int direction = turn > 0 ? 1 : -1;
+        int steps = direction * clamp(turn, -11, 11);
+        while (steps--) {
+            unsigned current = voice_ceiling((unsigned)value_at);
+            unsigned nearest = direction > 0 ? PRISM_VOICES + 1u : 0u;
+            for (unsigned i = 0; i < sizeof param_global_ceiling_labels / sizeof *param_global_ceiling_labels; i++) {
+                unsigned candidate = voice_ceiling(i);
+                if (candidate > 8u)
+                    continue;
+                if (direction > 0 ? candidate > current && candidate < nearest : candidate < current && candidate > nearest) {
+                    nearest = candidate;
+                    value_at = (int)i;
+                }
+            }
+        }
     } else {
         value_at += step * clamp(turn, -32768, 32767);
     }
     app_param_set(index, value_at);
     param_text(index, value);
-    app_say(param_defs[index].name, value);
+    int target = is_destination(index) ? target_index(values[index]) : -1;
+    if (target >= 0)
+        app_say(param_pages[param_defs[target].group], param_defs[target].name);
+    else
+        app_say(param_defs[index].name, value);
+}
+
+static void settings_input(uint32_t pressed)
+{
+    int32_t select = plat_enc(EN_SELECT);
+    int32_t position = plat_enc(EN_K1);
+    int32_t edit = plat_enc(EN_K2);
+    /* Settings owns the encoders so unused turns cannot spill into patch edits. */
+    for (unsigned i = 0; i < NE; i++)
+        if (i != EN_SELECT && i != EN_K1 && i != EN_K2)
+            plat_enc((int)i);
+
+    if (pressed & ((1u << B_HOME) | (1u << B_GLO))) {
+        prism_ui.home_pending = prism_ui.save_pending = 0;
+        if (prism_ui.ble_page)
+            settings_bluetooth(0);
+        else
+            open_page(PAGE_MACROS);
+        return;
+    }
+    if (prism_ui.ble_page) {
+        if (position && !btdev_busy()) {
+            btdev_choose(btdev_pick() + clamp(position, -8, 8));
+            prism_ui.status = 0;
+            prism_ui.redraw = 1;
+            say_settings();
+        }
+        if (pressed & (1u << B_SAVE)) {
+            prism_ui.status = btdev_word(btdev_save());
+            prism_ui.redraw = 1;
+            app_say("BT-MIDI CONNECT", prism_ui.status);
+        }
+        return;
+    }
+    if (select)
+        open_global((unsigned)((prism_ui.global_at + select % SETTINGS_COUNT + SETTINGS_COUNT) % SETTINGS_COUNT));
+
+    const unsigned *rows;
+    unsigned count = settings_rows(&rows);
+    if (!count)
+        return;
+    if (position) {
+        prism_ui.global_row = (uint8_t)clamp(prism_ui.global_row + clamp(position, -32, 32), 0, (int)count - 1);
+        prism_ui.status = 0;
+        prism_ui.redraw = 1;
+        say_settings();
+    }
+    if (edit) {
+        unsigned index = rows[prism_ui.global_row];
+        if (index != PARAM_COUNT)
+            change_param(index, edit, 1);
+        else if (FM1B_BLE_CENTRAL && edit > 0) {
+            settings_bluetooth(1);
+            return;
+        }
+    }
+    if (pressed & (1u << B_SAVE))
+        save_settings(0);
 }
 
 void app_input_only(void)
@@ -777,15 +1057,20 @@ void app_input_only(void)
     }
     panel_pressure = max_pressure;
 #endif
-    home_button(buttons, pressed, released);
-    if (pressed & (1u << B_GLO)) {
-        if (prism_ui.ble_page)
-            open_global(GLO_PANEL);
-        else if (prism_ui.global_menu && !prism_ui.preset_menu && !prism_ui.save_menu)
-            open_page(PAGE_MACROS);
-        else
-            open_global(GLO_PANEL);
+    if (prism_ui.save_menu) {
+        save_editor_input(buttons, pressed, released);
+        goto indicators;
     }
+    if (prism_ui.global_menu) {
+        settings_input(pressed);
+        goto indicators;
+    }
+    if (pressed & (1u << B_GLO)) {
+        prism_ui.home_pending = prism_ui.save_pending = 0;
+        open_global(SETTINGS_MIDI);
+        goto indicators;
+    }
+    home_button(buttons, pressed, released);
     if (pressed & (1u << B_PLAY)) {
         if (prism_ui.chord_active && (!chord_page() || prism_ui.preset_menu || prism_ui.save_menu)) {
             open_page(PAGE_CHORD);
@@ -799,7 +1084,7 @@ void app_input_only(void)
             memset(&prism_ui.chord_voicing, 0, sizeof prism_ui.chord_voicing);
             prism_ui.chord_root_key = NKEYS;
             memset(prism_ui.root_age, 0, sizeof prism_ui.root_age);
-            memset(prism_ui.previous_chord, -1, sizeof prism_ui.previous_chord);
+            prism_ui.strum_down = 0;
             plat_unlock(lock);
             open_page(prism_ui.chord_active ? PAGE_CHORD : PAGE_MACROS);
         }
@@ -836,30 +1121,17 @@ void app_input_only(void)
         int32_t turn = plat_enc((int)i);
         if (!turn)
             continue;
-        if (prism_ui.save_menu) {
-            if (i >= EN_K1)
-                edit_save(i - EN_K1, turn);
-        } else if (!prism_ui.ble_page && i == EN_PRESET) {
+        if (i == EN_PRESET) {
             browse_patches(turn);
         } else if (prism_ui.preset_menu) {
             open_page(prism_ui.page);
-        } else if (prism_ui.ble_page && (i == EN_SELECT || i == EN_ALGO)) {
-            btdev_choose(btdev_pick() + clamp(turn, -8, 8));
-            prism_ui.redraw = 1;
-            say_page();
-        } else if (!prism_ui.ble_page && i == EN_SELECT) {
-            if (prism_ui.global_menu) {
-                int count = FM1B_BLE_CENTRAL ? GLO_BT + 1 : GLO_BT;
-                open_global((unsigned)((prism_ui.global_at + turn % count + count) % count));
-            } else {
-                unsigned page = chord_page() && turn % 2 ?
-                    (prism_ui.page == PAGE_CHORD ? PAGE_CHORD_SETUP : PAGE_CHORD) : select_page(turn);
-                if (page != prism_ui.page)
-                    open_page(page);
-            }
-        } else if (prism_ui.global_menu && prism_ui.global_at >= GLO_CPU && prism_ui.global_at != GLO_PERFORMANCE) {
-            continue;
-        } else if (!prism_ui.ble_page && i == EN_ALGO) {
+        } else if (i == EN_SELECT) {
+            unsigned page = chord_page() ? prism_ui.page : select_page(turn);
+            if (chord_page() && turn % 2)
+                page = prism_ui.page == PAGE_CHORD ? PAGE_CHORD_SETUP : PAGE_CHORD;
+            if (page != prism_ui.page)
+                open_page(page);
+        } else if (i == EN_ALGO) {
             if (chord_page()) {
                 int layout = 2 * values[PARAM_CHORD_LAYOUT] + !values[PARAM_CHORD_LOCK];
                 int next = clamp(layout + clamp(turn, -3, 3), 0, 3);
@@ -891,7 +1163,7 @@ void app_input_only(void)
                     break;
                 }
             }
-        } else if (!prism_ui.ble_page && i >= EN_K1) {
+        } else if (i >= EN_K1) {
             unsigned index = param_knobs[prism_ui.page][i - EN_K1];
             if (index == PARAM_COUNT || panel_hidden(index))
                 continue;
@@ -900,6 +1172,10 @@ void app_input_only(void)
             if (fine)
                 prism_ui.oct_fine = 1;
             if ((buttons & (1u << B_REC)) && !is_destination(index)) {
+                int side;
+                unsigned width = pulse_width_control(index, &side);
+                if (width != PARAM_COUNT)
+                    index = width;
                 uint32_t lock = plat_lock();
                 if (fine) {
                     for (unsigned cc = 0; cc < 120; cc++) {
@@ -936,13 +1212,15 @@ void app_input_only(void)
             prism_ui.oct_fine = 1;
             preset_bank_change(1);
         }
-    } else if (!prism_ui.save_menu) {
+    } else {
         if (pressed & (1u << B_OCTDN))
             change_param(PARAM_OCTAVE, -1, 1);
         if ((released & (1u << B_OCTUP)) && !prism_ui.oct_fine)
             change_param(PARAM_OCTAVE, 1, 1);
     }
     save_button(buttons, pressed, released);
+indicators:;
+    strum_input();
     unsigned glow = values[PARAM_GLOBAL_GLOW];
     if (glow != prism_ui.glow) {
         prism_ui.glow = (uint8_t)glow;
@@ -994,44 +1272,47 @@ void app_input_only(void)
     plat_lights_mid(octave && !(oct_button & lit) ? oct_button : 0, medium & ~bright);
 }
 
+#include "parameter_page.h"
+#include "preset_screen.h"
+#include "save_screen.h"
+
+static unsigned bank_rows(char rows[][22], unsigned count, unsigned bank, unsigned index)
+{
+    unsigned wrap_row = 0;
+    const uint8_t *header = bank_data(bank);
+    for (unsigned row = 0; row < count; row++) {
+        unsigned slot = preset_wrap((int)index + (int)row - (int)(count / 2u));
+        preset_label(rows[row], bank, slot, header);
+        if (!slot)
+            wrap_row = row;
+    }
+    return wrap_row;
+}
+
 static void draw_save(void)
 {
-    char text[18];
-    const uint16_t accent = RGB(93, 219, 193);
-    cv_text(12, 74, &FONT_B, prism_ui.save_name, C_WHITE);
-    cv_text(12, 111, &FONT_XS, "K1 BANK  K2 SLOT  K3 POS  K4 CHAR", accent);
-    char *out = text;
-    *out++ = (char)('A' + prism_ui.save_target / PATCH_SLOTS);
-    *out++ = ' ';
-    append_number(out, (int)(prism_ui.save_target % PATCH_SLOTS + 1u), 3);
-    cv_text(12, 145, &FONT_B, text, C_WHITE);
-    append_number(append_text(text, "POSITION "), prism_ui.save_character + 1, 1);
-    cv_text(108, 147, &FONT_XS, text, C_GRAY);
-    cv_text(12, 190, &FONT_XS, "SAVE TO WRITE   HOME TO CANCEL", accent);
+    struct save_page page = {
+        .bank = prism_ui.save_target / PATCH_SLOTS, .index = prism_ui.save_target % PATCH_SLOTS,
+        .cpu = prism_ui.cpu, .battery = clamp(prism_ui.battery, 0, 3), .xrun = prism_ui.xruns != 0,
+        .low_blink = prism_ui.battery == 0 && (plat_ms() / 500u) % 2u,
+        .confirm = prism_ui.save_confirm, .cursor = prism_ui.save_character,
+        .in_use = save_slot_in_use(), .status = prism_ui.status,
+    };
+    append_text(page.name, prism_ui.save_name);
+    page.wrap_row = bank_rows(page.rows, SAVE_ROWS, page.bank, page.index);
+    render_save_page(&page);
 }
 
 static void draw_presets(void)
 {
-    const uint16_t accent = RGB(93, 219, 193);
-    uint8_t slots[PATCH_SLOTS];
-    unsigned count = preset_list(prism_ui.preset_bank, slots);
-    unsigned cursor = prism_ui.preset_cursor > count ? count : prism_ui.preset_cursor;
-    int first = clamp((int)cursor - 2, 0, count > 4 ? (int)count - 4 : 0);
-    char text[24] = "BANK A";
-    text[5] += (char)prism_ui.preset_bank;
-    cv_text(12, 36, &FONT_XS, text, accent);
-    for (unsigned row = 0; row < 5 && first + (int)row <= (int)count; row++) {
-        unsigned position = (unsigned)first + row;
-        int y = 66 + (int)row * 25;
-        if (position == cursor)
-            cv_rect(8, y - 1, 224, 23, C_LINE);
-        preset_label(text, prism_ui.preset_bank, position ? slots[position-1u] : -1);
-        cv_text(14, y, &FONT_S, text, position == cursor ? accent : C_WHITE);
-    }
-    cv_text(12, 193, &FONT_XS, "OCT- / OCT+  BANK", C_GRAY);
+    struct preset_page page = {
+        .bank = prism_ui.preset_bank, .index = prism_ui.preset_cursor, .cpu = prism_ui.cpu,
+        .battery = clamp(prism_ui.battery, 0, 3), .xrun = prism_ui.xruns != 0,
+        .low_blink = prism_ui.battery == 0 && (plat_ms() / 500u) % 2u,
+    };
+    page.wrap_row = bank_rows(page.rows, PRESET_ROWS, page.bank, page.index);
+    render_preset_page(&page);
 }
-
-#include "parameter_page.h"
 
 static void page_counter(char *text, unsigned position, unsigned count)
 {
@@ -1039,19 +1320,34 @@ static void page_counter(char *text, unsigned position, unsigned count)
     append_number(append_text(out, "/"), (int)count, 1);
 }
 
+#include "settings_screen.h"
+
 static void describe_parameter(struct panel_parameter *column, unsigned index)
 {
     if (index == PARAM_COUNT)
         return;
     const plat_param_t *param = &param_defs[index];
     int value = values[index];
-    column->name = param->name;
+    column->name = panel_param_name(index);
+    int side;
+    unsigned width = pulse_width_control(index, &side);
     if (panel_hidden(index)) {
         column->type = PANEL_DISABLED;
         append_text(column->value, "-");
+    } else if (width != PARAM_COUNT && side) {
+        column->type = PANEL_PERCENT;
+        column->segments = (uint8_t)((pulse_width_amount(width, side) * BAR_SEGMENTS + 22) / 45);
+        param_text(index, column->value);
     } else if (param->labels || is_destination(index)) {
         column->type = PANEL_ENUM;
-        param_text(index, column->option);
+        int selected = is_destination(index) ? target_index(value) : -1;
+        if (selected >= 0) {
+            const plat_param_t *target = &param_defs[selected];
+            column->option_group = param_pages[target->group];
+            column->option_name = target->name;
+        } else {
+            param_text(index, column->option);
+        }
         unsigned position = (unsigned)(value - param->min) + 1u;
         unsigned count = (unsigned)(param->max - param->min) + 1u;
         int model = filter_page_model(index);
@@ -1091,11 +1387,7 @@ static void draw_live_parameters(void)
     unsigned position;
     unsigned group = find_section(&position);
     unsigned count = 1;
-    if (prism_ui.global_menu) {
-        page.title = global_names[prism_ui.global_at];
-        count = FM1B_BLE_CENTRAL ? GLO_BT + 1 : GLO_BT;
-        position = prism_ui.global_at;
-    } else if (chord_page()) {
+    if (chord_page()) {
         count = 2;
         position = prism_ui.page == PAGE_CHORD_SETUP;
     } else if (group < SECTION_COUNT) {
@@ -1119,9 +1411,7 @@ static void draw_live_parameters(void)
 
     if (prism_ui.status)
         append_text(page.footer, prism_ui.status);
-    else if (prism_ui.page == PAGE_PERFORMANCE && values[PARAM_GLOBAL_GUARD])
-        append_text(page.footer, "UNSAFE - DROPOUTS POSSIBLE");
-    else if ((prism_ui.page >= PAGE_VOICE && prism_ui.page <= PAGE_DRIFT) || prism_ui.page == PAGE_PERFORMANCE) {
+    else if (prism_ui.page >= PAGE_VOICE && prism_ui.page <= PAGE_DRIFT) {
         char *out = append_number(append_text(page.footer, "VOICES "), (int)effective_voices, 1);
         out = append_number(append_text(out, "/"), values[PARAM_POLY], 1);
         append_text(append_text(out, "  "), limit_reason);
@@ -1132,75 +1422,30 @@ static void draw_live_parameters(void)
 
 static void draw_page(void)
 {
-    if (!prism_ui.ble_page && !prism_ui.save_menu && !prism_ui.preset_menu &&
-        !(prism_ui.global_menu && (prism_ui.global_at == GLO_CPU || prism_ui.global_at == GLO_ABOUT))) {
-        draw_live_parameters();
+    if (prism_ui.save_menu) {
+        parameter_page_visible = preset_page_visible = 0;
+        draw_save();
         return;
     }
-    parameter_page_visible = 0;
-    const uint16_t accent = RGB(93, 219, 193);
-    char text[32];
-    cv_begin(240, 240, C_BLACK);
-    cv_text(12, 10, &FONT_B, prism_ui.ble_page ? "BT MIDI" : prism_ui.save_menu ? "SAVE PATCH" :
-            prism_ui.preset_menu ? "PRESETS" : global_names[prism_ui.global_at], C_WHITE);
-    if (prism_ui.battery == 4)
-        append_text(text, prism_ui.charging == 2 ? "USB+" : "USB");
-    else if (prism_ui.battery >= 0)
-        append_text(append_number(append_text(text, "BAT "), prism_ui.battery, 1),
-                    prism_ui.charging == 2 ? "/3+" : "/3");
-    else
-        append_text(text, "BAT --");
-    cv_text(228 - text_w(&FONT_XS, text), 12, &FONT_XS, text, C_GRAY);
-    append_text(append_number(text, (int)prism_ui.cpu, 1), prism_ui.xruns ? "% XRUN" : "%");
-    cv_text(228 - text_w(&FONT_XS, text), 36, &FONT_XS, text, prism_ui.xruns ? RGB(255, 80, 80) : accent);
-
-    cv_rect(12, 56, 216, 1, C_LINE);
-    if (prism_ui.ble_page) {
-        btdev_title(text);
-        cv_text(12, 74, &FONT_B, text, accent);
-        char name[21];
-        if (btdev_found(btdev_pick(), name, 0))
-            cv_text(12, 109, &FONT_B, name, C_WHITE);
-        int passkey = plat_ble_passkey();
-        if (passkey >= 0) {
-            append_number(append_text(text, "CODE "), passkey, 6);
-            cv_text(12, 138, &FONT_B, text, accent);
-        }
-        cv_text(12, 176, &FONT_XS, "SELECT DEVICE    SAVE CONNECT", C_GRAY);
-    } else if (prism_ui.global_menu && !prism_ui.preset_menu && !prism_ui.save_menu && prism_ui.global_at == GLO_CPU) {
-        append_text(append_number(text, (int)prism_ui.cpu, 1), "% AUDIO CPU");
-        cv_text(12, 75, &FONT_B, text, accent);
-        append_number(append_text(text, "XRUNS "), (int)prism_ui.xruns, 1);
-        cv_text(12, 116, &FONT_S, text, C_WHITE);
-        char *end = append_number(append_text(text, "VOICES "), (int)effective_voices, 1);
-        append_number(append_text(end, " / "), values[PARAM_POLY], 1);
-        cv_text(12, 146, &FONT_S, text, C_WHITE);
-        cv_text(12, 160, &FONT_XS, limit_reason, C_GRAY);
-        cv_text(12, 176, &FONT_XS, plat_cpu2_on() ? "CORE 2 ON" : "CORE 2 OFF", C_GRAY);
-    } else if (prism_ui.global_menu && !prism_ui.preset_menu && !prism_ui.save_menu && prism_ui.global_at == GLO_ABOUT) {
-        cv_text(12, 75, &FONT_B, APP_NAME " " APP_VERSION, accent);
-        cv_text(12, 123, &FONT_XS, "USB INSTALLER FOR RECOVERY", C_WHITE);
-        cv_text(12, 144, &FONT_XS, "M-BOOTLOADER: HOLD PLAY AT BOOT", C_GRAY);
-    } else if (prism_ui.preset_menu) {
+    save_page_visible = 0;
+    if (prism_ui.preset_menu) {
+        parameter_page_visible = 0;
         draw_presets();
-    } else if (prism_ui.save_menu) {
-        draw_save();
+        return;
     }
-    if (prism_ui.status || selected_slot < 0) {
-        cv_text(12, 211, &FONT_XS, prism_ui.status ? prism_ui.status : APP_NAME, accent);
-    } else if (!prism_ui.save_menu && !prism_ui.ble_page) {
-        char *out = text;
-        *out++ = (char)('A' + (unsigned)selected_slot / PATCH_SLOTS);
-        out = append_number(out, (int)((unsigned)selected_slot % PATCH_SLOTS + 1u), 3);
-        append_text(append_text(out, " "), selected_name);
-        cv_text(12, 211, &FONT_XS, text, accent);
+    preset_page_visible = 0;
+    if (prism_ui.global_menu) {
+        parameter_page_visible = 0;
+        draw_settings();
+    } else {
+        settings_visible = 0;
+        draw_live_parameters();
     }
-    cv_blit(0, 0);
 }
 
 void app_ui_init(void)
 {
-    parameter_page_visible = 0;
+    parameter_page_visible = preset_page_visible = save_page_visible = settings_visible = 0;
     prism_ui.page = PAGE_MACROS;
     prism_ui.battery = -1;
     prism_ui.redraw = 1;
@@ -1213,19 +1458,27 @@ void app_frame(void)
     bench_frame();
 #endif
     btdev_page(prism_ui.ble_page);
+    int event;
+    while ((event = btdev_event()) != BTDEV_NONE) {
+        if (prism_ui.ble_page) {
+            prism_ui.status = btdev_word(event);
+            app_say("BT-MIDI CONNECT", prism_ui.status);
+            prism_ui.redraw = 1;
+        }
+    }
     if (prism_ui.ble_page) {
         int count = btdev_count();
         int status = plat_ble_device();
-        int event = btdev_event();
-        if (event != BTDEV_NONE) {
-            prism_ui.status = btdev_word(event);
-            app_say("BT MIDI", prism_ui.status);
-            prism_ui.redraw = 1;
-        }
-        if (prism_ui.ble_count != count || prism_ui.ble_status != status) {
+        int code = plat_ble_passkey();
+        if (prism_ui.ble_count != count || prism_ui.ble_status != status || prism_ui.ble_code != code) {
             prism_ui.ble_count = count;
             prism_ui.ble_status = status;
             prism_ui.redraw = 1;
+            if (prism_ui.ble_code != code) {
+                prism_ui.ble_code = code;
+                if (code >= 0)
+                    say_settings();
+            }
         }
     }
     if (plat_ms() - prism_ui.meter_at >= 500u) {
@@ -1233,7 +1486,6 @@ void app_frame(void)
         prism_ui.cpu = plat_cpu_pct();
         prism_ui.xruns = plat_xruns();
         prism_ui.battery = plat_battery();
-        prism_ui.charging = plat_battery_charging();
         prism_ui.redraw = 1;
     }
     if (ann_on() && ann_where())
@@ -1263,20 +1515,37 @@ static void draw_panel_fixture(unsigned fixture)
         }
     };
     if (fixture == 1) {
-        page.title = "MACROS";
-        const char *names[] = {"Macro 1", "Macro 2", "Macro 3", "Macro 4"};
-        const struct panel_parameter fourth = {.value = "100%", .type = PANEL_PERCENT, .segments = 12};
-        page.columns[3] = fourth;
-        for (unsigned i = 0; i < 4; i++)
-            page.columns[i].name = names[i];
-    } else if (fixture == 2) {
-        page.title = "ARP 1 TO 4";
-        const char *names[] = {"Step 1", "Step 2", "Step 3", "Step 4"};
-        const char *options[] = {"Rest", "On", "Accent", "Tie"};
-        for (unsigned i = 0; i < 4; i++) {
-            page.columns[i] = (struct panel_parameter){.name = names[i], .type = PANEL_ENUM};
-            page_counter(page.columns[i].value, i + 1u, 4);
-            append_text(page.columns[i].option, options[i]);
+        page.title = "OSC 1";
+        append_text(page.local, "1/3");
+        const struct panel_parameter params[] = {
+            {.name = "Level", .value = "100%", .type = PANEL_PERCENT, .segments = 12},
+            {.name = "Detune", .value = "50%", .type = PANEL_PERCENT, .segments = 6},
+            {.name = "Feedback", .value = "0%", .type = PANEL_PERCENT},
+            {.name = "Mix", .value = "73%", .type = PANEL_PERCENT, .segments = 9},
+        };
+        memcpy(page.columns, params, sizeof params);
+    } else if (fixture == 2 || fixture >= 5) {
+        page.title = "OSC 1 MODELS";
+        append_text(page.local, "2/3");
+        page.battery = 3;
+        const struct panel_parameter params[] = {
+            {.name = "Wave", .value = "10/12", .option = "Sine", .type = PANEL_ENUM},
+            {.name = "Ratio", .value = "3/5", .option = "x2", .type = PANEL_ENUM},
+            {.name = "Mode", .value = "2/4", .option = "Linear", .type = PANEL_ENUM},
+            {.name = "Model", .value = "6/6", .option = "Example 6", .type = PANEL_ENUM},
+        };
+        memcpy(page.columns, params, sizeof params);
+        if (fixture >= 5) {
+            append_text(page.columns[0].value, "9/12");
+            append_text(page.columns[0].option, "Triangle");
+            append_text(page.global, "113/120");
+            append_text(page.patch, "INIT");
+            append_text(page.local, "3/3");
+            page.cpu = 9;
+            page.battery = 0;
+            page.low_blink = page.xrun = 1;
+            if (fixture == 6)
+                parameter_page_visible = 0;
         }
     } else if (fixture == 3 || fixture == 4) {
         append_text(page.columns[0].value, "28%");
@@ -1289,17 +1558,53 @@ static void draw_panel_fixture(unsigned fixture)
 
 int app_expect(const char *what, int *got)
 {
-    if (!strncmp(what, "panel_fixture.", 14) && what[14] >= '0' && what[14] <= '4' && !what[15]) {
+    if (!strncmp(what, "panel_fixture.", 14) && what[14] >= '0' && what[14] <= '6' && !what[15]) {
         draw_panel_fixture((unsigned)(what[14] - '0'));
         *got = 1;
+    } else if (!strcmp(what, "preset_fixture") || !strcmp(what, "preset_fixture_full")) {
+        prism_ui.cpu = 24;
+        prism_ui.battery = 3;
+        prism_ui.xruns = 0;
+        if (!strcmp(what, "preset_fixture_full"))
+            preset_page_visible = 0;
+        draw_page();
+        *got = prism_ui.preset_menu;
+    } else if (!strcmp(what, "save_fixture") || !strcmp(what, "save_fixture_full")) {
+        prism_ui.cpu = 24;
+        prism_ui.battery = 3;
+        prism_ui.xruns = 0;
+        if (!strcmp(what, "save_fixture_full"))
+            save_page_visible = 0;
+        draw_page();
+        *got = prism_ui.save_menu;
+    } else if (!strcmp(what, "save_confirm")) {
+        *got = prism_ui.save_menu && prism_ui.save_confirm;
+    } else if (!strcmp(what, "save_target")) {
+        *got = prism_ui.save_menu ? (int)prism_ui.save_target : -1;
+    } else if (!strcmp(what, "worker_fail_once")) {
+        fail_worker_once = 1;
+        *got = 1;
+    } else if (!strcmp(what, "worker_replays")) {
+        *got = (int)worker_replays;
+    } else if (!strncmp(what, "overlap_fail_", 13) && what[13] >= '1' &&
+               what[13] <= '0' + APP_BLOCK / 64) {
+        overlap_fail_chunk = (unsigned)(what[13] - '0');
+        *got = 1;
+    } else if (!strcmp(what, "overlap_replays")) {
+        *got = (int)overlap_replays;
+#if PRISM_PERF_PHASER_SPLIT
+    } else if (!strcmp(what, "output_fail_once")) {
+        fail_output_once = 1;
+        *got = 1;
+    } else if (!strcmp(what, "output_replays")) {
+        *got = (int)output_replays;
+#endif
     } else if (!strcmp(what, "profile_single")) {
         plat_cpu2_set(0);
         *got = !plat_cpu2_on();
     } else if (!strcmp(what, "profile_start")) {
         perf_test = 1;
-        perf_blocks = 0;
-        memset(perf_ticks, 0, sizeof perf_ticks);
-        memset(lane_stats, 0, sizeof lane_stats);
+        profile_reset();
         *got = 1;
     } else if (!strcmp(what, "profile_end")) {
         perf_report(print_performance);
@@ -1328,9 +1633,11 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "global_page")) {
         unsigned position;
         unsigned group = find_section(&position);
-        *got = prism_ui.ble_page || prism_ui.save_menu || prism_ui.preset_menu || group == SECTION_COUNT ? 0 : (int)global_index(group, position) + 1;
+        *got = prism_ui.global_menu || prism_ui.save_menu || prism_ui.preset_menu || group == SECTION_COUNT ? 0 : (int)global_index(group, position) + 1;
     } else if (!strcmp(what, "page"))
         *got = (int)prism_ui.page + 1;
+    else if (!strcmp(what, "settings_row"))
+        *got = prism_ui.global_menu ? prism_ui.global_row : -1;
     else if (!strcmp(what, "global_menu"))
         *got = prism_ui.global_menu ? prism_ui.global_at + 1 : 0;
     else if (!strcmp(what, "chord_mode"))
@@ -1343,7 +1650,13 @@ int app_expect(const char *what, int *got)
         *got = prism_ui.chord_voicing.buttons;
     else if (!strcmp(what, "chord_notes"))
         *got = prism_ui.chord_root_key == NKEYS ? 0 : prism_ui.key_count[prism_ui.chord_root_key];
-    else if (!strcmp(what, "chord_intervals")) {
+    else if (!strcmp(what, "strum_started") || !strcmp(what, "strum_pitch")) {
+        unsigned key = prism_ui.chord_root_key;
+        unsigned count = key >= NKEYS ? 0 : prism_ui.strum_key == key + 1u ?
+            prism_ui.strum_started : prism_ui.key_count[key];
+        *got = !strcmp(what, "strum_started") ? (int)count :
+            count ? prism_ui.key_notes[key][count - 1u] : -1;
+    } else if (!strcmp(what, "chord_intervals")) {
         *got = 0;
         unsigned key = prism_ui.chord_root_key;
         if (key < NKEYS)

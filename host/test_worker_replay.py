@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""A dropped worker must replay its notes and delay writes from the same state."""
+import json
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+
+from test_companion import ROOT
+from fm1_companion import INST, PARAMS, PQ_SET
+
+
+def main(executable, overlap_trial=False):
+    fields = {p["key"]: p for p in json.loads((ROOT / "web/params.json").read_text())["parameters"]}
+
+    def parameters(settings):
+        defaults = {"GLOBAL_CPU2_FX": "INLINE", "GLOBAL_CEILING": "8",
+                    "GLOBAL_ADAA": "REFERENCE", "GLOBAL_FX_PERF": "FULL"}
+        for name, value in (defaults | settings).items():
+            field = fields[name]
+            if isinstance(value, str):
+                value = field["min"] + field["enum"].index(value)
+            packet = INST.frame(PARAMS, struct.pack("<BHi", PQ_SET, field["id"], value))
+            yield "sysex " + packet.hex()
+
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp)
+        for rate in range(2):
+            settings = {"GLOBAL_RATE": rate, "GLOBAL_GUARD": "UNSAFE", "POLY": 8,
+                        "OSC1_MODEL": "STRING", "OSC1_P1": 60, "F1_MODEL": "COMB", "CUTOFF": 52}
+            prefix = ["wait 710", *parameters(settings), "wait 90", "usbwav take.wav",
+                      "midi USB 90 35 64", "midi USB 90 3c 60", "midi USB 90 40 61", "wait 138"]
+            wavs = []
+            for fail in (False, True):
+                script = prefix + (["expect worker_fail_once 1"] if fail else [])
+                script += ["wait 295", f"expect worker_replays {int(fail)}",
+                           "midi USB 80 35 00", "midi USB 80 3c 00", "midi USB 80 40 00",
+                           "wait 200", "usbwavstop"]
+                fixture = folder / "test.txt"
+                fixture.write_text("\n".join(script) + "\n")
+                result = subprocess.run([executable, fixture, folder], cwd=folder, capture_output=True, text=True)
+                assert result.returncode == 0, result.stdout + result.stderr
+                wavs.append((folder / "take.wav").read_bytes())
+            assert wavs[0] == wavs[1], f"worker replay changed PCM at rate option {rate}"
+    print("Worker rollback and replay match successful String/Comb output at both engine rates")
+
+    dense = {f"OSC{k}_LEVEL": 72 for k in (1, 2, 3)}
+    dense.update({f"FM_{i}_{j}": 60 for i in (1, 2, 3) for j in (1, 2, 3) if i != j})
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp)
+        for model in ("CLASSIC",):
+            settings = dense | {"GLOBAL_GUARD": "UNSAFE", "GLOBAL_CEILING": "8", "POLY": 6,
+                                "REVERB_MIX": 36}
+            prefix = ["wait 710", *parameters(settings), "wait 90", "usbwav take.wav"]
+            for note in range(53, 59):
+                prefix.extend([f"midi USB 90 {note:02x} 60", "wait 8"])
+            prefix += ["wait 90", "expect voices 6", "expect profile_start 1"]
+            reference = None
+            for chunk in range(5 if overlap_trial else 1):
+                script = prefix + ([f"expect overlap_fail_{chunk} 1"] if chunk else [])
+                script += ["wait 160", f"expect overlap_replays {int(bool(chunk))}", "expect profile_end 1"]
+                script += [*parameters({"F3_ENABLE": 1, "GLOBAL_CPU2_FX": "PIPELINE"}), "expect profile_start 1", "wait 100", "expect profile_end 1"]
+                script += ["midi USB B0 7B 00", "wait 250", "usbwavstop"]
+                fixture = folder / "overlap.txt"
+                fixture.write_text("\n".join(script) + "\n")
+                result = subprocess.run([executable, fixture, folder], cwd=folder, capture_output=True, text=True)
+                assert result.returncode == 0, result.stdout + result.stderr
+                overlaps = [int(n) for n in re.findall(r"FX OVERLAP BLOCKS (\d+)", result.stdout)]
+                assert len(overlaps) == 2 and (overlaps[0] > 0) == overlap_trial and overlaps[1] == 0, overlaps
+                wave = (folder / "take.wav").read_bytes()
+                if not chunk:
+                    reference = wave
+                else:
+                    assert wave == reference, (model, chunk)
+    print("Plate and Hall replay match for every overlap slice" if overlap_trial else
+          "Classic reverb at six voices uses the regular FX path")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]).resolve(), "--overlap" in sys.argv[2:])

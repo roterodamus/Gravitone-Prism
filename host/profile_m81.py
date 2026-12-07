@@ -31,7 +31,7 @@ def main():
     for name, patch in patches.items():
         row = []
         for half, economy in ((0, 0), (0, 1), (1, 1)):
-            settings = patch | {"POLY": 16, "GLOBAL_CEILING": 3, "GLOBAL_RATE": half, "GLOBAL_QUALITY": economy}
+            settings = patch | {"POLY": 6, "GLOBAL_CEILING": 10, "GLOBAL_RATE": half, "GLOBAL_QUALITY": economy}
             runs = [measure(exe, fields, settings, notes, False, args.single_core) for _ in range(5)]
             row.append(f"{int(median(r[1] for r in runs))} / {int(median(r[9] for r in runs))}")
         print(name + " | " + " | ".join(row))

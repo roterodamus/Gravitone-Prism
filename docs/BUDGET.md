@@ -954,3 +954,886 @@ The finished M8.8 image passed all the following requests in Unsafe with zero ne
 | Dense PM with F3, distortion and reverb | 22 | 117,740 |
 
 The packed release measures 25,668 B of app RAM code, 30,924 B total RAM code, 163,568 B static data/BSS and 271,720 B pool. It uses 466,216 B of 475,136 B SRAM, leaving 8,920 B free. Flash is 410,636 B and the app-only package is 616,816 B. The checked RAM call graph, single-precision and platform access checks pass.
+
+## M8.9 mixed render and Safe budget trials
+
+M8.9 builds two app-slot packages. The installer build has the new profiling reports and the existing M8.8 kernel selection, core scheduling and Safe caps. The diagnostic package at `build/gravitone-m89/gravitone.fwsc` enables trials through LED DIM. The device measurements below cover both M8.8 and the M8.9 diagnostic build.
+
+| Device build | Flash image | Static data and BSS | Pool | RAM code | Total SRAM | Free SRAM |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Installer | 410,928 B | 163,568 B | 271,720 B | 30,924 B | 466,216 B | 8,920 B |
+| Diagnostic | 420,160 B | 163,572 B | 271,720 B | 30,924 B | 466,220 B | 8,916 B |
+
+Both builds passed fm1-base's closed RAM call graph, single-precision, register access and packed-memory checks. The RAM code ceiling is 32,768 B of the 475,136 B SRAM map. The new trial loops run from flash. The oscillator-state union is still deferred.
+
+### Stored patch coverage and timing on the host
+
+The medians below are three runs through the host simulator at 44.1 kHz and Full quality, with the patch settings and note sequence from the M8.8 bank backups. Each before/after pair uses the same build with LED DIM 64 and 79, respectively. Timing is host 24 MHz ticks per profiled block. The simulated worker runs on the host thread, so the sum includes both lanes' work. These figures are useful for matched-load comparisons and cannot establish real-device deadlines or zero-xrun capacity. Safe columns are sounding MIDI notes. Unsafe columns are total ticks. D009 uses two copies per note and D013 gates notes through its arp.
+
+| Slot | Safe notes at 8 requested | Safe notes at 16 requested | Unsafe ticks at 8 requested | Unsafe ticks at 16 requested | Trial voice coverage at 8 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| A001 | 2 → 3 | 2 → 3 | 3,382 → 3,399 | 6,510 → 6,516 | Existing sparse PM |
+| B001 | 2 → 3 | 2 → 3 | 3,380 → 3,360 | 6,496 → 6,534 | Existing sparse PM |
+| C001 | 2 → 3 | 2 → 3 | 3,343 → 3,393 | 6,501 → 6,481 | Existing sparse PM |
+| D001 | 8 → 8 | 16 → 16 | 1,264 → 1,273 | 2,479 → 2,503 | Existing sine |
+| D002 | 8 → 8 | 9 → 9 | 1,325 → 1,348 | 2,578 → 2,573 | Existing triangle |
+| D003 | 8 → 8 | 8 → 8 | 2,984 → 3,018 | 5,965 → 5,888 | Existing pulse |
+| D004 | 7 → 7 | 7 → 7 | 1,848 → 1,861 | 3,573 → 3,521 | Existing saw |
+| D005 | 6 → 6 | 6 → 6 | 3,249 → 3,202 | 6,334 → 6,337 | Existing mono stack |
+| D006 | 4 → 4 | 4 → 4 | 4,090 → 4,058 | 7,932 → 7,891 | General |
+| D007 | 4 → 4 | 4 → 4 | 3,741 → 3,742 | 8,626 → 8,180 | General |
+| D008 | 5 → 5 | 5 → 5 | 4,363 → 4,726 | 8,281 → 8,291 | Existing mono stack |
+| D009 | 3 → 3 | 3 → 3 | 8,432 → 8,250 | 15,023 → 14,810 | Existing mono stack |
+| D010 | 2 → 2 | 2 → 2 | 4,839 → 5,174 | 9,368 → 10,146 | Mixed filter pair |
+| D011 | 2 → 2 | 2 → 2 | 3,688 → 3,672 | 6,839 → 6,778 | Existing stereo/Fold |
+| D012 | 1 → 1 | 1 → 1 | 5,177 → 4,844 | 10,053 → 9,182 | Serial mixed PM |
+| D013 | 1 → 1 | 1 → 1 | 840 → 830 | 836 → 844 | Mixed filter pair |
+| D014 | 1 → 1 | 1 → 1 | 6,207 → 5,974 | 10,718 → 10,962 | Mixed filter pair |
+| D015 | 1 → 1 | 1 → 1 | 7,190 → 7,502 | 13,196 → 14,088 | Mixed filter pair |
+| D016 | 1 → 1 | 1 → 1 | 11,236 → 11,202 | 21,224 → 21,256 | General |
+
+D012 cut profiled host total ticks by 6.4% at 8 notes and 8.7% at 16. Its general coverage fell from 1,520 to zero at the lower load. The other newly covered paths vary by patch and load. A001–C001 gained one Safe note in the simulator through a trial 25% reduction in the existing point estimate for the shared sparse-PM eligibility. M8.8 hardware logs show A001 at eight Unsafe notes peaking at 94,824 ticks during attacks, below the nominal 108,654-tick Safe threshold. That is a target for M8.9 validation, since the new scheduling and both guard modes still need a controlled device comparison. The higher host cap alone measures admission. With the flags isolated, the sparse credit alone also raised A001 from two to three Safe notes in the half-rate single-core simulator. The voice flag alone reduced D012's eight-note Unsafe total from 4,906 to 4,644 ticks at Full and from 2,887 to 2,729 at half rate on one simulated core.
+
+### Output and sound
+
+Bypassing one stage at a time with eight host notes put the largest D015 output reductions on reverb (230 ticks), chorus (200) and delay (159). For D016 the largest deltas were phaser (260), F3 (212) and reverb (186). These are marginal timings in the full chain. The standalone F3 trial took D015 from 853 to 878 output ticks and left D016 at 1,065 on the synchronous host. A physical dual-core comparison is required before enabling the Biquad and Sallen-Key splits. No third-party DSP was added.
+
+The matched voice probes use both engine rates, cutoff changes, attacks, note replacements, releases and live oscillator-model changes. The serial PM and filter-pair paths matched the reference stereo float samples. All three tested F3 splits matched the serial chain's integer stereo output, including worker replay. Lane balancing can reorder the floating-point sums and alter rounding. A higher cap can audibly change which notes survive voice stealing. No new DSP approximation, patch format or added block latency is involved.
+
+### Reproduction and device criteria
+
+Build the host trial with `python3 tools/build_dsp_bench.py --m89 --host`. Run `python3 host/profile_m89.py build/gravitone-m89/m89-host build/gravitone-dsp-bench` to repeat the 19-patch comparison with the existing local backups. Use `--slots D015 D016 --settings 64 66 --notes 8 --fx` for the output comparisons. The TSV files in `build/gravitone-m89` include note and copy counts, per-lane timings, attack and steady peaks, and the limiting reason.
+
+Request the device run separately to compare clean boundaries and attack peaks in Safe and Unsafe. Promote only candidates that add clean sounding notes or lower peak ticks at an existing configured ceiling, with zero new xruns or worker failures and no capacity regression elsewhere. Rank the serial PM and Safe sparse-PM credit first. The mixed pair and F3 split need stronger device results to justify their flash and launch cost.
+
+### M8.8 device baseline for M8.9
+
+The connected B36014 FM-1 reported M8.8. USB audio capture ran during the sweep at 44.1 kHz with Full oscillator quality and a 32-copy ceiling. Patch values came from fresh reads of the device's banks. Fixed requests below show steady ticks per block, sounding notes with unison copies in parentheses when they differ, and new xruns. A clean load required the full requested note and copy counts at two snapshots with zero new xruns and worker failures. The clean columns give the highest verified loads in this session. D013 used its stored gated arp, so its fixed requests report the sampled gate voice and are not a chord-capacity test.
+
+| Slot | Safe 8 | Safe 16 | Unsafe 8 | Unsafe 16 | Clean Safe | Clean Unsafe |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A001 | 32,532 / 2 / 0 | 32,677 / 2 / 0 | 92,380 / 8 / 0 | 92,695 / 8 / 0 | 2 | 10 |
+| B001 | 32,197 / 2 / 0 | 32,759 / 2 / 0 | 92,468 / 8 / 0 | 92,283 / 8 / 0 | 2 | 10 |
+| C001 | 32,138 / 2 / 0 | 32,370 / 2 / 0 | 92,520 / 8 / 0 | 92,387 / 8 / 0 | 2 | 10 |
+| D001 | 25,149 / 8 / 0 | 47,158 / 16 / 0 | 25,284 / 8 / 0 | 46,936 / 16 / 0 | 17 | 32 |
+| D002 | 34,064 / 8 / 0 | 41,498 / 9 / 0 | 33,855 / 8 / 0 | 64,179 / 16 / 0 | 9 | 30 |
+| D003 | 47,628 / 8 / 0 | 47,430 / 8 / 0 | 47,567 / 8 / 0 | 91,805 / 16 / 0 | 8 | 20 |
+| D004 | 36,296 / 7 / 0 | 36,257 / 7 / 0 | 36,574 / 8 / 0 | 69,898 / 16 / 0 | 7 | 26 |
+| D005 | 49,872 / 6 / 0 | 49,730 / 6 / 0 | 65,269 / 8 / 0 | 111,959 / 14 / 0 | 6 | 14 |
+| D006 | 79,431 / 4 / 0 | 79,186 / 4 / 0 | 108,522 / 6 / 1 | 109,114 / 6 / 1 | 4 | 6 |
+| D007 | 80,870 / 4 / 0 | 80,946 / 4 / 0 | 113,367 / 6 / 1 | 113,544 / 6 / 1 | 4 | 6 |
+| D008 | 72,994 / 5 / 0 | 73,063 / 5 / 0 | 89,773 / 8 / 0 | 105,231 / 10 / 0 | 5 | 10 |
+| D009 | 81,795 / 3 (5) / 0 | 79,248 / 3 (5) / 0 | 116,083 / 5 (10) / 0 | 112,962 / 5 (10) / 1 | 2 | 5 |
+| D010 | 75,902 / 2 / 0 | 76,458 / 2 / 0 | 121,084 / 3 / 1 | 76,268 / 2 / 1 | 2 | 4 |
+| D011 | 52,841 / 2 / 0 | 53,677 / 2 / 0 | 114,961 / 8 / 0 | 112,975 / 8 / 0 | 2 | 8 |
+| D012 | 71,783 / 1 / 0 | 72,749 / 1 / 0 | 111,852 / 4 / 1 | 111,790 / 4 / 1 | 1 | 4 |
+| D013 | 68,162 / 1 / 0 | 48,132 / 1 / 0 | 52,868 / 0 / 0 | 68,727 / 1 / 0 | Gated | Gated |
+| D014 | 89,797 / 1 / 0 | 90,104 / 1 / 0 | 91,266 / 2 / 1 | 90,827 / 2 / 1 | 1 | 2 |
+| D015 | 120,598 / 1 / 0 | 118,964 / 1 / 0 | 118,880 / 2 / 1 | 119,305 / 2 / 1 | 1 | 2 |
+| D016 | 113,592 / 1 / 0 | 113,724 / 1 / 0 | 115,625 / 2 / 1 | 116,244 / 2 / 1 | 1 | 2 |
+
+The runner restored and re-read all 516 live parameters and compared the settings file and all four bank files byte for byte. Raw logs are in `build/gravitone-m89/m88-device`.
+
+
+D016's eight-note Unsafe timing comes from a repeat because the rolling profiler reset during the first interval. D009's Safe cap can report three notes with only five of the six requested copies. The clean boundary counts two notes with all four copies.
+
+| M8.8 stress fixture | Safe Full | Unsafe Full | Safe half-rate burst | Unsafe half-rate burst |
+| --- | ---: | ---: | ---: | ---: |
+| Dense PM | 3 | 28 | 7 | 32 |
+| Mixed XMOD | 2 | 22 | 4 | 32 |
+| Seven-copy unison with PM | 0 full groups (one note with five copies) | 4 | 1 | 4 |
+
+The table shows held-note boundaries with zero new xruns and worker failures. At the full-rate Unsafe boundary, note replacement added one xrun in mixed XMOD at 22 held notes. Dense PM and the unison fixture recorded zero new xruns during their replacement runs. The half-rate replacement runs recorded zero new xruns. Raw logs are in `build/gravitone-m89/m88-stress` and `build/gravitone-m89/m88-stress-half`.
+
+
+### M8.9 diagnostic on B36014
+
+The app-only package transferred through the classic updater and rebooted as `FM-1_849600` (`M89 TRIAL`). All 516 live values, the settings file, and all four bank files matched their pre-flash snapshots. The update used the app package without a bootloader stage. Measurements used the original patch sounds, a live USB audio stream, and 44.1 kHz Full unless stated otherwise. LED DIM selected the candidate on the same diagnostic image. The reference setting was 64.
+
+| Isolated trial | Patch | Matched steady ticks per block | Clean held-note result |
+| --- | --- | ---: | --- |
+| Sparse PM admission in Safe | A001–C001 | At two notes, 33,085–33,416 → 33,052–33,590 | 2 → 3 each. Three-note attacks peaked at 56,899 ticks across the three slots. |
+| Mixed filter-pair loop in Unsafe | D010 | At four notes, 116,932 → 103,846 | 4 → 4 |
+| Serial mixed PM loop in Unsafe | D012 | At four notes, 111,334 → 100,228 | 4 → 4. A five-note request went from one xrun to zero, while the guard still settled at four notes. |
+| Mixed parallel filter pair in Unsafe | D014 | At two notes, 88,962 → 83,195 | 2 → 4. Four notes used 118,839 ticks. |
+| Mixed stereo filter pair in Unsafe | D015 | At two notes, 117,788 → 110,628 | 2 → 2 |
+| Biquad F3 and distortion split in Unsafe | D015 | At two notes, 116,458 → 109,587 total, and 42,545 → 35,390 output | 2 → 2 |
+| Sallen-Key F3 and distortion split in Unsafe | D016 | At two notes, 117,086 → 111,603 total, and 45,593 → 36,310 output | 2 → 2 |
+
+Safe sparse PM with exactly three held notes had zero new xruns in all three slots. Requesting four could trigger stealing and fall back to the original two-note limit. D013 kept its stored arpeggiator enabled, so its gated snapshots do not establish a held-note boundary. The D012, D010 and F3 trials cut measured work. Their clean capacities stayed at the reference counts. Logs and stage timings are in the `m89-isolated-*` subdirectories of `build/gravitone-m89`.
+
+
+The combined flags reproduced all 36 previously verified clean boundaries across 18 non-arp slots. D013's two gated requests were also exercised in both modes. The paired runs recorded zero worker failures. The Safe sparse-PM credit kept three notes through three chord retriggers on A001–C001. D010 and D012 kept four notes through cutoff changes and an oscillator-model edit without xruns. D014 fell back to two after the model edit, with zero new xruns. Its four-note gain applies to the stable topology.
+
+| M8.9 stress fixture with all flags | Safe Full | Unsafe Full | Safe half-rate burst | Unsafe half-rate burst |
+| --- | ---: | ---: | ---: | ---: |
+| Dense PM | 3 | 28 | 7 | 32 |
+| Mixed XMOD | 2 | 22 | 4 | 31 |
+| Seven-copy unison with PM | 0 full groups (one note with five copies) | 4 | 1 | 4 |
+
+Full-rate replacement recorded one xrun at the held boundary for both dense PM and mixed XMOD with the combined flags. A matched dense-PM rerun reproduced a replacement xrun at 26 and 28 held notes with each of baseline, lane balancing alone, and all flags. The replacement limit cannot be inferred from the held boundary. The gains from the isolated sparse-PM and D014 tests are separate from the stress limits of the combined diagnostic configuration.
+
+The half-rate mixed XMOD rerun held 32 notes without xruns with the baseline, lane balancing alone, and all flags. The earlier 31-note result was not reproduced. The FM-1 remained on the diagnostic image with its pre-test live settings restored.
+
+### M8.9.1 release selection
+
+The release enables the measured filter-pair path for uncoupled PARA MIX voices at 44.1 kHz. Model fades, glide, extended envelopes, and global audio-rate modulation keep their general path. Safe uses the sparse-PM credit at 44.1 kHz on two cores. The credit can raise the original cap up to three copies and leaves a higher original cap intact. The patch request, FX and delay reserves, and 78% timing guard still apply. The boot default stays Unsafe. Serial mixed PM, the wider stereo path, lane balancing, and the extra F3 split remain diagnostic options.
+
+The release links at 414,656 B of flash, 30,924 B of RAM code, and 466,216 B of 475,136 B SRAM used. The capacities above were measured with isolated flags on the diagnostic image. The rebuilt M8.9.1 package still needs an install and timing check on the FM-1.
+
+## FX chain performance
+
+### B36014 baseline
+
+The FM-1 measured elapsed time through the output stage at 360 MHz in Unsafe, with one constant sine note, 44.1 kHz, and 256 stereo frames per block. The board was running the pre-FX M8.9 diagnostic with the switches off. The test switched on one effect at a time, then all seven. Moog F3 includes the existing second-core join. The measured cycle deltas are `(active output ticks − dry output ticks) × 15 / 256`. These are elapsed cycles per stereo frame, including dispatch and output overhead. Core work that overlaps on the critical path is counted once.
+
+The arithmetic columns use approximate source operation counts, weighted at 3 cycles per float add or multiply, 5 per conversion and 24 per divide. Fractional counts amortize reduced-rate work. This model excludes state loads and stores, comparisons, control flow, call overhead, XIP misses, and worker synchronization. The full-chain estimate sums the arithmetic rows. The isolated elapsed measurements share setup costs and are sensitive to overlap, so their sum is not the measured full-chain delta.
+
+| Effect | Output ticks/block | Measured delta cycles/frame | Arithmetic model per frame (FP ops / conversions / divides) | Modeled cycles/frame |
+| --- | ---: | ---: | ---: | ---: |
+| Dry join, gain and limiter | 1,667 | 0 | — | — |
+| Chorus | 14,516 | 753 | 54 / 14 / 0 | 232 |
+| Phaser, six stages per side | 13,886 | 716 | 65 / 0 / 0 | 195 |
+| Ping-pong delay | 10,443 | 514 | 40 / 3.5 / 0 | 138 |
+| Four-line reverb | 12,449 | 632 | 48 / 7.25 / 0 | 180 |
+| Compressor | 8,091 | 376 | 14 / 0.25 / 0.125 | 46 |
+| Moog F3, key tracked, one channel on the critical path | 11,232 | 560 | 45 / 0.25 / 1.1 | 163 |
+| Hard distortion | 9,831 | 478 | 18 / 0 / 2 | 102 |
+| Whole active chain | 44,050 | 2,483 | sum of models | 1,056 |
+
+The dry frame cost was 98 cycles and the full output chain was 2,581 cycles per stereo frame. The gap versus the arithmetic estimate makes code placement and memory traffic worth measuring. InfeKt's roughly 500-cycle cold flash line is a benchmark under cache eviction, so it is context for the RAM trial and cannot be charged against every frame.
+
+D013's 52,868 ticks average a three-block interval. The zero-note reading is the final gated-arp snapshot and excludes releases. The preceding snapshot showed a sounding note and eight held arp keys. The interval included 29,713 ticks of primary render, roughly 13,422 overlapping ticks of worker render, and 17,498 output ticks with delay and reverb active. Delay and reverb continue processing their tails through gate gaps. The number describes the interval even though no attack/sustain voice was counted at its endpoint.
+
+### Memory and exactness
+
+The state union keeps model-exclusive scratch together. The string-ring pointer, random state, walk, feedback, and both Full and Economy supersaw phase sets have independent storage. Model switches still initialize separate incoming state and worker rollback still copies the whole voice. The union frees 9,216 B on the device. It creates room for the 2,048 B stereo FX bus. During that trial we budgeted 32,768 B for code. The full reverb-in-RAM prototype linked at 32,904 B total RAM code and exceeded the project target by 136 B. The phaser RAM/flash pair fits at 31,464 B total. No voice kernel was removed or moved. All-float FX rings would add 34,816 B, beyond the recovered space.
+
+Block staging, precomputed reverb tap positions, exact ring read sharing, and the RAM phaser match the reference output sample for sample on host. Integer interpolation quantizes the tap fraction to Q15, with a −75.0 dB residual relative to the reference fixture. The two-stage half-band FIR changes the downsampling response and adds several full-rate samples of wet group delay (−14.8 dB residual). Holding chorus taps and phaser coefficients for a 256-frame block changes the modulation motion (−16.7 dB). Sharing the delay's decimator feeds reverb from before the delay's wet mix and changes the tail (−11.5 dB). WAVs are in `firmware/build/host/fx-*.wav`. Wet mix zero is already a complete stage bypass. Block dispatch keeps that decision outside the sample loops.
+
+### FX diagnostic A/B on B36014
+
+The diagnostic used LED DIM 64 for the existing per-sample chain and 65 for the block chain. Values 67, 69, 73, 81, 97 and 100 added the store, Q15, FIR, block LFO, RAM phaser and shared-decimator experiments. The second image added 98 for separate distortion and F3 passes, 99 for the extra F3 channel split, and 96 for both. All comparisons used 256 frames, USB audio active, Full quality and Unsafe. Each request started from silence.
+
+| Trial | Matched comparison | Output ticks | Total ticks | Decision |
+| --- | --- | ---: | ---: | --- |
+| Whole-block time effects and prepared taps | Dense PM, 22 notes, first image | 22,938 → 19,493 | 118,624 → 115,036 | Keep. Both sustained 22. |
+| Whole-block time effects repeat | Dense PM, 22 notes, second image | 23,254 → 20,742 | 119,349 → 116,800 | Keep. 23 and 24 requests settled at 22 within this comparison. |
+| RAM phaser against the same flash loop | D011, eight notes, first image | 24,403 → 24,277 | 113,535 → 112,832 | Omit. The repeat went 113,722 → 113,798. |
+| Simpler store clamp | Dense PM, 22 notes, versus block | 19,493 → 20,979 | 115,036 → 116,831 | Omit. |
+| Integer ring interpolation | Dense PM, 22 notes, versus block | 19,493 → 20,420 | 115,036 → 115,620 | Omit. Quantized interpolation changed the output. |
+| Half-band FIR | Dense PM, 22 notes, versus block | 19,493 → 21,545 | 115,036 → 116,905 | Omit. D016 also fell to one note. |
+| Block-rate LFO hold | D015, two notes, versus block | 45,829 → 44,722 | 120,712 → 118,577 | Audition only. It saved CPU and changed modulation. Dense PM with reverb has neither LFO in this trial enabled, so its occasional 23rd note with this switch is timing variability. |
+| Shared decimator | Dense PM, 22 notes, versus block | 19,493 → 20,673 | 115,036 → 116,004 | Omit. This patch has reverb only, so the shared input never activates. On delay plus reverb patches the trial changed the tail and showed no clean capacity gain. |
+| Split Biquad and Sallen-Key F3 with distortion | D015 and D016 at two notes | 38,912 and 39,498 | 113,448 and 110,765 in the second trial | Keep the split when distortion and time effects are active. Both held two notes; their pre-FX M8.9 control took about 116,458 and 117,086 ticks at the same loads. |
+| Separate distortion and F3 passes in each lane | Dense PM, 22 notes, versus block | 20,742 → 20,891 | 116,800 → 117,434 | Omit. The channel split had comparable or lower cost on the stored pair. |
+
+Raw trial logs are in `build/gravitone-fx`. Within each round the flag-64 case was the same image with its FX flags toggled off. Both heavy stored patches sometimes fell to one note with diagnostic flags off because the measured attack exceeded the Unsafe threshold. The two-note capacity had already been demonstrated before the FX work. Comparisons at a different sounding load do not establish cycle savings.
+
+### M8.9.2 release on B36014
+
+The release uses block passes for chorus, phaser, delay, reverb, and compressor. The common output path keeps distortion before F3. The second core handles the right side for compatible Biquad and Sallen-Key F3 with distortion and time effects active, using the existing shared coefficient schedule and replay path. These changes use the same DSP sample equations. No block of latency was added.
+
+| Fixture | Clean Unsafe notes before → release | Matched total ticks before → release |
+| --- | ---: | ---: |
+| Dense PM with Moog F3, hard distortion and reverb | 22 → 22 | 118,624 → 114,085 |
+| D011 Stereo Ember | 8 → 8 | 114,961 → 110,691 |
+| D015 Saw Citadel | 2 → 2 | 116,458 → 111,578 |
+| D016 Gravity Engine | 2 → 2 | 117,086 → 108,710 |
+
+The matched before values come from the flag-off FX diagnostic for dense PM, the M8.8 stored sweep for D011, and the pre-FX M8.9 comparison for D015 and D016. The four release loads had zero new xruns and zero worker failures. A higher request settled back to the clean limit. D015 and D016 each registered one xrun during the three-note overload. The release keeps these algorithms on the basis of lower ticks at the verified capacity.
+
+The packed build uses 419,068 B of flash, 31,000 B of RAM code, 156,416 B of static data/BSS and 271,720 B of pool. Total SRAM is 459,144 B of 475,136 B, leaving 15,992 B. The device build passed its closed RAM call graph, single-precision and register checks. The release firmware package and offline installer were built and verified. Host DSP tests include 10 seconds of randomized block FX controls and exact comparisons against the per-sample chain. The host, browser emulator, installer, and patch tests passed. The app-only update booted as M8.9.2 on the FM-1. The settings file and all four banks matched their pre-flash backups, and the runner restored the original live values.
+
+## FX plumbing, arithmetic scheduling and steals
+
+### Packed RAM code budget
+
+The 32,768 B region is the `RAMTEXT` length in fm1-base's fixed `device/app.ld` layout. Gravitone already sets `ram_layout = "packed"`. In that layout, `.ram_text`, data, BSS and the pool share SRAM, and the builder checks the combined footprint against the reserve. Gravitone's 32 KiB number was a project budget under packed linking, not a second linker limit. The earlier 32,904 B FX trial linked under this layout. At M8.9.2's measured footprint, 7,800 B could be added before reaching the configured 8,192 B reserve if all other footprints and stack settings stayed fixed. That would place the RAM code budget at 38,800 B for that image. Build size, flash slot, stack checks and the closed RAM call graph still govern a real build. No platform file or reserve was changed.
+
+### Economy and half-rate on the B36014
+
+The installed M8.9.2 ran D006–D016 in Unsafe at 8 and 16 requests, with clean boundary searches and original stored FX settings. The numbers below are held MIDI notes with zero new xruns and zero worker failures. Parentheses are sounding copies for the two-copy D009. D013 kept its original gated arp. Its fixed snapshots showed zero or one active note with no new xruns and cannot establish a held-chord boundary. Raw fixed-load timings and the boundary searches are in `build/gravitone-fx2/{economy,half,half-economy}`.
+
+| Slot | 44.1 kHz Economy | 22.05 kHz Full | 22.05 kHz Economy | Economy effect on the stored tone |
+| --- | ---: | ---: | ---: | --- |
+| D006 Glass Bell | 6 | 12 | 12 | Same oscillator algorithms |
+| D007 Cedar Keys | 6 | 12 | 12 | Same oscillator algorithms |
+| D008 Orbit Pulse | 10 | 22 | 22 | Same oscillator algorithms |
+| D009 Wide Aurora | 5 (10) | 10 (20) | 10 (20) | Same oscillator algorithms |
+| D010 Vowel Drift | 4 | 8 | 8 | Table-based formant oscillator |
+| D011 Stereo Ember | 8 | 16 | 16 | Same oscillator algorithms |
+| D012 Magnet Keys | 4 | 8 | 8 | Same oscillator algorithms |
+| D013 Skip Circuit | Gated | Gated | Gated | Same oscillator algorithms |
+| D014 Tidal Machine | 4 | 6 | 6 | Table-based formant oscillator |
+| D015 Saw Citadel | 2 | 4 | 6 | Band-limited table with two detuned side voices in place of six individually generated sides |
+| D016 Gravity Engine | 2 | 4 | 4 | Same oscillator algorithms |
+
+Economy at 44.1 kHz is a sound-preserving choice for the eight patches without Formant or Supersaw. D010 and D014 give up the Full formant synthesis for a table interpolation and kept the same capacity at each tested rate, so Full is the sound-preserving default there. D015's 44.1 kHz Economy cost was 92,849 ticks at two notes versus M8.9.2 Full's 111,578. Half-rate Economy is the useful capacity trade for D015 when thinner chorus density and less high-frequency detail are acceptable. Half rate uses a 22.05 kHz voice engine and interpolates back to the 44.1 kHz DAC and global FX rate. It reduces upper bandwidth and changes oscillators, nonlinear spectra, and filter control cadence. It is an opt-in trade on every patch. Audition files for D010, D014 and D015 are in `build/gravitone-fx2/audition`.
+
+### Identity plumbing and float dependencies
+
+The one-note 44.1 kHz diagnostic isolated the output stage on the B36014. Each step used the same incoming PCM and gain ramp. The bus replay adds an explicit stereo read/write pass as a proxy for an effect that does no arithmetic.
+
+| Path | Output ticks/block | Delta versus dry |
+| --- | ---: | ---: |
+| Dry RAM join, gain and DAC conversion | 1,795 | 0 |
+| Generic serial path with identity FX | 4,682 | +2,887 |
+| Gather into the stereo bus, then emit | 2,639 | +844 |
+| Gather, dispatch an empty effect mask, then emit | 2,764 | +969 |
+| Gather, empty dispatch and one extra stereo pass, then emit | 3,032 | +1,237 |
+
+The serial identity route crossed the 2,000-tick threshold. The one-effect RAM prototype fuses the voice-bus sum, six-stage stereo phaser, gain, limiter, and output conversion. At a matched one-note load it went from 12,096 to 10,009 output ticks and from 20,268 to 17,714 total ticks, with zero new xruns. The host comparison against the block path matched every output integer during 10 seconds of phaser modulation. The full multi-effect chain retains block scheduling.
+
+The device ran two closed RAM loops with 2,048 multiply-add pairs each. One used a single dependent float; the other distributed the same pairs across four independent accumulators. The best of 24 batches was 656 versus 654 ticks, or 4.80 versus 4.79 CPU cycles per pair at 360 MHz. The dependent cost ratio was 1.003×. This benchmark did not meet the 2× condition for left/right and two-voice interleaving prototypes.
+
+### Compressor, Lite FX and shared unison
+
+| Candidate | Matched B36014 observation | Sound and disposition |
+| --- | --- | --- |
+| Compressor merged with the limiter pass | D015 at two notes went 113,137 → 113,393 ticks. D016 went 111,166 → 111,219. Both were clean. | Sample-identical on host. Keep the existing separate compressor pass. |
+| Lite FX | D015 went 113,137 → 112,079 ticks at two notes. D016 went 111,166 → 112,884. Dense PM with reverb went 115,861 → 115,334 at 22 notes, and 23- and 24-note requests still settled at 22. | Four phaser stages and a two-line reverb. Changes the phaser sweep, echo density and stereo tail. The render differed by −8.5 dB RMS from the reference. Keep this as an audition, since the savings vary and there was no clean capacity gain. |
+| Lite FX and merged output | D016 went from 111,166 to 107,402 ticks at two notes. The three-note request still gave an xrun. D015 showed a smaller saving. | The Lite sound change remains. Keep the normal output. |
+| Existing centered unison filter sharing | At four held notes with seven copies each, sharing took 31,591 ticks. Independent ladders took 98,488. Both were clean at 28 copies. | Keep current sharing. It averages before a nonlinear ladder and is a sound choice, so keep its eligibility limited to the existing centered, uncoupled sine path with matching envelopes. The spread PM fixture uses independent filters. |
+
+Diagnostic LED DIM values 64–69 choose normal, serial identity, bus, dispatch, replay and fused phaser. Value 60 adds the float benchmark to the USB report. Values 80–83 select merged output, Lite FX, both and disabled unison sharing. These are diagnostic controls.
+
+### Replacement at 22 dense PM notes
+
+The diagnostic held 22 dense PM notes with Moog F3, hard distortion and reverb, then sent eight replacement Note Ons either together or 11 ms apart. The timing trace records 32 blocks with output and total ticks, active voices, admitted attacks, steal tails, kernel/general blocks and new xruns. The 256-frame deadline at 44.1 kHz is about 139,320 ticks. Xruns are visible to the app on subsequent blocks, so a first late block can report zero in that column. The combined trace is in `build/gravitone-fx2/replacement-blocks.tsv`.
+
+| Patch limit | Bulk replacement trial | Peak ticks | Voices / attacks / tails in first block | Kernel / general in first block | Xruns reported in trace |
+| ---: | --- | ---: | --- | --- | ---: |
+| 22 | Baseline | 129,266 | 22 / 8 / 8 | 22 / 0 | 0 |
+| 22 | PM amp and tail in RAM locals | 125,632 | 22 / 8 / 8 | 22 / 0 | 0 |
+| 32 | Baseline | 161,897 | 30 / 8 / 0 | 30 / 0 | 19 |
+| 32 | PM amp and tail in RAM locals | 156,574 | 30 / 8 / 0 | 30 / 0 | 11 |
+| 32 | Hold measured admission count for this PM topology | 129,703 | 22 / 8 / 8 | 22 / 0 | 0 |
+| 32 | Both | 125,866 | 22 / 8 / 8 | 22 / 0 | 0 |
+
+The first late baseline block stayed entirely in the PM kernel. The burst raised the load from 22 to 30 active voices before the adaptive cap could respond. On the following block, an idle oscillator with a fading steal tail took the general path, costing more while the 30-slot overload persisted. A coupled idle-tail RAM path removes that fallback when no filter envelope needs advancing. The fused PM kernel keeps the oscillator and envelope equations and advances the attack and tail with register-local state. Diagnostic values 72–75 select the baseline, local state plus tail renderer, admission guard, or both.
+
+The selected admission change uses the previous block's active load during MIDI intake when the measured Full-rate Unsafe dense PM topology already has at least 22 active voices and spent at least 78% of the deadline. It only acts on the measured static Moog, hard distortion and reverb setup without unison or modulation routes. The patch cap and the existing 90% reserve stay in force. This can change which notes survive an eight-note burst. Diagnostic both-on ran six blocks with 22 active and then settled at 21 as the existing reserve responded to the burst. Steady polyphony, not the instantaneous 30-slot overload, is the comparison load.
+
+### M8.9.3 release on B36014
+
+With USB audio active, the phaser-only pass took 10,192 output ticks at one note, 10,256 at eight and 10,101 at sixteen, all without xruns or worker failures. The same-image diagnostic established the matched saving at one note. Phaser and PM state changes use the same DSP equations. Host checks confirmed bit-exact phaser output and exact PM attack, steady and tail rendering against the reference routes.
+
+The release held 22 dense PM notes at 113,012 ticks/block in Unsafe, versus 114,085 in M8.9.2. Requests for 23 and 24 settled at 22 without xruns. All twelve replacement trials started and ended at 22 active notes. This covers the 22- and 32-note patch limits, with three staggered and three eight-note burst repetitions per limit. The worst 32-limit burst was 124,326 ticks and all twelve runs had zero new xruns and zero worker failures. The release runs the optimized PM path directly, without the per-block trace instrumentation.
+
+Stored-patch smoke tests held D011 at eight notes and D015 and D016 at two each. All were clean. Total ticks were 112,711, 112,711 and 109,023 respectively. These fixtures retain their M8.9.2 block paths.
+
+Production build D989D2C4 is 421,304 B in flash. RAM code is 32,020 B. The 156,416 B static allocation and 271,720 B pool bring total SRAM use to 460,168 B out of 475,136 B. That leaves 14,968 B including the 8,192 B reserve. The 33,700 B packed diagnostic also passed the linker and retained 11,856 B free. The first count-only diagnostic rebooted on a null timer callback. The corrected image ran the full trace; a host regression now exercises count-only profiling across the fused sine paths.
+
+The host simulator, DSP checks, web worklet, installer and patch manager tests passed. The app package in the tested offline archive matches the one installed on the FM-1. The settings file and four banks matched their pre-flash backups byte for byte, and all 516 live parameters were restored.
+
+## M8.9.4 performance options
+
+M8.9.4 ships the wider mixed-wave serial PM and uncoupled filter-pair renderers and restores the Full Supersaw stereo RAM route. They select settled, eligible voices at block entry. Glide, oscillator fades, extended envelopes, and unsupported combinations fall back to the general renderer. The original measurements below came from separate FM-1 A/B builds. The gains cannot be added together, and the combined image still needs its own device measurements.
+
+| Change | Previous matched-load device result | M8.9.4 selection and sound |
+| --- | --- | --- |
+| Serial mixed-wave PM | D012 four notes, 111,334 → 100,228 ticks. Five requested notes went from one xrun to zero and still settled at four. | Automatic. Existing phase and filter equations. |
+| Wider uncoupled filter-pair render | D010 four notes, 116,932 → 103,846. D015 two notes, 117,788 → 110,628. | Automatic when eligible. The stereo RAM path takes priority. |
+| Full Supersaw stereo RAM kernel | D015 two notes, 25,551 ticks saved in the M8.8 trial. | Automatic for eligible Full-quality stereo voices. The original six detuned sides and center oscillator remain. |
+| Block-rate modulation | D015 two notes, 120,712 → 118,577. | Perf Options → FX Mode → Block LFO. Holds chorus taps and phaser coefficients for a 256-frame block, changing the movement of both effects. |
+| Lite FX and compressor merge | D016 two notes, 111,166 → 107,402 together. Lite alone was mixed across patches. | FX Mode offers Lite, Lite+Merge and Comp Merge separately. Lite changes the phaser sweep and reverb tail. The compressor merge matches the original samples by itself. |
+| Same-region ADAA shortcuts | Dense FX at 12 notes, output 34,387 → 33,521. | Clip → Fast. Uses exact real-arithmetic shortcuts. Rounding can affect the result, including quantization near Digital thresholds. |
+| Whole-output CPU2 pipeline | Dense FX at 20 notes, 116,730 → 115,013. | FX CPU2 → Pipeline. Available for 256-frame Full-rate output with core 2 active. Adds 5.8 ms. The current MASTER applies to the queued block. After a worker failure the app resets affected output histories and renders inline. |
+| Fallback integer PM and two-send unrolling | Standalone integer path, 107,555 → 94,689 at eight notes and clean capacity 8 → 10 in the older control. Two-send float unrolling, 80,304 → 77,468 at three notes. | PM Loop selects Integer, Unrolled, or Both for eligible fallback PM. The established fused kernels still take priority. Integer rounds depth and feedback samples. Float unrolling retains the order of addition. |
+
+The four Perf Options are live global controls. They survive patch recall and reset on reboot. Safe and Unsafe retain their previous guard thresholds. Host comparisons verified exact stereo output for the specialized filter and Supersaw fixtures and for the merged compressor. The pipeline simulator verified sample alignment with a 256-frame delay and switching back to immediate output. The 10-second randomized probe checks integer and unrolled PM with and without profiling, and the bounded rounding difference for fast ADAA.
+
+Build EA316B11 uses 429,120 B of flash. Packed SRAM totals 461,976 B of 475,136 B, including 32,284 B of RAM code, 157,952 B of static data/BSS and 271,736 B of pool. It leaves 13,160 B free, including the 8,192 B reserve. Timing and zero-xrun capacity on the combined app are pending a requested FM-1 session.
+
+## M8.9.5 selectable reverb
+
+Classic remains model 0 and uses the original quarter-rate four-line network. At the default 55% Decay, its feedback expression and audio are bit-identical to M8.9.4. The comparison compiled the pre-change engine separately and matched stereo PCM for the impulse, chord, drum-like hit and pad. Plate and Hall use original delay lengths and gains. Room is the least expensive of the three additions.
+
+| Model | Native rate | Network | Arena in use including pre-delay |
+| --- | ---: | --- | ---: |
+| Classic (0) | 11,025 Hz | Original four-line FDN | 6,144 B |
+| Plate (1) | 22,050 Hz | Four input allpasses, two cross-fed tank branches and stereo delay taps | 9,728 B |
+| Hall (2) | 11,025 Hz | Eight modulated feedback lines, a Householder reflection, separate LF and HF decay gains, and decorrelated left/right sums | 9,720 B |
+| Room (3) | 11,025 Hz | Four parallel damped combs and two stereo output allpasses | 4,132 B |
+
+All models overlay a single 9,728 B int16 arena in the existing FX pool, including up to 90 ms of pre-delay. This adds 3,584 B to the audio rings. Delay, chorus, and string/comb rings keep their dedicated space and can operate concurrently. Switching models drops the old tail and clears read validity through fill counters, so stale ring samples never play and the ISR avoids a full arena clear. FB43F005 uses 436,752 B of flash and 465,964 B of 475,136 B packed SRAM. This includes 32,284 B of RAM code, 158,336 B of static data/BSS and 275,340 B of pool. The 9,172 B free include the 8,192 B reserve. We used the remaining margin for the measured set of models and left the optional fourth addition out.
+
+### FM-1 cost at matched load
+
+Measured on B36014 at 360 MHz, two cores, a 44.1 kHz DAC and 256 stereo frames/block in Unsafe with USB audio active. The isolated test held one sine with MIX 45%, SIZE 55%, DAMP 55% and PRE DELAY 14 ms, plus the default texture controls. Output costs are medians of three trials. Added timer ticks/frame subtract the 1,762-tick dry output pass and divide by 256. Each 24 MHz tick corresponds to 15 CPU cycles. This includes all reverb-stage work, including block preparation and dry/wet blend. Every isolated trial held the note with zero xruns and zero worker failures.
+
+| Model | Output ticks/block | Added timer ticks/frame | Added elapsed cycles/frame |
+| --- | ---: | ---: | ---: |
+| Classic | 10,942 | 35.9 | 538 |
+| Plate | 25,508 | 92.8 | 1,391 |
+| Hall | 20,505 | 73.2 | 1,098 |
+| Room | 14,855 | 51.1 | 767 |
+
+Before the update the same isolated Classic setting reported 11,126 output ticks versus 2,010 dry in the single baseline measurement. Model 0 remains the default. The conservative Safe estimate charges 7 points for Classic and Room, 16 for Hall and 17 for Plate. Those are allocator weights. The Unsafe timing guard still observes the actual block load.
+
+### Dense PM capacity with reverb
+
+The fixture uses three sine oscillators with all six cross-PM cells at 60%, Moog F1, and no global F3 or distortion. When on, reverb uses MIX 36% and SIZE 62%, with the other controls at their defaults. The boundary counts complete held notes with zero new xruns and worker failures from a staggered note-on ramp. The higher requests trimmed to the guard limit. The separate bulk attack plus replacement stress at the boundary trimmed every model by one note and raised an xrun in Dry, Classic, Hall and Room.
+
+| Output | Total ticks/block at 16 notes | Highest clean held notes | Ticks/block at that boundary |
+| --- | ---: | ---: | ---: |
+| Dry | 69,019 | 28 | 117,859 |
+| Classic | 79,301 | 26 | 119,359 |
+| Plate | 94,410 | 22 | 118,760 |
+| Hall | 88,649 | 24 | 120,646 |
+| Room | 83,496 | 24 | 115,982 |
+
+The device logs include steady timing windows, attack peaks and capacity search results. [Isolated measurements](../build/gravitone-fx2/reverb-isolated/results.jsonl) · [Dense PM sweep](../build/gravitone-fx2/reverb-dense/results.jsonl)
+
+With the patch cap two notes below the held boundaries, eight separately paced Note Ons replaced voices with zero xruns and zero worker failures. The runs held 26 dry, 24 Classic, 20 Plate, 22 Hall and 22 Room before and after the replacement. Peak block times were 112,760, 116,463, 115,323, 118,588 and 112,920 ticks respectively. The installed app-only M8.9.5 retained the four banks and saved settings byte for byte, and the runner restored and verified all 520 original live values.
+
+The host suite checked 10 seconds of randomized controls on each new network, including bounded output, DC, stereo impulse response and stale-ring protection. All 16 stereo audition WAVs are in `build/audition` and packaged with the browser emulator. The four wet-only impulse files use the same fixed playback boost.
+
+## M8.9.6 parameter panel
+
+Build D30D96EA uses 435,120 B of flash, 1,632 B less than M8.9.5. Packed SRAM is 465,964 B of 475,136 B, including 32,284 B of RAM code, 158,336 B of static data/BSS and 275,340 B of pool. The 9,172 B free include the 8,192 B reserve. The bitmap fonts and preblended knob labels live in flash.
+
+A parameter value occupies a 55 × 25 dirty region. A changed bar or rotated enum option occupies a separate 27 × 96 region within the same column. The two can transfer at most 3,967 pixels per column edit, 6.9% of a 240 × 240 redraw. Unchanged regions cause no transfer. Header changes blit their own rectangles. This is measured in pixels from the renderer geometry. LCD bus time remains a hardware check.
+
+The firmware host renderer matched all three supplied PNGs at every RGB565 pixel. A percentage edit and an enum edit with header changes both matched a full redraw. The test compares RGB565 because the hardware panel stores five red bits, six green bits and five blue bits per pixel.
+
+## M8.9.7 preset browser
+
+Build 7060E416 uses 436,080 B of flash and 466,108 B of 475,136 B packed SRAM. This adds 960 B of flash and 144 B of static RAM over M8.9.6. The build leaves 9,028 B free, including the 8,192 B reserve.
+
+A selection change redraws a 192 × 126 list rectangle and a 14 × 117 scrollbar rectangle. Together they transfer 25,830 pixels, 44.8% of a 240 × 240 redraw. The foreground highlight remains on the middle row. Bank changes redraw the screen, and CPU or battery changes redraw their own rectangles. These counts describe the canvas transfer geometry. Physical LCD timing remains unmeasured.
+
+The host simulator loaded sparse banks through the companion protocol and compared all eight supplied screenshots in RGB565. All matched exactly. The three wrap cases also matched forced full redraws.
+
+## M8.9.8 Save Patch
+
+Build 1EF8CA6C uses 437,520 B of flash and 466,268 B of 475,136 B packed SRAM. This adds 1,440 B of flash and 160 B of static RAM over M8.9.7. The build leaves 8,868 B free, including the 8,192 B reserve. RAM code remains at 32,284 B and the pool at 275,340 B.
+
+A name edit transfers a 192 × 22 rectangle (4,224 pixels). Opening or dismissing the overwrite prompt transfers a 192 × 115 rectangle (22,080 pixels). Slot changes repaint the list and scroll bar, with a separate status update when occupancy changes. These are renderer transfer areas. Physical LCD timing remains unmeasured.
+
+All nine supplied references match the host simulator at every RGB565 pixel. Simulated companion transfers verified direct save to an empty slot, cancellation, and confirmed overwrite of only the target slot.
+
+## M8.9.9 list-style Settings
+
+Build FD07FD17 uses 432,272 B of flash and 466,604 B of 475,136 B packed SRAM. This saves 5,248 B of flash and adds 336 B of static RAM over M8.9.8. The 8,532 B free include the 8,192 B reserve. RAM code remains at 32,284 B and the pool at 275,340 B.
+
+Tab and Bluetooth submenu transitions repaint the 240 × 240 screen. Stable tabs update dirty rows in 192 × 24 regions, the scroll indicator separately and the CPU and battery in their own header regions. The simulator verified Bluetooth scan, connect, incoming notes, disconnect and return to MIDI. Physical LCD and radio timing remain unmeasured.
+
+## M8.9.10 modulation preparation
+
+Build 7E165497 uses 434,164 B of flash and 464,268 B of 475,136 B packed SRAM. This frees 2,336 B of SRAM relative to M8.9.9 and leaves 10,868 B free, including the 8,192 B reserve. The 32 prepared voice configurations shrink from 34,176 B to 29,568 B. The per-voice modulation cache keys use 2,688 B.
+
+The B36014 A/B ran with USB audio active, Full quality, 44.1 kHz and 256-frame blocks. The table shows steady 24 MHz timer ticks per block at the same sounding load. Control timing includes MIDI, arpeggiator and modulation preparation. Each row recorded zero xruns and zero worker failures.
+
+| Fixture | Guard | Notes | Control ticks before → after | Total ticks before → after |
+| --- | --- | ---: | ---: | ---: |
+| C017 | Safe | 3 | 8,570 → 4,837 | 98,217 → 92,550 |
+| C017 | Unsafe | 4 | 8,717 → 4,418 | 96,534 → 91,750 |
+| C085 | Unsafe | 4 | 6,458 → 6,530 | 100,173 → 100,069 |
+| C097 | Unsafe | 2 | 6,644 → 6,264 | 81,215 → 80,153 |
+| C113 | Unsafe | 2 | 6,810 → 7,101 | 103,215 → 103,957 |
+| Velocity, key and random modulation fixture | Safe | 4 | 7,885 → 3,634 | 57,745 → 53,420 |
+| Velocity, key and random modulation fixture | Unsafe | 8 | 11,004 → 4,035 | 106,032 → 99,238 |
+
+The first candidate reused base coefficients but still decoded every voice every block and showed little whole-block savings. The shipped cache skips the decode and preparation when the clamped destination values match exactly. The largest measured control reduction was 63%. The largest whole-block savings were on the per-voice fixtures. The macro-only patches had little change. Requests of 2, 4 and 8 produced the same sounding counts in both builds. C113 still recorded one xrun in each build on the four- and eight-note overload requests.
+
+The host simulator produced 256 bit-identical stereo WAVs from all 128 Bank C patches at both engine rates, including changes to macros and cutoff during held notes. Host and web tests passed. The app-only update booted on the FM-1. Readback verified all four banks and the saved settings, and restored the original slot and all 525 live values. [Device logs and PCM comparison](../build/mod-prep)
+
+## M8.9.11 Full-quality render kernels
+
+Build A6565769 uses 439,364 B of flash and 464,780 B of 475,136 B packed SRAM. RAM code is 32,768 B. The build leaves 10,356 B free, including the 8,192 B reserve. The first implementation duplicated the mono and stereo RAM loops, leaving only 6,132 B free. The shared loop passes the packed SRAM and RAM call-graph checks.
+
+The initial host sweep profiled all 128 Bank C patches and the other stored patches. For the matched comparison below, each row uses the median of five host runs with eight MIDI notes requested, Unsafe, Full and 44.1 kHz. The host executes the lanes sequentially. These figures measure host workload and do not establish FM-1 capacity or real-time deadline margins.
+
+| Stored fixture | Sounding notes in host | Total host ticks before → after | Host change |
+| --- | ---: | ---: | ---: |
+| C011 Formant and Sine | 8 | 3,280 → 2,558 | −22% |
+| C034 Full Supersaw stack | 8 | 5,180 → 4,176 | −19% |
+| C087 Full Supersaw stack | 8 | 5,144 → 4,487 | −13% |
+| C090 Formant stack | 8 | 5,396 → 4,895 | −9% |
+| C112 parallel PM | 8 | 7,297 → 6,754 | −7% |
+| C119 parallel PM | 8 | 8,114 → 7,634 | −6% |
+| C124 Formant with parallel PM | 8 | 8,680 → 8,000 | −8% |
+
+Six Full stack fixtures and seven parallel PM fixtures in the matched sweep went from general voice blocks to the new paths. D011, D012 and D015 retained their existing paths. The rejected mixed PM/XMOD trial was roughly flat across the test set. Realtime voice capacity and xrun counts for this build remain to be measured on the FM-1. [Host profiles](../build/voice-kernels)
+
+The host simulator rendered all 128 Bank C patches at both engine rates through note attacks, live cutoff changes, held oscillator-model changes and release. All 256 stereo WAVs matched M8.9.10 bit for bit. The host suite, web emulator, installer and Patch Manager tests passed.
+
+## M8.9.12 Safe dry voice budget
+
+Build 1395A71A uses 440,132 B of flash and 464,780 B of 475,136 B packed SRAM. RAM code remains at 32,768 B. The 10,356 B free include the 8,192 B reserve.
+
+The calibrated caps use historical M8.8 B36014 timings with USB audio active. The evidence column shows a clean held load from that run and the cumulative peak at its active-copy count, in 24 MHz ticks. The bracket includes attacks through the paced note-on request. The cumulative peak can include earlier work at that count. These figures do not establish burst safety on M8.9.12. The timing guard retains the existing 78% threshold of about 108,655 ticks.
+
+| Fixture | Historical clean load and peak at that count | Safe sounding notes in host before → after |
+| --- | ---: | ---: |
+| D001 single Sine | 24 at 70,357 ticks | 17 → 20 |
+| D002 single Triangle | 16 at 69,160 ticks | 9 → 14 |
+| D003 Pulse plus sine sub | 16 at 98,984 ticks | 8 → 12 |
+| D004 Saw with key follow and filter envelope | 16 at 99,445 ticks | 7 → 10 |
+| D005 Saw and Saw Blend with filter envelope | 8 at 102,351 ticks | 6 → 8 |
+
+The calibrated paths require 44.1 kHz Full, two cores at stock speed or faster, one copy per note, and dry Moog routing within the measured resonance ranges. Glide, arp, modulation routes, active FX, noneligible transitions and resource limits keep the ordinary policy. The simulator used the stored fixtures and raised their patch and global ceilings to expose the allocator differences. Repeat attacks and live changes verified that the ordinary limit can be reapplied before rendering. D009 and D015 kept their old host limits. Unsafe keeps its existing policy. No DSP equations changed. The new note limits can change which notes survive stealing in Safe.
+
+### M8.9.12 B36014 verification
+
+The app-only update replaced M8.9.10 with M8.9.12 on the owner's B36014 FM-1. Both runs used two cores at 360 MHz, Full quality at 44.1 kHz, USB audio capture, and the same stored patch values with the patch and global ceilings raised to 32. The new counts survived paced note-ons, a burst from silence, an eight-note replacement burst and three chord retriggers.
+
+| Patch | Safe notes before → after | Highest measured attack ticks on M8.9.12 |
+| --- | ---: | ---: |
+| D001 Sine | 17 → 20 | 80,565 |
+| D002 Triangle | 9 → 14 | 72,314 |
+| D003 Pulse plus sub | 8 → 12 | 87,046 |
+| D004 Keytracked saw | 7 → 10 | 59,715 |
+| D005 Saw stack | 6 → 8 | 73,089 |
+
+All 28 post-update trials recorded zero new xruns and zero second-core failures. Enabling reverb or glide while holding 14 notes on D002 returned the cap to eight and left eight sounding notes. Turning reverb or glide off restored the 14-note cap. D009 and D015 retained the same tested Safe limits and note counts. The matched Unsafe checks on D001, D002, D009 and D015 also kept their caps and sounding counts.
+
+Readback verified all four banks and saved settings byte for byte. The runner restored slot D012 and all 525 pre-update live values. [Device baseline](../build/safe-budget/before-device/results.jsonl) · [Device results](../build/safe-budget/after-device/results.jsonl)
+
+## M8.9.13 Plate and Hall processing
+
+Build 2E830E76 uses 445,860 B of flash and 464,796 B of 475,136 B packed SRAM. This adds 16 B of static RAM over M8.9.12. RAM code remains at 32,768 B. The 10,340 B free include the 8,192 B reserve.
+
+Plate and Hall choose their model loops once per block. Static taps, pre-delay positions, and input, damping and diffusion coefficients are prepared before the loops. Modulated taps still calculate the same position at each internal-rate step. The tuning cache invalidates when room, decay, damp or model changes. All 16 stereo audition renders match M8.9.12 PCM bit for bit. A host test also compares the block and serial stereo paths sample for sample with changing controls, model transitions and varying block lengths.
+
+### M8.9.13 B36014 verification
+
+The app-only update replaced M8.9.12 with M8.9.13 on the B36014 FM-1. The A/B used two cores at 360 MHz, Unsafe, 44.1 kHz Full and 256-frame blocks with USB audio active. The isolated fixture held a sine note with MIX 45%, SIZE 55% and 14 ms of pre-delay. The dense PM fixture used all six cross-PM cells, Moog F1, the selected reverb at MIX 36% / SIZE 62% and the default modulation depth.
+
+| Fixture | Output ticks/block before → after | Total ticks/block before → after |
+| --- | ---: | ---: |
+| Plate, isolated | 25,041 → 24,218 | 33,319 → 32,667 |
+| Hall, isolated | 20,451 → 18,528 | 29,192 → 26,950 |
+| Plate, isolated with modulation at zero | 25,263 → 23,703 | 33,791 → 32,424 |
+| Hall, isolated with modulation at zero | 20,158 → 17,481 | 28,740 → 25,921 |
+| Plate, 16 dense PM notes | 26,339 → 24,280 | 95,491 → 92,461 |
+| Hall, 16 dense PM notes | 20,631 → 19,056 | 89,331 → 87,528 |
+| Plate, 22 dense PM notes | 25,708 → 24,515 | 118,310 → 117,309 |
+| Hall, 24 dense PM notes | 20,773 → 19,063 | 121,915 → 119,897 |
+
+The clean held boundaries remained 22 notes for Plate and 24 for Hall. The updated build also exercised live size, decay, damping, pre-delay, diffusion, modulation and low-cut edits at 16 dense PM notes for both models with zero xruns and zero second-core failures. Dry, Classic and Room passed their matched one-note regressions with zero xruns.
+
+An unrestricted bulk attempt with Plate and 22 requested notes reported one xrun as additional Note Ons could increase the active count. With explicit patch caps of 22 for Plate and 24 for Hall, eight paced replacements held the full counts with zero xruns and zero second-core failures. The runner restored slot D007 and verified all 525 original live values, saved settings and banks. [Hardware logs and backup verification](../build/reverb-speed)
+
+## M8.9.14 second-core voice handoff
+
+Build 4B6ABD46 uses 445,512 B of flash and 463,260 B of 475,136 B packed SRAM. It frees 1,536 B of SRAM relative to M8.9.13. RAM code is 32,036 B. The 11,876 B free include the 8,192 B reserve. Each worker rollback snapshot holds 600 B of mutable voice state, compared with a 648 B full voice. The 16 snapshot slots save 768 B. String and Comb retain their existing ring rollback buffers and the full concurrent ring capacity.
+
+The B36014 A/B used the same diagnostic image on both sides at 360 MHz, Unsafe, 44.1 kHz Full and 256-frame blocks, with USB audio active. The counters below use elapsed 24 MHz ticks per block. The post-join column measures copying completed worker state back. The two-tick reading for the direct renderer is timer overhead. String and Comb still checkpoint their existing rings.
+
+| Fixture | Lane selection | Voice snapshot | Ring checkpoint | Post-join copy | Total ticks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dry, 24 notes | 281 → 23 | 999 → 981 | 445 → 9 | 1,036 → 2 | 67,114 → 65,604 |
+| Dense PM, 28 notes | 490 → 49 | 1,141 → 1,071 | 612 → 7 | 962 → 2 | 117,376 → 114,688 |
+| String, 8 notes | 129 → 9 | 283 → 388 | 560 → 585 | 346 → 2 | 90,656 → 90,977 |
+| Comb, 8 notes | 209 → 19 | 363 → 404 | 586 → 651 | 276 → 2 | 80,093 → 80,097 |
+
+The 28-note dense PM load used 2.3% fewer total ticks. The shared-unison fixture at eight notes and 24 copies went from 36,680 to 34,952 ticks. String and Comb were effectively flat at the measured loads. Three repeated eight-note dry comparisons took 24,680 → 24,118 median ticks. The trial originally held 28 notes on a 30-note dense PM request. The revised path held all 30 without xruns in that trial, while requests of 29 and 32 settled at 28.
+
+All 256 stereo host renders of Bank C at both engine rates matched M8.9.13 bit for bit. An injected host worker failure after String and Comb ring writes produced the same PCM as successful offload, at both engine rates. Host tests and the web emulator, installer and Patch Manager tests passed.
+
+### M8.9.14 B36014 release verification
+
+The final app-only build held 32 dry notes and 28 dense PM notes in Unsafe. At 28 dense PM notes it used 114,957 ticks per block, about 2.1% below the original handoff in the diagnostic build. Four release repetitions at a 30-note request each settled at 28. The isolated 30-note diagnostic result therefore remains a trial observation.
+
+Paced replacements held 24 and 26 dense PM notes, and eight notes each with String and Comb. Safe held 20 dry notes. All 27 release runs recorded zero new xruns and zero second-core failures. The runner restored slot B128 and all 525 live values, and verified saved settings and all four banks byte for byte. [Diagnostic and release measurements](../build/worker-handoff)
+
+## M8.9.15 velocity-sensitive amp envelopes
+
+The general voice renderer prepares the attack, decay and release durations and the velocity gain once per voice block when velocity is the only extension. A steady contour can reuse its amplitude. Stage boundaries use the original contour step so fractional time carries into the next stage exactly as before. Delay, hold, key tracking, slopes, looping and retrigger continue to use the original contour.
+
+The FM-1 B36014 A/B used 44.1 kHz Full, two cores at 360 MHz, USB audio active and 256-frame blocks. At matched sounding loads, each measured row finished with zero new xruns and zero second-core failures. The sampled AMP ticks include the stage timer and the sample gain work, and use the 24 MHz diagnostic clock.
+
+| Bank C patch and load | Unsafe total ticks/block, before → after | Sampled AMP ticks/sample, before → after |
+| --- | ---: | ---: |
+| C001, 4 notes | 59,996 → 51,263 | 23.5 → 6.7 |
+| C017, 4 notes | 92,030 → 82,868 | 25.6 → 10.8 |
+| C071, 4 notes | 109,506 → 99,322 | 23.5 → 8.5 |
+| C113, 2 notes | 101,788 → 96,098 | 24.4 → 9.5 |
+| C115, 2 notes | 105,208 → 100,321 | 23.2 → 8.2 |
+| Dry control, 8 notes | 24,206 → 24,144 | Dedicated RAM kernel |
+
+Safe took 60,148 → 51,928 ticks on C001 at four notes, 64,365 → 59,074 on C017 at two notes and 76,783 → 70,417 on C071 at two notes. With eight notes requested, C071 went from two to three sounding notes. Safe held the same counts on C001, C011, C017, C113 and C115 at that request.
+
+In Unsafe, the baseline settled at six voices on C001 and four on C017 when requested to hold eight. The envelope trial held eight on C001 and six on C017 across three repeated runs each, including eight paced note replacements at each respective cap. Each repetition had zero new xruns and zero second-core failures. An eight-note request on trial C017 produced one xrun before it settled at six. C071 held four at the same eight-note request with zero xruns, compared with one on the baseline. C113 and C115 held two and each still overran on a three-note request through the general renderer.
+
+All 256 stereo renders of the 128 Bank C patches and all four focused velocity and live-edit renders were bit-identical at both engine rates. The focused runs swept MIDI velocities 1–127 and exercised sustain, release, delay/hold edits, and AMP as a cutoff source. The host regression compares the optimized and reference envelope state sample by sample at both rates.
+
+The second trial also let eligible velocity-only voices use the existing ordered parallel PM renderer. At two sounding notes in Unsafe, the median of three runs dropped from 96,218 to 91,604 ticks on C113 and from 99,449 to 95,074 on C115. The diagnostics reported specialized blocks in place of general blocks, with zero xruns and zero second-core failures at that load. Both patches held one note in Safe and two in Unsafe. At three requested notes in Unsafe, C113 fell back to two without an xrun in this trial. C115 still logged one xrun before falling back to two. The final PCM comparison includes the parallel PM change.
+
+Build 9DF694DB uses 446,136 B of flash, up 624 B from M8.9.14. Packed SRAM stays at 463,260 B of 475,136 B, including 32,036 B of RAM code. The 11,876 B free include the 8,192 B reserve. [A/B logs and original device state readback](../build/velocity-amp)
+
+The installed build repeated the gains at eight sounding notes on C001 and six on C017 in Unsafe, and three on C071 in Safe. The dry fixture held 32 in Unsafe and 20 in Safe. Dense PM held 28 in Unsafe. All 26 held-note and paced replacement runs at the listed limits completed with zero new xruns and zero second-core failures. Readback verified the restored B128 slot and all 525 live values, saved settings and four banks.
+
+## M8.9.16 dual-core voice balance
+
+The equal-cost scheduler gives the worker the extra dry sine voice at odd loads. For eligible Full-rate dense PM, it also moves one slot to the worker at odd loads from 21 to 29 and at 28 and 30. The 30-note split is 14 on the primary and 16 on the worker, within the 16 rollback slots. Per-voice modulation, shared filters and idle tails can still use the existing cost and group scheduler. The same join, rollback, output chain and timing limits apply.
+
+The B36014 A/B used one diagnostic image at 360 MHz, 44.1 kHz Full and 256-frame blocks with USB audio active. Each row held the listed note count with zero xruns and zero worker failures. Times are 24 MHz ticks per block. The 28-note and 21-note effects rows include paced replacements. The 30-note comparison uses the three held runs per split.
+
+| Fixture | Primary/worker voices | Primary ticks | Worker ticks | Total ticks |
+| --- | ---: | ---: | ---: | ---: |
+| Dense PM, 27 notes, Unsafe | 14/13 → 13/14 | 110,030 → 102,335 | 91,866 → 99,016 | 115,162 → 107,657 |
+| Dense PM, 28 notes, Unsafe | 14/14 → 13/15 | 110,058 → 102,118 | 98,884 → 105,785 | 115,249 → 111,010 |
+| Dense PM, 30 notes, Unsafe | 15/15 → 14/16 | 117,820 → 109,926 | 105,723 → 112,752 | 123,192 → 118,066 |
+| Dense PM and F3, distortion and reverb, 21 notes, Unsafe | 11/10 → 10/11 | 87,287 → 79,338 | 71,484 → 78,336 | 112,772 → 104,489 |
+| Dry sine, 3 notes, Safe | 2/1 → 1/2 | 11,040 → 5,905 | 5,324 → 9,737 | 14,290 → 12,702 |
+| Dry sine, 5 notes, Safe | 3/2 → 2/3 | 16,101 → 10,935 | 9,792 → 14,323 | 19,295 → 17,824 |
+
+The original scheduler settled at 28 notes on three paced 30-note requests. Moving only the odd extra voice let the 29th note through and reached 30 in three held trials. It only reached 30 once in the separate replacement series and fell back to 29 after replacements in that run. The 14/16 split held all 30 throughout three runs of eight paced replacements, with a median of 118,325 ticks across those held and replacement samples. A burst of 30 simultaneous Note Ons remained a separate stress limit.
+
+Build 2A744171 uses 446,472 B of flash and 463,292 B of 475,136 B packed SRAM, up 336 B of flash and 32 B of SRAM from M8.9.15. RAM code is 32,036 B. The 11,844 B free include the 8,192 B reserve. [Raw timing, split and restoration logs](../build/core-balance)
+
+All 256 stereo Bank C renders matched M8.9.15 bit for bit at both rates. In 23 targeted comparisons that included the new dense and dry splits, replacements, live PM and cutoff edits, and F3, distortion and Hall reverb, the maximum difference was one 16-bit PCM step and the maximum RMS difference was 0.156 steps. The changed additions are in the lane sums. Host checks verified the selected splits, the worker slot limit, and the original split after live switches to half-rate or XMOD. Worker rollback, the web emulator, the installer and the patch editor tests passed.
+
+The installed build held 30 dense PM notes through all three paced replacement runs at a median of 118,500 ticks. Live PM depth and oscillator fine-tune edits held 29 and 30 notes. At 19 dry notes in Safe, ticks fell from 55,890 on M8.9.15 to 50,464 on M8.9.16. The installed build also held 20 dry notes in Safe, 32 dry notes in Unsafe and 22 dense PM notes with F3, distortion and reverb in Unsafe. All 38 paced or live-edit runs completed with zero xruns and zero second-core failures. Two separate 30-Note-On bursts each logged one xrun and settled at 29, as did both original-split burst trials. The runner verified all four banks, saved settings, slot B128 and all 525 live values after restoration.
+
+## M8.9.17 oscillator-specific XMOD
+
+The settled Triangle, Pulse, FM 2OP, Phase Distortion and Fold paths retune only the values each oscillator uses. Phase accumulation, the cubic pitch factor, the previous-sample matrix feedback, BLEP and BLAMP corrections, and the DC updates use the existing arithmetic. A model crossfade continues to feed both oscillators a fully retuned frame. The Fold triangle source still uses the corrected Triangle.
+
+The B36014 A/B ran with USB audio active at 360 MHz, 44.1 kHz Full and 256-frame blocks on the same diagnostic image. The oscillator counter measures the sampled XMOD carrier render and includes the two timer reads. Measurements use 24 MHz ticks. All rows held the stated load with zero new xruns and zero worker failures.
+
+| Unsafe fixture | Sounding notes | Total ticks/block, before → after | Sampled XMOD ticks/carrier, before → after |
+| --- | ---: | ---: | ---: |
+| Triangle receiving XMOD | 6 | 100,346 → 83,396 | 37.3 → 18.9 |
+| Pulse receiving XMOD | 6 | 100,744 → 84,887 | 40.9 → 20.8 |
+| Triangle and Pulse exchanging XMOD | 4 | 84,981 → 63,306 | 38.9 → 19.3 |
+| FM 2OP receiving XMOD | 4 | 71,845 → 59,846 | 45.3 → 22.8 |
+| Phase Distortion receiving XMOD | 4 | 68,416 → 60,250 | 40.2 → 23.1 |
+| Fold receiving XMOD, sine source | 4 | 71,641 → 59,251 | 44.0 → 21.2 |
+| Fold receiving XMOD, triangle source | 4 | 71,678 → 61,192 | 46.3 → 24.2 |
+| Stored D016 Gravity Engine | 2 | 111,238 → 105,133 | 42.3 → 22.9 |
+
+With eight notes requested, the individual Triangle and Pulse fixtures each held eight instead of six. At a seven-note request the combined Triangle and Pulse fixture moved from four to seven. D016 routes XMOD to Phase Distortion and PM to FM 2OP and Fold. D016 still held two in Unsafe. The four-note overload settled at two with one xrun on each version. Safe held three on the individual Triangle and Pulse fixtures and one on D016, with lower ticks.
+
+The conditional reciprocal trial skipped division away from BLEP and BLAMP edges. It cost about 1,842 more block ticks on Triangle at six notes and 6,517 more on triangle-source Fold at four. It yielded no clean capacity gain. The selected paths compute the original reciprocal whenever the model uses it.
+
+Build 13477873 uses 451,272 B of flash, up 4,800 B. Packed SRAM is 463,292 B of 475,136 B and RAM code is 32,036 B. The 11,844 B free include the 8,192 B reserve. [Hardware logs and audio comparisons](../build/xmod-model)
+
+The final host build matched all 258 stereo Bank C and D016 comparison renders and all 40 targeted renders bit for bit. The targeted fixtures used mixed PM and XMOD, narrow and wide Pulse settings, high and low notes, model fades through Sync and String, and both engine rates and quality settings. The simulator's overload guard uses wall-clock timing, so the final PCM comparison ran separately from compilation and other host tests. The DSP regression compared each of the five model outputs, phase and feedback state against a fully retuned frame under ten seconds of randomized XMOD. Existing oscillator alias tests, host simulation, the web emulator, installer and Patch Manager tests passed.
+
+The installed build held and replaced eight notes on both individual waveforms, the combined Triangle and Pulse fixture, and each of the four FM 2OP, Phase Distortion and Fold fixtures. D016 held and replaced two notes in Full-rate Unsafe and held three at half rate. At two held notes, the installed D016 build used a median of 106,216 ticks versus 109,628 on M8.9.16. The previous dense PM fixture still held and replaced 30 notes in Full-rate Unsafe. The 45 final hardware runs recorded zero xruns and zero second-core failures. The runner verified all four banks, saved settings, slot C058 and all 525 live values after restoration.
+
+## M8.9.18 same-block voice and reverb overlap
+
+The measured path handles dense all-sine PM with a static Moog F1 and Plate or Hall as the only active effect, at Full rate from 18 active voices. The primary emits the previous 64-frame slice while the worker renders its portion of the next. Voice coefficients, integer oscillator phases, reverb taps and the gain ramp carry across all four slices of the 256-frame callback. Audio is emitted in the original callback. The existing per-voice modulation, F3, distortion, Lite mode and queued CPU2 FX paths remain available through the normal renderer.
+
+The worker receives two extra slots for Plate and one for Hall, within its 16 slots. A 64-frame job checkpoints only the voice fields it writes. The checkpoint uses the ordinary worker rollback area. The primary consumes a slice after that slice has joined. If the next job fails, its voice state is restored and that slice is rendered again, with all earlier reverb ring writes still valid.
+
+The B36014 A/B ran at 360 MHz on both cores, 44.1 kHz Full in Unsafe, with USB audio active. The before and after rows are from the same diagnostic image. The time values are 24 MHz ticks per 256-frame block. All matched rows were clean at their stated load.
+
+| Fixture | Primary/worker slots, before → after | Total ticks/block, before → after |
+| --- | ---: | ---: |
+| Plate, 20 notes | 10/10 → 8/12 | 106,919 → 93,649 |
+| Plate, 24 notes | 12/12 → 10/14 | 122,865 → 109,966 |
+| Hall, 20 notes | 10/10 → 9/11 | 100,424 → 93,048 |
+| Hall, 24 notes | 12/12 → 11/13 | 116,472 → 108,688 |
+
+With 26 notes requested, the original schedule settled at 23 on Plate and 25 on Hall in the matched sweep. The selected schedules held all 26 at 116,639 ticks on Plate and 110,994 on Hall. At 24 notes the original Plate schedule fell to 23 after paced replacements, while the 64-frame Plate trial held all 24. At 20 notes the best 128-frame Plate trial took 97,585 ticks. The F3 and distortion trials sometimes improved at 20 notes, but some schedules dropped sounding notes. Those combinations keep the existing channel-split output path.
+
+The same-split diagnostic renders matched bit for bit at both slice sizes. Every injected worker failure replayed to identical PCM. The final output matched the old F3 and distortion fixtures bit for bit. The rebalanced Plate and Hall fixtures differed by at most one 16-bit PCM step, with a maximum RMS difference of 0.159 steps, from the revised order of voice sums. Host simulation, the web emulator, the installer and the patch editor tests passed.
+
+Build B83CEC81 uses 459,560 B of flash and 466,256 B of 475,136 B packed SRAM, up 8,288 B of flash and 2,964 B of SRAM from M8.9.17. RAM code is 32,036 B. The 8,880 B free include the 8,192 B reserve. [Device timing, audio comparisons and checkpoints](../build/fx-overlap)
+
+The installed build held and replaced 26 notes on both reverbs in three repetitions each. Including held and replacement samples, Plate took a median of 118,362 ticks with an 11/15 split and Hall 116,254 with a 12/14 split. Live reverb edits kept 20 notes sounding on both algorithms. The F3 and distortion fallback held and replaced 20 notes, and dry dense PM held and replaced 30. Safe held three notes with each reverb through its existing renderer. All 34 runs reported zero xruns and zero second-core failures. Device readback verified B128, all 525 live values, saved settings and all four banks after restoration.
+
+The 258 Bank C and D016 comparison renders were bit-identical at both sample rates in the isolated host pass.
+
+## M8.9.19 String and Comb voice loops
+
+The uncoupled single-filter renderer keeps each eligible ring cursor and feedback state local for the block. The String excitation counter enters the seeded fill path only while the tuned delay needs it, then reads the same fractional allpass tap. Static F1 Comb prepares its fractional position, damping and polarity once per block. The two paths share tap and feedback arithmetic with the sample renderer. They commit state at block end and keep one write per rendered sample, so the existing worker checkpoints cover the same ring windows. String model fades, moving PM/XMOD taps, and modulated or ramping Comb coefficients use the sample path.
+
+The B36014 A/B ran on the same diagnostic image with two cores at 360 MHz, 44.1 kHz Full in Unsafe, and USB audio active. The values are 24 MHz ticks per 256-frame block. All matched rows finished with zero new xruns and zero worker failures.
+
+| Fixture | Sounding notes | Total ticks/block, before → after |
+| --- | ---: | ---: |
+| String | 8 | 89,439 → 68,993 |
+| Comb | 8 | 79,003 → 63,183 |
+| String through Comb | 8 | 90,197 → 59,792 |
+| D007 Cedar Keys | 6 | 102,430 → 85,561 |
+| C075 | 4 | 90,908 → 79,014 |
+
+At the larger requests, String held 14 where the original loop settled at 10, and Comb held 16 where it settled at 12. String through Comb moved from 10 to 12 with 12 requested. The shared 24-ring pool supplies two rings per voice for that patch. D007 held eight on the trial and six on the original schedule, which logged one xrun on the eight-note request. C075 held six on the trial and four on the original.
+
+The original Safe caps admitted the same counts with either loop. At seven sounding String notes the matched result was 87,105 → 68,328 ticks. At six Comb notes it was 61,774 → 49,058, and at five notes through both rings it was 69,184 → 45,440. D007 and C075 held four in both configurations and used fewer ticks.
+
+The isolated host comparison matched all 258 stereo Bank C and D016 renders, and all 18 targeted String and Comb renders and their worker replays, bit for bit at both rates. The targeted fixtures exercised retuning, fill, PM and XMOD fallback, delayed feedback, oscillator fades and note replacement. Ten seconds of random retuning also matched the sample renderer's output, cursor, feedback state and complete ring contents. The existing oscillator, host, web emulator, installer and Patch Manager tests passed.
+
+Build DA085C28 uses 467,256 B of flash, up 7,696 B. Packed SRAM is 466,256 B of 475,136 B and RAM code is 32,036 B. The 8,880 B free include the 8,192 B reserve. The 4,096 B second-core stack and ring pool are the existing allocations. [Device timing and audio comparisons](../build/delay-voices)
+
+The installed build repeated the gains through paced replacement at 14 String notes, 16 Comb notes, 12 String-through-Comb notes, eight D007 notes and six C075 notes. Larger requests settled at 14 on String and 16 on Comb. Live String retuning and Comb cutoff changes held six notes, and the keyed Comb and String XMOD fallback each held four. The existing loads still held 30 notes on dry dense PM and 26 with either Plate or Hall. All 53 final runs recorded zero xruns and zero second-core failures. Peak worker stack use was 2,904 B out of 4,096 B. Readback verified the restored C122 slot, all 525 live values, the saved settings and all four banks.
+
+## M8.9.20 Safe calibration for complex patches
+
+Measured build 70D99637 against M8.9.19 on B36014 with USB audio active, two cores at 360 MHz and 44.1 kHz Full. Times are 24 MHz ticks per 256-frame block. The held-note runs asked for at least 24 notes. The replacement runs played at the new cap and added eight more note-ons at a paced interval. The burst runs crowded the note-ons at high and low pitches, with coarse tuned up or down 24 semitones.
+
+| Fixture | Sounding notes in Safe, before → after | Held ticks/block, before → after at those counts | Highest paced attack | Highest burst attack |
+| --- | ---: | ---: | ---: | ---: |
+| One Full Supersaw through F1 | 8 → 9 | 82,711 → 92,092 | 96,501 | 103,929 |
+| One Formant through F1 | 8 → 10 | 69,991 → 86,774 | 90,940 | 98,461 |
+| Mutual sine/triangle PM through parallel F1/F2 | 2 → 4 | 37,533 → 68,440 | 76,292 | 84,309 |
+| Dense six-cell PM and Plate | 3 → 16 | 44,484 → 93,585 | 99,156 | 111,599 |
+| Dense six-cell PM and Hall | 3 → 16 | 38,862 → 86,672 | 93,206 | 105,270 |
+
+Safe retains its 108,654-tick target and the device deadline is about 139,320 ticks. Plate stepped down to 15 on both extreme bursts. The other fixtures held the listed capacities through those bursts. The ten-note Supersaw trial crossed the Safe target on bursts, so the installed cap is nine with four voices on the primary core and five on the worker. Formant and the parallel PM fixture retained timing margin at their chosen caps. The resonant Plate and Hall trials crossed the Safe target at 16, so the new dense PM profiles require zero resonance. Both final resonant fixtures admitted three notes.
+
+The measured allowance requires the eligible Full-rate render topology, both cores, and the ordinary patch and global ceilings. The app checks it before MIDI admission and again before rendering. Switching Supersaw to Formant while held withdrew the extra credit and reduced 9 → 8. The existing oscillator crossfade reached 129,332 ticks during that edit. Enabling glide on Formant reduced 10 → 8, adding F3 to parallel PM reduced 4 → 2, and the combined cutoff/F3 edit on dense PM with reverb reduced 16 → 2. C113, C115, D015 and D016 each retained one note with their stored settings. Their multiple effects and modulation routes remain on the ordinary budget.
+
+The DSP equations and parameter defaults are unchanged. All 258 stereo Bank C and D016 comparisons in Unsafe were bit-identical. Six targeted host comparisons through held and replacement notes at matched capacities were also bit-identical, including the nine-note Supersaw worker split. Safe can admit, steal or release different notes at the new limits. The device tests measured timing and sounding note counts over USB.
+
+All 45 installed-build device runs logged zero xruns and zero second-core failures. The Unsafe regression runs held and replaced 30 dry dense PM notes and 26 with either Plate or Hall. Peak worker stack use was 2,676 B of 4,096 B. Final readback verified C122, all 525 live values, the saved settings and all four banks.
+
+The build uses 468,328 B of flash, 1,072 B more than M8.9.19. Packed SRAM is 466,272 B of 475,136 B, including 32,036 B of RAM code, 158,884 B of data and BSS, and a 275,340 B pool. Free SRAM is 8,864 B including the 8,192 B reserve. [Device timing, audio comparisons and build logs](../build/safe-complex)
+
+## Performance candidates after M8.9.20
+
+The app-only comparison builds each enabled one candidate. The combined trial image was used for host integration checks.
+
+| Candidate | App image | Total SRAM | RAM code |
+| --- | ---: | ---: | ---: |
+| Trial control | 468,264 B | 466,272 B | 32,036 B |
+| D016 mixed voice loop | 464,472 B | 466,272 B | 32,036 B |
+| Full Supersaw and Formant | 468,804 B | 466,752 B | 32,528 B |
+| Plate and Hall frame groups | 488,808 B | 466,272 B | 32,036 B |
+| Compact prepared flags | 468,008 B | 465,440 B | 32,036 B |
+| Same-block front FX overlap, 64 frames | 468,648 B | 466,432 B | 32,036 B |
+| Combined, build 908501BF | 486,020 B | 466,080 B | 32,528 B |
+
+The compact trial saves 832 B of SRAM by packing the small flags in prepared render parameters. Packing filter fields as well increased device RAM code, so the final candidate keeps the filter fields at their original widths. The combined build leaves 9,056 B free, including the 8,192 B reserve.
+
+Host captures matched the control bit for bit for D016 through routing and oscillator edits, Full Supersaw and Formant through shape edits, Plate and Hall through tap and modulation edits, and four stored patches with compact parameters. The combined build matched all 258 Bank C and D016 captures at both engine rates. At 20 held dense PM notes with F3, Hard distortion and Classic, Plate or Hall, all three slice widths stayed within one 16-bit PCM step of the control. Injecting a failure at each slice reproduced that candidate's successful audio exactly. Slicing can change the order of the voice sums. The overlap candidate extends the dense sine kernel to the front FX chain. D015 and D016 retain their voice topology and serve as workload regressions for that candidate.
+
+Device acceptance uses Full 44.1 kHz in both guard modes. Compare matched sounding notes and search the clean capacity through held notes, replacements and live edits. Retain a DSP trial after at least one additional clean sounding note or a repeatable 10% reduction in total block ticks at the same load, with zero xruns and zero worker failures. [Comparison packages and logs](../build/perf-next)
+
+### B36014 device comparisons
+
+The device ran Full 44.1 kHz at 360 MHz on two cores with USB audio open. The table shows elapsed 24 MHz ticks per 256-frame block at matched sounding loads. Replacement counts are the highest tested counts that survived the full paced replacement run.
+
+| Candidate | Matched timing | Capacity and disposition |
+| --- | --- | --- |
+| D016 mixed voice loop | Two Unsafe notes, 110,730 → 102,955 ticks (−7.0%) | One Safe and two Unsafe with either loop. A three-note Unsafe request added one xrun on each build. Below the release threshold. |
+| Full Supersaw | Nine Safe notes, 91,860 → 88,705 ticks (−3.4%). Twelve held Unsafe notes, 120,910 → 118,995 ticks. | Safe held nine. Unsafe held 12 on both builds, and paced replacement improved from 11 to 12 in the first comparison. |
+| Full Formant | Twelve Unsafe notes, 101,964 → 103,275 ticks (+1.3%) | Both held and replaced 12 in Unsafe and 10 in Safe. Retain the original path. |
+| Same-block front FX overlap | At 20 Unsafe notes, Classic was 5–7% slower across all three widths and Hall was 5–10% slower. Plate was within 1% at 32 and 64 frames. | Classic still replaced 22 and Hall 20. Plate replaced 20 on the baseline and 18–20 in the trials. The existing output path can split F3 across cores. The trial uses core 2 for voices during this stage. Retain the original path. |
+| Plate and Hall frame groups | At 28 Hall notes in Unsafe, 121,411 → 115,302 ticks (−5.0%). At 26 Plate notes, 118,885 → 118,158 (−0.6%). | Both held and replaced 16 in Safe. Unsafe held and replaced 26 with Plate and 28 with Hall. Below the release threshold. |
+| Compact prepared flags | Matched load changes ranged from −1.4% to +2.0% on C017, C097, C113 and D016. | Capacity matched the baseline. Saves 832 B of SRAM for the Supersaw build. |
+
+Exploratory overloads on D016, Plate and C113 logged xruns on both the original and trial builds. Safe live reverb edits on the dense PM fixtures, and the Unsafe live FM edit on D016, ran without xruns at their tested loads. The runner verified slot B128, all 525 live values, the settings file and all four banks after restoring M8.9.20 from the seven-candidate comparison. [Device comparison log](../build/perf-next/device-session.log)
+
+### M8.9.21 release
+
+The installed build enables the Full Supersaw candidate and prepared flag compaction. The separate Formant change remains disabled. The Supersaw loop keeps the six existing anti-aliased side oscillators and their order of addition. The isolated path keeps the six phase values local for the block, then commits them to the voice state.
+
+The first M8.9.20 comparison held 12 Supersaw notes and dropped to 11 during replacements. In three fresh M8.9.20 attempts, two held all 12 through replacements and one backed off to 10 during the initial note-ons. M8.9.21 held and replaced all 12 in all three repetitions with zero xruns and zero second-core failures. Its six held and replacement windows took a median of 119,389 ticks. At the two high-pitch Safe bursts it held nine notes at 88,546 and 89,171 ticks. The maximum burst attack was 99,610 ticks. A live oscillator-model edit withdrew the Safe credit and settled at eight with zero xruns.
+
+Build B039D7E0 uses 468,772 B of app flash and 466,144 B of 475,136 B packed SRAM. This includes 32,752 B of RAM code, 158,052 B of static data/BSS and a 275,340 B pool. Free SRAM is 8,992 B including the 8,192 B reserve. The release host suite, web emulator, installer and Patch Manager tests passed. [Release device verification](../build/perf-next/release-verification.log)
+
+All 28 installed-build runs logged zero xruns and zero second-core failures. Peak worker stack use was 2,716 B of 4,096 B. Dense PM held and replaced 30 dry notes, 26 with Plate and 28 with Hall in Unsafe. Both reverbs held 16 during live edits in Safe. The five stored patches held and replaced two notes in Unsafe. D015 held one in Safe. Readback verified B128, all 525 live values, settings and all four banks. All 258 stereo Bank C and D016 host comparisons at both engine rates were bit-identical with the released selection. [Final effect checks](../build/perf-next/release-fx.log) · [Final PCM comparison](../build/perf-next/release-pcm.log)
+
+### Plate and Hall settled-ring trial
+
+The trial selected the settled loop after every network ring had filled. It skipped the per-tap validity checks and retained the ring lengths, interpolation, modulation, feedback and pre-delay. Four host WAV comparisons at four and 20 sounding notes matched bit for bit through idle startup, modulation and size edits, and switches between Plate and Hall. The diagnostic added 4,528 B of flash and used the same SRAM as M8.9.21.
+
+On B36014 at Full 44.1 kHz, the median held Safe output cost at 16 notes went from 24,621 to 25,533 ticks for Plate and from 18,966 to 18,811 for Hall. Both held 16 through live reverb edits with zero xruns. At 26 Unsafe notes Plate took 118,401 → 118,483 total ticks. At 28 Unsafe notes Hall took 121,110 → 121,388. All four matched capacity runs and their replacements recorded zero xruns.
+
+At 27 Plate notes, the first diagnostic completed a clean replacement run where the installed build dropped to 26 and logged four xruns. In a follow-up that toggled the candidate in the same image and reversed test order, the control backed off to 26 in all four replacement runs and logged five xruns in total. The candidate kept 27 twice and backed off to 26 twice, with zero xruns across those four runs. Its output stage took more ticks, and Hall's clean replacement capacity remained 28. Keep the original loop and archive the diagnostic sources and results. [Initial device A/B](../build/reverb-rings/device.log) · [Same-image repeat](../build/reverb-rings/repeat-device.log) · [Host audio checks](../build/reverb-rings/audio.log)
+
+## Diode, split phaser and voice-control diagnostics
+
+The six app-only variants isolate the Diode/Biquad voice pair, split phaser, previous ADAA integral cache, oscillator tiles, shared modulation sends and crossfade continuation. Production defaults leave these switches off. The Diode trial also updates the cached coefficients at the original 16-frame boundaries on D016, where both filters are dynamic. Cutoff ramps retain the existing loop. The stereo output trial runs the phaser in the existing F3 job with a shared coefficient schedule and a private right-channel checkpoint when chorus and Block LFO are off.
+
+The oscillator trial uses 16-frame tiles for eligible uncoupled Full stacks. It starts before release and keeps summation order. The modulation trial reuses shared integer contributions through the final per-voice clamp, including when a global source is scaled by a per-voice VIA. The fade trial renders the full existing crossfade and uses the settled float loop for the remainder of an eligible block.
+
+The 44 focused comparisons were bit-identical at both engine rates. They cover the D015 and D016 output chain, C034 and C087, a three-Supersaw stack, C113 and C115, all 42 modulation assignments, oscillator model changes, and injected right-channel worker failure. All 258 stereo Bank C and D016 comparisons against M8.9.21 also matched exactly with every candidate enabled.
+
+Combined diagnostic build 40DEE7C2 uses 478,496 B of flash and 466,300 B of packed SRAM. This includes 32,732 B of RAM code and leaves 8,836 B free including the 8,192 B reserve. Acceptance requires a repeatable additional sounding note or 10% fewer matched-load ticks in Full at 44.1 kHz, with zero xruns and zero worker failures through the verified load. [Host and build logs](../build/second-pass)
+
+### B36014 device comparisons
+
+The board ran at 360 MHz on two cores in Full 44.1 kHz with USB audio active. Timings are 24 MHz ticks per 256-frame block. The test flashed each change separately and alternated guard modes on matched workloads.
+
+| Candidate | Measured result | Selection |
+| --- | --- | --- |
+| Diode/Biquad voice pair | D016 at two held Unsafe notes, 106,682 → 102,623 ticks. Both builds replaced two notes cleanly. | Leave disabled. The held saving was 3.8% and the replacement interval was slower. |
+| Phaser inside the split F3 job | D016 at two held Unsafe notes, 40,543 → 36,267 output ticks and 106,682 → 102,855 total ticks. | Leave disabled. Clean replacement capacity stayed at two. |
+| Reused ADAA integral | D016 at two held Unsafe notes, 40,543 → 40,013 output ticks and 106,682 → 106,517 total ticks. | Leave disabled. Clean capacity stayed the same. |
+| Tiled oscillator stacks | C087 at six held Unsafe notes, 105,854 → 99,629 ticks, and clean replacement capacity 6 → 8. C034 at eight Unsafe notes during replacements, 113,260 → 105,310 ticks. C087 and the three-Supersaw fixture held 4 → 5 in Safe. | Select for eligible Full stacks. |
+| Shared modulation sends | The 42-send fixture at 12 held Unsafe notes, 8,913 → 5,925 control ticks and 88,313 → 85,313 total ticks. | Leave disabled. C113 and C115 kept their existing limits, and the 42-send fixture still replaced 12 notes cleanly. |
+| Resume the settled loop after a model crossfade | Three nine-note Safe switch runs ended at 5 → 6 sounding notes, with one → zero xruns per run. At 12 requested in Unsafe, the last model-switch window peaked at roughly 172,000 → 139,000 ticks, and xruns per sequence went from four to three. | Select in Safe. Keep the existing Unsafe path. |
+
+Over-limit trial requests caused expected backoff and some xruns. The runner restored the original M8.9.21 app and verified the selected slot, live parameters, settings and all four banks before release verification. [Device A/B log](../build/second-pass/device.log)
+
+### M8.9.22 release
+
+The app enables tiled Full oscillator stacks and resumes the settled float loop after eligible model crossfades in Safe. C087 replaced five notes in Safe and eight in Unsafe in three repetitions each with zero xruns, up from four and six sounding notes on the repeated baseline. The three-Supersaw fixture also replaced five in Safe in all three repetitions, up from four held on the baseline.
+
+Build B9081B43 uses 474,048 B of app flash and 466,148 B of 475,136 B packed SRAM. RAM code is 32,732 B, with 8,988 B free including the 8,192 B reserve. The 258 final Bank C and D016 host comparisons and the two focused Safe crossfade comparisons matched M8.9.21 bit for bit. The host suite, web emulator, installer and Patch Manager tests passed. [Release device verification](../build/second-pass/release-device.log) · [Final PCM comparison](../build/second-pass/release-bank-audio.log)
+
+All 33 release runs recorded zero xruns and zero second-core failures. Peak worker stack use was 2,540 B. All three live Safe crossfade runs settled at six notes after starting with nine. C087 settled at two during live edits. D016 still held and replaced two notes in Unsafe and dry dense PM held and replaced 30. Readback verified B128, all 525 live values, the settings file and all four banks.
+
+## FM-1 integer and adaptive DSP pass
+
+Device testing used the B36014 FM-1 at 360 MHz on two cores, with USB audio active. The block tests use Full at 44.1 kHz, 256-frame blocks, and the USB MIDI attack/replacement fixtures. Block timings are 24 MHz timer ticks. The nominal audio period is 139,320 ticks. For the arithmetic test, each median represents nine passes of 256 dependent operations or filter steps. The table converts the same timer ticks to CPU-equivalent cycles per item and includes input, loop and accumulation overhead. The fixed-point steps use provided Q15 coefficients. They do not model production ladder resonance or saturation.
+
+| Primitive | Integer or Q15 cycles | Float cycles |
+| --- | ---: | ---: |
+| Dependent multiply-accumulate | 32.34 | 36.33 |
+| Int16 saturated add or float clamp | 35.33 | 42.89 |
+| Rotate using shifts/OR, then XOR | 32.93 | — |
+| Word accumulation with one branch per word | 10.31 | — |
+| Same word accumulation, hardware repeat in groups of four | 9.43 | — |
+| Linear four-pole step | 92.99 | 124.22 |
+| Two-integrator SVF step | 79.51 | 102.25 |
+
+The first run's 256-word single `rep` failed its checksum. Repeating four loads and adds at a time matched the software reference on the device. Plain C used a counted branch and lowered int16 saturation to a compare and `smax`. The JieLi clang 4.0.1 frontend exposes `__builtin_pi32v2_qasl`, which emits `<<<=`. The signed and unsigned 64-bit MAC builtins emit target IR. The R3 code generator rejected both tests with “Cannot select,” so the MAC row uses ordinary C. The synthetic integer gains measure primitives in isolation. [Raw device timings](../build/next-dsp/device-report.txt) · [Benchmark summary](../build/next-dsp/bench-device-v2.log) · [PI32v2 repeat instruction](https://raw.githubusercontent.com/jvitkauskas/pi32v2-isa/main/isa/pi32v2.toml)
+
+### Disassembly audit
+
+Addresses are from the M8.9.22 reference build. The output audits both the dry RAM path and the general FX path. [Reference disassembly](../firmware/build/gravitone.dis)
+
+| Path | Register traffic and repeated work |
+| --- | --- |
+| Dense PM RAM kernel `render_pm_dense` | 80 B local frame beyond saved registers. The sample loop reloads and spills `[sp+76]` at `0x01c031b8` and `0x01c03286`. It reloads a base at `0x01c03234` and spills another live value at `0x01c03246`. Packing several live phase and feedback values into one loop is consuming the registers that could otherwise carry the mix bases. |
+| Moog inlined in `render_sine_ladder` | 40 B local frame. `0x01c014fa–0x01c01500` reloads the coefficient pointer and input drive, `0x01c01504` materializes the sine-table address, and `0x01c0154a–0x01c015ae` repeatedly forms the filter base and reloads coefficients and mode. The resonance test at `0x01c01558` and shape test at `0x01c015a2` use block-invariant inputs on this settled path. State loads and stores inside the cascade are separate from those repeated coefficient loads. |
+| General output chain `output_chain` | 1,836 B local frame for stages and split-worker scratch. The prologue reloads saved arguments at `0x020388b8–0x020388c0`. The Lite branch at `0x020388e0–0x020388ee` copies 128 B of FX controls to adapt a subset. That is once per block when taken. The dry RAM path bypasses this frame. Worker checkpointing and fallback serve replay and are required. |
+| Dry output RAM kernel `output_dry` | 20 B local frame. The loop reloads the literal 0.75 from `[sp+4]` at `0x01c07eae` and the ramp increments from `[sp+12]` and `[sp+8]` at `0x01c07f1a` and `0x01c07f20`. Mono/stereo and limiter specialization could ease the register pressure. The nonlinear limiter division is part of the transfer function. |
+
+The most direct follow-up to the disassembly is to carry steady ladder and PM state in registers over a smaller static kernel, then verify the actual emitted loads and replacement capacity. The compiler flag A/B did not remove the whole bottleneck.
+
+### Hot translation unit compiler A/B
+
+All flags were applied independently to `engine/synth.c`. The table compares held steady blocks at matching sounding loads. D016's eight-note overload in Unsafe generated one xrun on each build and settled at two. At 32 requested dry dense PM notes all four builds settled at 30. The additional replacement runs at the clean boundaries are in the raw log. [Device A/B](../build/next-dsp/flags-device.log)
+
+| Build | C087 Safe 5 | C087 Unsafe 8 | D016 Unsafe 2 | Dense PM Unsafe 30 | RAM code, B |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| M8.9.22 `-O2` | 100,725 | 121,087 | 110,124 | 119,685 | 32,732 |
+| `-O3` | 100,083 | 119,256 | 105,364 | 118,740 | 32,940 |
+| `-ffinite-math-only` | 100,402 | 119,402 | 104,054 | 120,121 | 32,744 |
+| DSP-unit `-flto` | 99,090 | 119,115 | 104,694 | 119,682 | 32,740 |
+
+`-funroll-loops` and `-fno-math-errno` made byte-identical DSP sections and relocations, including RAM code, so a second flash for either cannot test a different DSP implementation. LLVMgold was enabled only for the diagnostic app link. The rest of the app remains native objects, so this is not whole-app LTO. No flag added a clean sounding note across the tested requests. `-O3` exceeds the project’s 32,768 B code target by 172 B. Finite-only math also changes the optimizer’s contract for NaN and infinity. All flags remain at the release defaults.
+
+### Flush, denormals and BSP
+
+Matched loops outside the benchmark case switch measured **14.24 cycles/item** for both normal and subnormal input with multiply and accumulation. Adding `fm_flush` cost **19.28 cycles/item** in both cases, a difference of **5.04 cycles/item**. This detects no penalty for this subnormal multiply-and-accumulate pattern. The test does not establish whether the silicon rounds subnormals to zero internally or how other instructions handle them. `fm_flush` truncates below `1e-20f`, including many normal floats, so dropping it would also change very small DSP tails. A previous switch-based run mixed control overhead into the numbers. Keep the existing flushes.
+
+BSP stock clock is CPU 360 MHz, HSB 180 MHz and LSB 60 MHz. Its startup preserves the bootloader’s flash divider. The BSP records register value 1 for both documented bootloaders. The stock `4_1_0_0` configuration selects quad-output `0x6B`; JieLi documents divider field 1 as divide by two, or a nominal 90 MHz from the 180 MHz HSB. Those are source-derived settings. The installed SFC mode and bus clock were not read live. The bootloader enables XIP caching and fm1-base is configured with zero cache ways reassigned to RAM, leaving its boot-time way masks inherited. No live cache mask readback was taken. The BSP was read only. [BSP clock](../third_party/fm1-base/bsp/chip/fm1_clock.h) · [BSP cache setup](../third_party/fm1-base/bsp/chip/fm1_cache_ram.h) · [Boot hand-off and flash configuration](https://github.com/jvitkauskas/m-bootloader/blob/main/docs/SPEC.md#36-cache-and-xip-setup) · [JieLi clock divider](https://doc.zh-jieli.com/AC79/zh-cn/release_v1.0.3/module_example/system/system_clock.html)
+
+### Adaptive rendering and ring-memory trials
+
+Each prototype was built and run independently. Capacity ranks count held notes that sounded with zero xruns in Unsafe. The repeated three-sine requests included paced replacements and USB audio. Quiet-release diagnostics time the active tail through a low-velocity sustain and note-off. The held-note counter properly reads zero during that particular release window. [Device A/B](../build/next-dsp/trials-device.log) · [Boundary confirmation](../build/next-dsp/confirm-device.log)
+
+| Rank | Trial and device result | Sound or capacity difference |
+| --- | --- | --- |
+| 1 | Bandwidth-based per-voice half rate. Three sine oscillators with static Moog went from **18 to 32** clean sounding notes, with replacements. At 16 notes, 105,719 → 56,822 ticks. The Full-only bright fixture stayed at 16, 105,520 → 105,615 ticks. | Changes eligible sustained notes. The renderer evaluates eligible oscillator and ladder frames at 22.05 kHz and linearly interpolates to 44.1 kHz. This changes phase, spectral images and filter response. |
+| 2, tied | Quiet-release detail. After 16 and 24 note requests, the release windows took 109,245 → 62,181 and 123,243 → 68,698 ticks, with zero xruns. Starting new notes over 16 releasing notes, both builds kept all 8, 12 and 16 requested notes with zero xruns. At 16 new notes the total was 118,390 → 120,248 ticks. | Changes eligible quiet tails below −54 dB per-voice amplitude. Envelope timing and note-off behavior use the existing full-rate update. |
+| 2, tied | Slow global LFO control. Both builds reached 16 sounding notes with zero xruns in the 28-request run. The candidate had one xrun at 32 requested. At lower requests the sounding loads differed. | Holds eligible LFO2–6 sine and triangle outputs at or below 0.4 Hz for two blocks. Their phase keeps advancing at the original rate. The held value and repeated-destination cache can change the audible modulation steps. |
+| 4 | Shared String/Comb rings. Both held 12 String+F1 Comb notes with F3 off. During repeated F3 Comb activation the reference kept 12, and the pooled build kept 11 with zero xruns. | With F3 Comb active, 22 of 24 rings are available to voices. The live ownership change can trim a voice if the patch is already at the shared ring ceiling. |
+
+The bandwidth gate uses the highest enabled oscillator's phase step as a proxy for its highest source frequency. It only admits sustained sine stacks below about 4.19 kHz per oscillator through a settled, undriven, zero-resonance Moog low-pass below about 5.3 kHz. It keeps attacks, release, feedback, moving coefficients, other filter routings and the global half-rate setting on their existing paths. The 16-note comparison saved 46.3% of total block ticks on that fixture. At 32 sounding voices the measured 107,956 ticks leave roughly 22.5% of the nominal block period. The wider dry dense PM fixture held and replaced 30 on both builds with zero xruns. The bright bypass host WAVs matched. The held three-sine host chord's audio null was −35.9 dBFS against a −14.5 dBFS reference. [Reference sine chord](../build/next-dsp/ref-sine.wav) · [Half-rate sine chord](../build/next-dsp/bandwidth-sine.wav)
+
+In the five-pitch test, summed reconstruction-image bands around 22.05 kHz minus each of the three oscillators' frequencies measured −85.6, −65.1, −53.9, −42.3 and −32.5 dBc at MIDI notes 36, 57, 69, 84 and 96. The corresponding Full reference measured −102.9, −102.8, −101.2, −97.9 and −87.7 dBc. The prototype exceeds the M0 −75 dB reference threshold on four pitches. These bands measure reconstruction images with a different fixture from M0's single-oscillator residual test.
+
+Quiet release uses the same half-rate oscillator/filter loop with a per-voice amplitude gate, including basic saw, triangle and pulse candidates. In the host saw tail fixture the null was −100.4 dBFS RMS with an −84.3 dBFS peak from 1.25 to 2.4 seconds. The slow-control host sweep had a −75.7 dBFS null with a 51-count peak on 16-bit PCM. The MIDI-clocked and poly LFO control cases matched bit for bit. [Reference release WAV](../build/next-dsp/ref-saw.wav) · [Quiet-detail WAV](../build/next-dsp/detail-saw.wav) · [Host control and ring comparisons](../build/next-dsp/host-compare.log)
+
+Each adaptive renderer passed a 441,088-frame host run with randomized filter cutoff, resonance, fine tuning and oscillator-model edits across repeated sustain and note-off. Peak raw voice sums were 2.94 and 2.93, within the test's pre-limiter bound, with DC magnitude below 0.006. The normal host suite, app build, web emulator build, installer tests and patch-manager tests passed.
+
+The pooled build reuses the last two voice rings for F3 when its Comb is active. Each int16 ring is 2,048 samples, so two fewer rings reclaim **8,192 B**. Linker pool use was 275,340 → 267,148 B, with packed SRAM use 466,148 → 457,956 B and free SRAM 8,988 → 17,180 B including the reserve. Existing ring histories are copied when a surviving voice must migrate to make room. Two eight-note host fixtures matched bit for bit with F3 idle and while F3 was switched on and off. The bandwidth and quiet-release variants each used 384 B more SRAM, with 8,604 B free, and slow control used 144 B more, with 8,844 B free. All four used 32,732 B of RAM code.
+
+Keep the adaptive paths and shared pool available as separate diagnostic builds. The only held-capacity winner changes patch sound, and sharing the rings can remove a sounding note. The release defaults remain selected. Reproduce the variants with `tools/build_hot_variants.py` and the integer test with `tools/build_dsp_bench.py --primitives`.
+
+## PM and Moog register allocation trial
+
+Two app-only candidates keep the M8.9.22 sample rate, oscillator math, filter equations, state rounding and allocator. Dense PM keeps its three phase words and final F1 output local until the kernel returns. The single-sine Moog candidate keeps its four filter states local until the voice block returns. Both are off by default.
+
+| JieLi build | RAM code, B | Free packed SRAM, B | Static disassembly of affected loop |
+| --- | ---: | ---: | --- |
+| M8.9.22 control | 32,732 | 8,988 | Dense PM 357 instruction sites, 36 stack references, 44 other load sites. Sine/Moog 249, 18 and 30. |
+| Dense PM local phase | 32,672 | 9,052 | Dense PM 352 instruction sites, 43 stack references, 39 other load sites. |
+| Sine/Moog local filter state | 32,760 | 8,956 | Sine/Moog 242 instruction sites, 29 stack references, 19 other load sites. |
+
+The counts describe the code between the main sample-loop back edge and its target. Some branches are mutually exclusive. Counts are therefore shorthand for layout and spill pressure, not executed instruction counts. The first PM attempt made both phase and filter state local, then emitted 61 stack references in the dense loop and reached 32,844 B of RAM code. Restrict qualifiers alone yielded the control's layout. Keeping only the phase words and final tap gave the smaller build, with more stack references still visible in the dense loop.
+
+The native host check measured the median of five 2,200-block runs with 12 voices and 256 frames per block. The PM candidate measured 106.58 → 105.98 µs with zero resonance and 179.03 → 178.88 µs with resonance 61. The Moog candidate measured 71.74 → 68.80 µs with zero resonance and 159.72 → 160.39 µs with resonance 61. These are native host figures. Cycle cost on JieLi and held notes at zero xruns still need the authorized device A/B. [Host timing](../build/register-pass/host-timing-final.log)
+
+Seven matched host renders were PCM-identical through attacks, replacement, release, cutoff and filter-mode edits, and PM edits. They included sparse PM, dense PM, dense PM with Plate and spread unison. The PM trial also passed worker rollback and Plate/Hall replay with F3 fallback. The host suite, web emulator, installer, and patch-manager tests passed. Rebuild the separate packages with `tools/build_hot_variants.py pm-registers` and `tools/build_hot_variants.py moog-registers`. [PCM comparisons](../build/register-pass/host-compare.log) · [Worker replay](../build/register-pass/host-replay.log)
+
+### Brief FM-1 A/B
+
+Full 44.1 kHz, Unsafe, USB audio active. The dense PM candidate settled at 29 sounding notes at both 30 and 32 requested. M8.9.22 held and replaced 30. The PM candidate took 123,007 ticks at 29 sounding notes on the 30-request run, compared with 119,083 ticks at 30 sounding notes on the reference. All runs had zero xruns and worker failures.
+
+The Moog candidate held and replaced the same 32 dry notes and 20 resonant notes as the reference. At those loads, held block timings went from 86,706 to 84,911 dry ticks and from 66,820 to 61,948 ticks at resonance 61. The corresponding replacement intervals went from 86,232 to 84,525 and from 67,036 to 62,055 ticks. The brief A/B established timing savings for Moog at matched loads. [Device log](../build/register-pass/device.log)
+
+### M8.9.23 Gravitone Prism
+
+Build 0D65DEA0 enables the tested single-sine Moog optimization. The renamed app uses 531,532 B of flash, including the native 240×240 RGB565 splash, and 466,132 B of packed SRAM. RAM code is 32,760 B, with 9,004 B free including the 8,192 B reserve. The performance figures above come from the matched Moog device A/B. The new image passed the host and web builds.
+
+## M8.9.24 Rectified Sine and Shared Noise
+
+Rectified Sine uses one existing sine evaluation, a positive half-wave clamp and subtraction of the waveform mean. A coherent host FFT at 65.9, 219.4, 440.1, 2,092.8 and 10,451.7 Hz measured residual alias energy of −82.1, −66.6, −57.7, −37.7 and −21.0 dBc, below the −17 dBc test threshold. The raw mean was approximately −0.000004 at all five pitches.
+
+Shared Noise is off by default. When set to White, the primary core produces a separate 8-bit White Noise stream for each active oscillator position. Both render lanes read the streams, and each voice still applies its own filter and envelope. A voice that is crossfading or receiving oscillator FM or XMOD uses the existing independent noise path. Pink, Pink Fast, Brown and the separate Noise section keep the existing renderer. No cycle or polyphony gain is established on the FM-1 yet.
+
+Build 7B43CC7F uses 534,172 B of app flash and 466,928 B of packed SRAM. The shared streams use 768 B of pool storage. RAM code is 32,760 B, with 8,208 B free including the 8,192 B reserve. Legacy Square and independent White reference renders matched bit for bit in the checked fixtures. The simulator held eight notes on Saw plus Shared White at both rates.
+
+## M8.9.25 Device settings
+
+Build E8079566 uses 532,156 B of app flash and 466,132 B of packed SRAM. Removing Shared Noise restores its 768 B pool allocation. RAM code is 32,760 B, with 9,004 B free including the 8,192 B reserve. The simulator enforced 3-, 5-, and 6-voice ceilings, restored all eight Device choices after SAVE and reboot, and applied the new defaults when loading an older firmware’s saved flash image while retaining its saved knob acceleration.
+
+## Six-voice target
+
+Use six sounding voices in Unsafe for release performance comparisons. Record effective notes and xruns separately. Take a lower-count reading only as context when a patch cannot sustain six notes. The public ceiling tops out at eight voices.
+
+### Fixed output costs
+
+Baseline on the B36014 FM-1 at 360 MHz, Full 44.1 kHz with 256-frame blocks. Values are 24 MHz timer ticks. Each isolated stage uses the Full FX and inline routing settings to expose its cost without Lite or the FX Pipeline. The ALSA capture device was unavailable on this first run. The later candidate comparisons opened it under the renamed USB card.
+
+| Output path | Idle output ticks | Six-voice output ticks | Six-voice increase over dry | Six-voice total ticks |
+| --- | ---: | ---: | ---: | ---: |
+| Dry | 1,739 | 1,765 | 0 | 18,957 |
+| Chorus | 13,617 | 13,989 | 12,224 | 31,872 |
+| Phaser | 9,597 | 9,610 | 7,845 | 26,888 |
+| Delay | 9,804 | 10,306 | 8,541 | 27,985 |
+| Classic reverb | 11,280 | 11,596 | 9,831 | 29,332 |
+| Compressor | 7,076 | 7,786 | 6,021 | 25,461 |
+| F3 | 9,969 | 10,762 | 8,997 | 28,117 |
+| Distortion | 10,380 | 10,871 | 9,106 | 28,021 |
+| Full chain | 48,411 | 50,100 | 48,335 | 69,896 |
+
+Dry output accounts for about 9% of the light fixture’s total. With the full chain, the output stage accounts for about 72%. Initial matched six-note Bank D captures measured D006 at 109,559 ticks, D007 at 79,913, D008 at 73,307 and D011 at 94,663, all with zero xruns. D009 varied between three and six notes. D010, D012 and D016 xrunned and backed off. D013 held one with its arp, and D014 and D015 settled at two. [Baseline log](../build/six-voice/base.log)
+
+The six-note dry, dense PM and 42-send baselines all reported a 3/3 lane split. The old dense-PM worker bias requires at least 21 copies and is outside the public ceiling. The 16-frame oscillator tiles already live outside RAM code. Turning them off changes flash cost but does not free RAM code. The dense PM flash-placement candidate frees 1,524 B of RAM code at link time. Its sound and device timing are separate checks.
+
+### Six-note candidate A/B
+
+All times below are total block ticks at matched load unless identified as control or output ticks. The candidate runs used USB audio capture, Full FX and inline routing. The release’s Lite+Merge, Fast clip and Pipeline defaults select different paths in some cases.
+
+| Candidate | Held-note result | Selection |
+| --- | --- | --- |
+| Shared modulation contributions | Six notes through the 42-send fixture, 48,073 → 47,198 total and 5,938 → 5,242 control ticks, zero xruns. Host PCM matched. | Enable. |
+| ADAA state reuse | Six notes with Hard distortion, 28,616 → 28,584 total and 10,991 → 10,752 output ticks, zero xruns. | Keep diagnostic. The total difference was 32 ticks, and this trial used Reference clip. |
+| Post-fade continuation | Both builds held six through the model edits with zero xruns. Patch edits reset the counters, so the sampled intervals did not give comparable transition ticks. | Keep the existing Safe-only selection. |
+| Reverb frame groups | Six notes, Classic 38,681 → 39,422, Plate 52,693 → 52,439, Hall 46,562 → 45,682, zero xruns. | Keep diagnostic. Costs varied by model. |
+| FX overlap | Six notes, Plate 51,772 → 43,216 and Hall 46,553 → 38,470, zero xruns. With F3 and distortion, Plate 63,852 → 64,338 and Hall 57,706 → 61,430. The no-front overlap host render differed by one 16-bit PCM count. | Keep diagnostic under the exact-audio requirement. |
+| Forced alternating split | Six notes, dry 19,440 → 18,878, dense PM 28,827 → 28,749, and 42 sends 47,926 → 48,096, zero xruns. The reference already split 3/3 on all three. | Keep the existing scheduler. |
+| Mixed feedback fallback | Six notes on the sparse mixed-send fixture, 91,114 → 89,258 held and 94,251 → 81,058 during replacement. Zero xruns and PCM matched. | Enable. Dense all-sine mixed PM/XMOD already uses another kernel. |
+| Diode/Biquad stereo specialization | Six notes, 60,919 → 48,097 held and 61,414 → 49,180 during replacement. Zero xruns and PCM matched. D016 settled at two with one xrun on each build at a request of six. | Enable. |
+| Oscillator tiles off | Six notes on triple Supersaw, 101,558 → 113,458 with zero xruns. RAM code stayed at 32,760 B. | Keep tiles. |
+| Dense PM in flash | RAM code 32,760 → 31,236 B. Dry dense PM fell from 29,057 to 28,484 ticks, while Hall rose from 46,312 to 47,599. Plate and Hall replacements also took longer. Zero xruns and host PCM matched. | Keep the RAM placement. |
+
+[Candidate log](../build/six-voice/ab.log) · [Fallback and RAM placement log](../build/six-voice/extra.log) · [Mixed baseline](../build/six-voice/mixed-light-ref.log) · [Host audio comparisons](../build/six-voice/host-ab.log)
+
+### M8.9.26 release verification
+
+Build 66A46C96 uses 533,468 B of app flash and 466,132 B of packed SRAM. RAM code remains 32,760 B, with 9,004 B free including the reserve. With the shipped Lite+Merge, Fast clip and Pipeline defaults, the installed release held and replaced six notes on the dry, 42-send, D006, D007, D008 and D011 fixtures. All twelve runs had zero xruns and zero worker failures. Held block ticks were 18,567 dry, 46,190 for 42 sends, 106,049 on D006, 80,391 on D007, 73,535 on D008 and 97,682 on D011. The release readback verified B005, the fresh Device defaults, the saved settings file and all four banks. [Installed release log](../build/six-voice/release.log)
+
+## M8.9.27 Slim model set
+
+The build uses 512,924 B of app flash and 459,568 B of packed SRAM, down by 20,544 B and 6,564 B from M8.9.26. The Classic-only ring pool is 3,584 B smaller. RAM code remains 32,760 B, with 15,568 B of packed SRAM free including the reserve. Six-note host renders matched M8.9.26 bit for bit for Classic and for legacy Square translated to fixed-width Pulse. The memory savings come from the firmware build. Six-voice CPU savings remain unmeasured on the device.
+
+## M8.9.30 Chord strum
+
+Build E76D0110 uses 513,308 B of app flash and 459,584 B of packed SRAM. Total RAM code is 32,760 B, with 15,552 B of SRAM free including the reserve. Strum schedules note events in the panel input loop and adds no oscillator, filter or FX work per sample. Device timing and xruns remain unmeasured.

@@ -10,3 +10,7 @@ expect panel_fixture.1 1
 shot panel-percent.png
 expect panel_fixture.2 1
 shot panel-enum.png
+expect panel_fixture.5 1
+shot panel-enum-partial.png
+expect panel_fixture.6 1
+shot panel-enum-full.png

@@ -130,6 +130,53 @@ static inline float diode_step(float input, float state[4], const struct prism_f
     return p->mode == 3 ? tap[1] : tap[3];
 }
 
+#if PRISM_PERF_DIODE
+struct diode_run {
+    float z[4], g[4], complement[4];
+    float drive, feedback, feedback_gain;
+    int mode;
+};
+
+static inline void diode_retune(struct diode_run *run, const struct prism_filter *p)
+{
+    run->drive = p->drive * (1.0f + 0.45f * p->resonance);
+    run->feedback = p->feedback;
+    run->feedback_gain = p->feedback_gain;
+    run->mode = p->mode;
+    for (unsigned i = 0; i < 4; i++) {
+        run->g[i] = p->g[i];
+        run->complement[i] = 1.0f - p->g[i];
+    }
+}
+
+static inline struct diode_run diode_begin(const struct prism_filter *p, const float z[4])
+{
+    struct diode_run run;
+    diode_retune(&run, p);
+    for (unsigned i = 0; i < 4; i++)
+        run.z[i] = z[i];
+    return run;
+}
+
+static inline float diode_run_step(struct diode_run *run, float input)
+{
+    float rest = 0.0f;
+    for (unsigned i = 0; i < 4; i++)
+        rest = run->complement[i] * run->z[i] + run->g[i] * rest;
+    float u = ladder_input(run->drive * input - run->feedback * rest, run->feedback_gain, 0.16f);
+    float tap[4], y = u;
+    for (unsigned i = 0; i < 4; i++) {
+        float correction = run->g[i] * (y - run->z[i]);
+        y = run->z[i] + correction;
+        run->z[i] = fm_flush(y + correction);
+        tap[i] = y;
+    }
+    if (run->mode == 2)
+        return u - 3.0f * tap[0] + 3.0f * tap[1] - tap[2];
+    return run->mode == 3 ? tap[1] : tap[3];
+}
+#endif
+
 static inline __attribute__((always_inline)) float svf_step(float input, float z[2], float g, float q, float inv, float *low)
 {
     float band = (z[0] + g * (input - z[1])) * inv;
@@ -146,6 +193,23 @@ static void filter_reset(struct prism_filter_state *s, const struct prism_filter
         *s = (struct prism_filter_state){.delay = s->delay, .model_tag = tag, .position = p->position};
 }
 
+static inline float comb_read(const int16_t *ring, unsigned head, unsigned delay, float fraction)
+{
+    unsigned i = (head - delay) & (PRISM_COMB - 1u);
+    float a = (float)ring[i], b = (float)ring[(i - 1u) & (PRISM_COMB - 1u)];
+    return (a + fraction * (b - a)) * (2.0f / 32768.0f);
+}
+
+static inline float comb_write(int16_t *ring, unsigned head, float *low, float input,
+                               float delayed, float damping, float polarity, float resonance)
+{
+    *low = fm_flush(*low + damping * (delayed - *low));
+    float wet = *low * polarity;
+    float write = bounded(input + resonance * wet, -1.999f, 1.999f);
+    ring[head] = (int16_t)(write * 16384.0f);
+    return 0.62f * (input + wet);
+}
+
 static inline float filter_sample(struct prism_filter_state *s, const struct prism_filter *p, float input)
 {
     if (p->model <= PRISM_POLYVOX)
@@ -156,20 +220,14 @@ static inline float filter_sample(struct prism_filter_state *s, const struct pri
         if (!s->delay)
             return input;
         unsigned n = (unsigned)p->delay;
-        float delayed = 0.0f;
-        if (s->fill > n) {
-            unsigned i = (s->head - n) & (PRISM_COMB - 1u);
-            float a = (float)s->delay[i], b = (float)s->delay[(i - 1u) & (PRISM_COMB - 1u)];
-            delayed = (a + (p->delay - (float)n) * (b - a)) * (2.0f / 32768.0f);
-        }
-        s->z[0] = fm_flush(s->z[0] + (0.65f - 0.60f * p->shape) * (delayed - s->z[0]));
-        float wet = s->z[0] * (p->mode == 2 ? -1.0f : 1.0f);
-        float write = bounded(input + p->resonance * 0.95f * wet, -1.999f, 1.999f);
-        s->delay[s->head] = (int16_t)(write * 16384.0f);
+        float delayed = s->fill > n ? comb_read(s->delay, s->head, n, p->delay - (float)n) : 0.0f;
+        float output = comb_write(s->delay, s->head, &s->z[0], input, delayed,
+                                  0.65f - 0.60f * p->shape, p->mode == 2 ? -1.0f : 1.0f,
+                                  p->resonance * 0.95f);
         s->head = (s->head + 1u) & (PRISM_COMB - 1u);
         if (s->fill < PRISM_COMB)
             s->fill++;
-        return 0.62f * (input + wet);
+        return output;
     }
     if (p->model == PRISM_VOWEL) {
         float result = 0.0f;

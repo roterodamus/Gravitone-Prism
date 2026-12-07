@@ -3,7 +3,7 @@
 """Check simulator/renderer WAVs and measure the pure C synthesis paths."""
 from array import array
 import cmath
-from ctypes import CDLL, POINTER, byref, c_float, c_int, c_uint
+from ctypes import CDLL, POINTER, byref, c_float, c_int, c_int32, c_uint
 import math
 import os
 from pathlib import Path
@@ -111,6 +111,44 @@ def compile_probe(build):
     return probe
 
 
+def test_fx_variants(probe, out):
+    probe.probe_fx_variant.argtypes = [c_uint, c_uint, c_uint, POINTER(c_int32), c_uint]
+    probe.probe_fx_variant.restype = None
+    blocks = 256
+    render = c_int32 * (2 * 256 * blocks)
+    for parallel in (0, 1):
+        reference, candidate = render(), render()
+        probe.probe_fx_variant(0, parallel, blocks, reference, 0)
+        for flags in (1, 3, 33, 257, 513, 769):
+            probe.probe_fx_variant(flags, parallel, blocks, candidate, 0)
+            assert bytes(candidate) == bytes(reference), (parallel, flags)
+        probe.probe_fx_variant(1, parallel, blocks, candidate, 80)
+        assert bytes(candidate) == bytes(reference), (parallel, "compressor and limiter")
+        for flags, diagnostic, options in ((17, 0, 1), (1, 81, 2), (1, 80, 4), (1, 82, 6)):
+            expected = render()
+            probe.probe_fx_variant(flags, parallel, blocks, expected, diagnostic)
+            probe.probe_fx_variant(1, parallel, blocks, candidate, 100 + options)
+            assert bytes(candidate) == bytes(expected), (parallel, options)
+        if not parallel:
+            peak = max(map(abs, reference))
+            assert peak > 10000 and peak <= 8388607
+            for flags, name in ((0, "reference"), (5, "int16"), (9, "halfband"),
+                                (17, "block-lfo"), (65, "shared-decimator"), (1, "lite")):
+                probe.probe_fx_variant(flags, parallel, blocks, candidate, 81 if name == "lite" else 0)
+                assert max(map(abs, candidate)) <= 8388607
+                if flags:
+                    ratio = (sum((a - b) ** 2 for a, b in zip(candidate, reference))
+                             / sum(b * b for b in reference))
+                    assert ratio > 0
+                    print(f"FX {name} residual {10 * math.log10(ratio):.1f} dB")
+                with wave.open(str(out / f"fx-{name}.wav"), "wb") as wav:
+                    wav.setparams((2, 2, RATE, 0, "NONE", "not compressed"))
+                    samples = array("h", (v >> 8 for v in candidate))
+                    if sys.byteorder != "little":
+                        samples.byteswap()
+                    wav.writeframes(samples.tobytes())
+    print("FX block dispatch, tap hoisting and RAM phaser match the reference output exactly.")
+
 def report_cost(probe):
     print("Host DSP ns/frame | TSC ticks/frame")
     cases = [
@@ -133,6 +171,10 @@ if __name__ == "__main__":
     out = Path(sys.argv[1]).resolve()
     test_wav_files(out)
     dsp = compile_probe(out)
+    test_fx_variants(dsp, out)
+    assert dsp.probe_fx2_fusion() == 0
+    reverb = dsp.probe_reverb_models()
+    assert reverb == 0, reverb
     assert dsp.probe_voice_allocation() == 0
     assert dsp.probe_churn() == 0
     shared = dsp.probe_m83_unison()
@@ -142,9 +184,14 @@ if __name__ == "__main__":
     assert fm_profile == 0, fm_profile
     assert dsp.probe_pm_feedback() == 0
     assert dsp.probe_sine_xmod() == 0
+    options = dsp.probe_pm_and_clip_options()
+    assert options == 0, options
     voice_blocks = dsp.probe_ram_voice_blocks()
     assert voice_blocks == 0, voice_blocks
-    assert dsp.probe_split_output() == 0
+    trial_voice_blocks = dsp.probe_m89_voice_blocks()
+    assert trial_voice_blocks == 0, trial_voice_blocks
+    split_output = dsp.probe_split_output()
+    assert split_output == 0, split_output
     ram_render = dsp.probe_ram_render()
     assert ram_render == 0, ram_render
     assert dsp.probe_filter(0, 60, 45, 20, 110) > 10 * dsp.probe_filter(0, 60, 45, 20, 8000)

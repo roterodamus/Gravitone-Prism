@@ -87,30 +87,42 @@ static PRISM_HOT unsigned render_sparse_pm(struct prism_voice *v,
     return i;
 }
 
-static int try_sparse_pm(struct prism_voice *v, const struct prism_render_params *p,
-    struct model_frame *f, struct prism_filter *filter, float *mix, float *right,
-    unsigned frames, float pitch, struct prism_profile *profile)
+int prism_sparse_pm_supported(const struct prism_render_params *p, const struct prism_voice *v)
 {
     if (!p->coupled || p->route != PRISM_SINGLE || p->filter[0].model != PRISM_MOOG ||
         p->filter[0].fm_src || p->filter[0].drift || (!p->filter[0].key && !p->filter[0].env_amt) ||
         (p->filter_env && p->filter_adsr.extended) || p->amp_adsr.extended ||
         !PRISM_OPT_ENABLED(OPT_SINE) || !PRISM_OPT_ENABLED(OPT_CUTOFF))
         return 0;
-    for (unsigned k = 0; k < 3; k++)
-        if ((p->enabled & (1u << k)) && (v->osc[k].wave != PRISM_SINE || v->osc[k].fade ||
-            v->osc[k].dc != 0.0f || p->xmod_osc[k]))
+    if (v && (v->stage == PRISM_IDLE || v->tail != 0.0f || v->glide_elapsed < v->glide_total))
+        return 0;
+    for (unsigned k = 0; k < PRISM_OSCS; k++)
+        if ((p->enabled & (1u << k)) && (p->waves[k] != PRISM_SINE || p->xmod_osc[k] ||
+            (v && ((v->osc[k].wave && v->osc[k].wave != PRISM_SINE) ||
+                   v->osc[k].fade || v->osc[k].dc != 0.0f))))
             return 0;
+    return 1;
+}
+
+static int try_sparse_pm(struct prism_voice *v, const struct prism_render_params *p,
+    struct model_frame *f, struct prism_filter *filter, float *mix, float *right,
+    unsigned frames, float pitch, struct prism_profile *profile)
+{
+    if (!prism_sparse_pm_supported(p, v))
+        return 0;
     if (p->filter_env)
         prism_contour_gate(&v->filter_env, 0, v->stage != PRISM_RELEASE);
-    uint32_t mark = profile ? profile->clock() : 0;
+    uint32_t mark = profile && profile->clock ? profile->clock() : 0;
     unsigned rendered = PRISM_HOT_CALL(render_sparse_pm)(v, p, f, filter, mix, right, frames, pitch * p->sub_step);
     for (unsigned k = 0; k < 3; k++)
         if (f[k].pm_step)
             v->osc[k].phase = (float)(f[k].pm_phase >> 8) * (1.0f / 16777216.0f);
     if (profile) {
         profile->kernel_blocks++;
-        profile->fast_samples += rendered;
-        profile->fast_ticks += profile->clock() - mark;
+        if (profile->clock) {
+            profile->fast_samples += rendered;
+            profile->fast_ticks += profile->clock() - mark;
+        }
     }
     return 1;
 }

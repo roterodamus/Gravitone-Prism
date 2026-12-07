@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
-name = "Gravitone"
+name = "Gravitone Prism"
+title = "Gravitone Prism"
 id_prefix = "FM-1_8488"
 usb_manufacturer = "Gravitone"
-usb_product = "Gravitone"
+usb_product = "Gravitone Prism"
 words = "words.tsv"
 o2 = ["engine/synth.c"]
 o2_cflags = ["-DPRISM_DEVICE_DSP"]
@@ -17,7 +18,7 @@ cpu2 = true
 cpu2_fallback = true
 cpu2_stack = 4096
 licence = "GPL-3.0-only"
-author = "Gravitone contributors"
+author = "Roterodamus and Gravitone contributors"
 tagline = "An original synthesizer for the FM-1"
-description = "M8.8 polyphonic synthesizer with Unsafe startup guard, a dual-core voice engine and four patch banks."
+description = "Gravitone Prism beta with eight oscillator models, six voices by default, chord strum and four patch banks."
 tags = ["synth"]

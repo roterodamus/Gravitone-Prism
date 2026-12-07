@@ -4,7 +4,9 @@ static struct prism_fx_config active_fx;
 
 static struct prism_fx_config read_fx(const int32_t *v, uint32_t midi_clock)
 {
-    struct prism_fx_config p = {0};
+    static const unsigned options[] = {0, PRISM_FX_BLOCK_LFO, PRISM_FX_LITE,
+        PRISM_FX_LITE | PRISM_FX_MERGE_COMP, PRISM_FX_MERGE_COMP};
+    struct prism_fx_config p = {.options = options[v[PARAM_GLOBAL_FX_PERF]]};
     if (v[PARAM_CHORUS_MIX] || values[PARAM_CHORUS_MIX]) {
         p.mask |= PRISM_FX_CHORUS;
         p.chorus_mix = (float)v[PARAM_CHORUS_MIX] * 0.01f;
@@ -42,6 +44,8 @@ static struct prism_fx_config read_fx(const int32_t *v, uint32_t midi_clock)
         p.reverb_half_damp = 1.0f - fm_sqrtf(1.0f - p.damp);
 #endif
         p.pre = (float)v[PARAM_REVERB_PRE] * 11.025f;
+        p.classic_decay_offset = 0.003f * (float)(v[PARAM_REVERB_DECAY] - 55);
+        p.decay = 0.01f * (float)v[PARAM_REVERB_DECAY];
     }
     if (v[PARAM_COMP_ON]) {
         p.mask |= PRISM_FX_COMP;
@@ -66,7 +70,8 @@ static unsigned fx_cost(const struct prism_fx_config *p)
     if (mask & PRISM_FX_DELAY)
         cost += 5;
     if (mask & PRISM_FX_REVERB)
-        cost += 7;
+        cost += p->reverb_model == PRISM_REVERB_HALL ? 16u :
+            p->reverb_model == PRISM_REVERB_PLATE ? 17u : 7u;
     if (mask & PRISM_FX_COMP)
         cost += 4;
     return cost;

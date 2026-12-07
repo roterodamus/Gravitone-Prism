@@ -56,6 +56,7 @@ Never hand-write a parameter in two places.
    effect, and the max voice count that fits in the audio block at 360 MHz (both cores) with and without FM coupling. Every feature
    declares its cost. If the full spec does not fit, apply the degradation rules in SPEC section 11, never silently drop features:
    record what was cut or made optional.
+   Benchmark at six sounding voices by default and gate any promotion on lower ticks at matched load with zero xruns. The public voice ceiling is eight. Separate fixed output cost from voice work.
 3. Everything that can be tested without the device must be: host renderer, scripted UI tests via fm1-base's host simulator,
    web emulator build (`tools/build.py --web`). The human's time is only for sound quality, feel, Bluetooth, flashing and CPU headroom.
 4. Safety first on the device: a watchdog-safe audio loop, output limiter before the DAC, parameter clamping, NaN/denormal guards,

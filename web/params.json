@@ -306,30 +306,18 @@
       "name": "MODEL",
       "group": "OSC 1",
       "min": 0,
-      "max": 19,
+      "max": 7,
       "default": 0,
       "unit": "",
       "enum": [
         "SINE",
         "TRI",
         "SAW",
-        "SQUARE",
         "PULSE",
         "SAW BLEND",
-        "FM 2OP",
-        "PHASE DIST",
-        "FOLD",
-        "HARD SYNC",
-        "WHITE",
-        "PINK",
-        "PINK FAST",
-        "BROWN",
-        "STRING",
-        "SUPERSAW",
         "FORMANT",
-        "EVO WALKER",
-        "EVO TABLE",
-        "EVO FB"
+        "STRING",
+        "FM 2OP"
       ],
       "mod": 0,
       "page": 6,
@@ -380,16 +368,16 @@
     {
       "id": 25,
       "key": "OSC1_WIDTH",
-      "name": "OSC1",
-      "group": "OSC WIDTH",
+      "name": "WIDTH",
+      "group": "OSC 1 SHP",
       "min": 5,
       "max": 95,
       "default": 50,
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 9,
-      "knob": 1
+      "page": 0,
+      "knob": 0
     },
     {
       "id": 29,
@@ -397,30 +385,18 @@
       "name": "MODEL",
       "group": "OSC 2",
       "min": 0,
-      "max": 19,
+      "max": 7,
       "default": 0,
       "unit": "",
       "enum": [
         "SINE",
         "TRI",
         "SAW",
-        "SQUARE",
         "PULSE",
         "SAW BLEND",
-        "FM 2OP",
-        "PHASE DIST",
-        "FOLD",
-        "HARD SYNC",
-        "WHITE",
-        "PINK",
-        "PINK FAST",
-        "BROWN",
-        "STRING",
-        "SUPERSAW",
         "FORMANT",
-        "EVO WALKER",
-        "EVO TABLE",
-        "EVO FB"
+        "STRING",
+        "FM 2OP"
       ],
       "mod": 0,
       "page": 7,
@@ -471,16 +447,16 @@
     {
       "id": 33,
       "key": "OSC2_WIDTH",
-      "name": "OSC2",
-      "group": "OSC WIDTH",
+      "name": "WIDTH",
+      "group": "OSC 2 SHP",
       "min": 5,
       "max": 95,
       "default": 50,
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 9,
-      "knob": 2
+      "page": 0,
+      "knob": 0
     },
     {
       "id": 37,
@@ -488,30 +464,18 @@
       "name": "MODEL",
       "group": "OSC 3",
       "min": 0,
-      "max": 19,
+      "max": 7,
       "default": 0,
       "unit": "",
       "enum": [
         "SINE",
         "TRI",
         "SAW",
-        "SQUARE",
         "PULSE",
         "SAW BLEND",
-        "FM 2OP",
-        "PHASE DIST",
-        "FOLD",
-        "HARD SYNC",
-        "WHITE",
-        "PINK",
-        "PINK FAST",
-        "BROWN",
-        "STRING",
-        "SUPERSAW",
         "FORMANT",
-        "EVO WALKER",
-        "EVO TABLE",
-        "EVO FB"
+        "STRING",
+        "FM 2OP"
       ],
       "mod": 0,
       "page": 8,
@@ -562,16 +526,16 @@
     {
       "id": 41,
       "key": "OSC3_WIDTH",
-      "name": "OSC3",
-      "group": "OSC WIDTH",
+      "name": "WIDTH",
+      "group": "OSC 3 SHP",
       "min": 5,
       "max": 95,
       "default": 50,
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 9,
-      "knob": 3
+      "page": 0,
+      "knob": 0
     },
     {
       "id": 45,
@@ -584,7 +548,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 17,
+      "page": 16,
       "knob": 1
     },
     {
@@ -598,7 +562,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 10,
+      "page": 9,
       "knob": 1
     },
     {
@@ -612,7 +576,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 10,
+      "page": 9,
       "knob": 2
     },
     {
@@ -626,7 +590,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 10,
+      "page": 9,
       "knob": 3
     },
     {
@@ -640,7 +604,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 10,
+      "page": 9,
       "knob": 4
     },
     {
@@ -654,7 +618,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 11,
+      "page": 10,
       "knob": 1
     },
     {
@@ -668,7 +632,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 11,
+      "page": 10,
       "knob": 2
     },
     {
@@ -682,7 +646,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 11,
+      "page": 10,
       "knob": 3
     },
     {
@@ -696,7 +660,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 11,
+      "page": 10,
       "knob": 4
     },
     {
@@ -710,7 +674,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 12,
+      "page": 11,
       "knob": 1
     },
     {
@@ -724,7 +688,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 12,
+      "page": 11,
       "knob": 2
     },
     {
@@ -738,7 +702,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 12,
+      "page": 11,
       "knob": 3
     },
     {
@@ -752,7 +716,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 12,
+      "page": 11,
       "knob": 4
     },
     {
@@ -769,7 +733,7 @@
         "PULSE"
       ],
       "mod": 0,
-      "page": 13,
+      "page": 12,
       "knob": 1
     },
     {
@@ -786,7 +750,7 @@
         "-2"
       ],
       "mod": 0,
-      "page": 13,
+      "page": 12,
       "knob": 2
     },
     {
@@ -800,7 +764,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 13,
+      "page": 12,
       "knob": 3
     },
     {
@@ -814,7 +778,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 13,
+      "page": 12,
       "knob": 4
     },
     {
@@ -828,7 +792,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 14,
+      "page": 13,
       "knob": 1
     },
     {
@@ -842,7 +806,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 14,
+      "page": 13,
       "knob": 2
     },
     {
@@ -861,7 +825,7 @@
         "SUB X 1"
       ],
       "mod": 0,
-      "page": 15,
+      "page": 14,
       "knob": 1
     },
     {
@@ -875,7 +839,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 15,
+      "page": 14,
       "knob": 2
     },
     {
@@ -889,7 +853,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 15,
+      "page": 14,
       "knob": 3
     },
     {
@@ -910,7 +874,7 @@
         "UNI MONO"
       ],
       "mod": 0,
-      "page": 16,
+      "page": 15,
       "knob": 1
     },
     {
@@ -924,7 +888,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 16,
+      "page": 15,
       "knob": 2
     },
     {
@@ -938,7 +902,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 16,
+      "page": 15,
       "knob": 3
     },
     {
@@ -952,7 +916,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 16,
+      "page": 15,
       "knob": 4
     },
     {
@@ -970,7 +934,7 @@
         "QUIETEST"
       ],
       "mod": 0,
-      "page": 17,
+      "page": 16,
       "knob": 2
     },
     {
@@ -984,7 +948,7 @@
       "unit": "ms",
       "enum": [],
       "mod": 1,
-      "page": 18,
+      "page": 17,
       "knob": 1
     },
     {
@@ -1001,7 +965,7 @@
         "LEGATO"
       ],
       "mod": 0,
-      "page": 18,
+      "page": 17,
       "knob": 2
     },
     {
@@ -1020,7 +984,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 18,
+      "page": 17,
       "knob": 3
     },
     {
@@ -1034,7 +998,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 18,
+      "page": 17,
       "knob": 4
     },
     {
@@ -1048,7 +1012,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 19,
+      "page": 18,
       "knob": 1
     },
     {
@@ -1062,7 +1026,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 19,
+      "page": 18,
       "knob": 2
     },
     {
@@ -1076,7 +1040,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 19,
+      "page": 18,
       "knob": 3
     },
     {
@@ -1090,7 +1054,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 17,
+      "page": 16,
       "knob": 3
     },
     {
@@ -1104,7 +1068,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 20,
+      "page": 19,
       "knob": 1
     },
     {
@@ -1118,7 +1082,7 @@
       "unit": "deg",
       "enum": [],
       "mod": 0,
-      "page": 20,
+      "page": 19,
       "knob": 2
     },
     {
@@ -1136,7 +1100,7 @@
         "FREE"
       ],
       "mod": 0,
-      "page": 20,
+      "page": 19,
       "knob": 3
     },
     {
@@ -1150,7 +1114,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 21,
+      "page": 20,
       "knob": 1
     },
     {
@@ -1164,7 +1128,7 @@
       "unit": "deg",
       "enum": [],
       "mod": 0,
-      "page": 21,
+      "page": 20,
       "knob": 2
     },
     {
@@ -1182,7 +1146,7 @@
         "FREE"
       ],
       "mod": 0,
-      "page": 21,
+      "page": 20,
       "knob": 3
     },
     {
@@ -1196,7 +1160,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 22,
+      "page": 21,
       "knob": 1
     },
     {
@@ -1210,7 +1174,7 @@
       "unit": "deg",
       "enum": [],
       "mod": 0,
-      "page": 22,
+      "page": 21,
       "knob": 2
     },
     {
@@ -1228,7 +1192,7 @@
         "FREE"
       ],
       "mod": 0,
-      "page": 22,
+      "page": 21,
       "knob": 3
     },
     {
@@ -1250,7 +1214,7 @@
         "COMB"
       ],
       "mod": 0,
-      "page": 23,
+      "page": 22,
       "knob": 1
     },
     {
@@ -1264,7 +1228,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 23,
+      "page": 22,
       "knob": 2
     },
     {
@@ -1278,7 +1242,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 23,
+      "page": 22,
       "knob": 3
     },
     {
@@ -1297,7 +1261,7 @@
         "ENV4"
       ],
       "mod": 0,
-      "page": 23,
+      "page": 22,
       "knob": 4
     },
     {
@@ -1321,7 +1285,7 @@
         "RING"
       ],
       "mod": 0,
-      "page": 24,
+      "page": 23,
       "knob": 1
     },
     {
@@ -1335,7 +1299,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 24,
+      "page": 23,
       "knob": 2
     },
     {
@@ -1349,7 +1313,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 24,
+      "page": 23,
       "knob": 3
     },
     {
@@ -1363,7 +1327,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 24,
+      "page": 23,
       "knob": 4
     },
     {
@@ -1377,7 +1341,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 25,
+      "page": 24,
       "knob": 1
     },
     {
@@ -1391,7 +1355,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 25,
+      "page": 24,
       "knob": 2
     },
     {
@@ -1405,7 +1369,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 25,
+      "page": 24,
       "knob": 3
     },
     {
@@ -1429,7 +1393,7 @@
         "HIGH SHELF"
       ],
       "mod": 0,
-      "page": 25,
+      "page": 24,
       "knob": 4
     },
     {
@@ -1451,7 +1415,7 @@
         "COMB"
       ],
       "mod": 0,
-      "page": 26,
+      "page": 25,
       "knob": 1
     },
     {
@@ -1465,7 +1429,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 26,
+      "page": 25,
       "knob": 2
     },
     {
@@ -1479,7 +1443,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 26,
+      "page": 25,
       "knob": 3
     },
     {
@@ -1498,7 +1462,7 @@
         "ENV4"
       ],
       "mod": 0,
-      "page": 26,
+      "page": 25,
       "knob": 4
     },
     {
@@ -1522,7 +1486,7 @@
         "RING"
       ],
       "mod": 0,
-      "page": 27,
+      "page": 26,
       "knob": 1
     },
     {
@@ -1536,7 +1500,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 27,
+      "page": 26,
       "knob": 2
     },
     {
@@ -1550,7 +1514,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 27,
+      "page": 26,
       "knob": 3
     },
     {
@@ -1564,7 +1528,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 27,
+      "page": 26,
       "knob": 4
     },
     {
@@ -1578,7 +1542,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 28,
+      "page": 27,
       "knob": 1
     },
     {
@@ -1592,7 +1556,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 28,
+      "page": 27,
       "knob": 2
     },
     {
@@ -1606,7 +1570,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 28,
+      "page": 27,
       "knob": 3
     },
     {
@@ -1630,7 +1594,7 @@
         "HIGH SHELF"
       ],
       "mod": 0,
-      "page": 28,
+      "page": 27,
       "knob": 4
     },
     {
@@ -1652,7 +1616,7 @@
         "COMB"
       ],
       "mod": 0,
-      "page": 29,
+      "page": 28,
       "knob": 1
     },
     {
@@ -1666,7 +1630,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 29,
+      "page": 28,
       "knob": 2
     },
     {
@@ -1680,7 +1644,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 29,
+      "page": 28,
       "knob": 3
     },
     {
@@ -1697,7 +1661,7 @@
         "ON"
       ],
       "mod": 0,
-      "page": 29,
+      "page": 28,
       "knob": 4
     },
     {
@@ -1721,7 +1685,7 @@
         "RING"
       ],
       "mod": 0,
-      "page": 30,
+      "page": 29,
       "knob": 1
     },
     {
@@ -1735,7 +1699,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 30,
+      "page": 29,
       "knob": 2
     },
     {
@@ -1749,7 +1713,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 30,
+      "page": 29,
       "knob": 3
     },
     {
@@ -1763,7 +1727,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 30,
+      "page": 29,
       "knob": 4
     },
     {
@@ -1787,7 +1751,7 @@
         "LP/HP SPLIT"
       ],
       "mod": 0,
-      "page": 31,
+      "page": 30,
       "knob": 1
     },
     {
@@ -1801,7 +1765,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 31,
+      "page": 30,
       "knob": 2
     },
     {
@@ -1815,7 +1779,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 31,
+      "page": 30,
       "knob": 3
     },
     {
@@ -1842,7 +1806,7 @@
         "HIGH PASS"
       ],
       "mod": 0,
-      "page": 32,
+      "page": 31,
       "knob": 1
     },
     {
@@ -1856,7 +1820,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 32,
+      "page": 31,
       "knob": 2
     },
     {
@@ -1870,7 +1834,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 32,
+      "page": 31,
       "knob": 3
     },
     {
@@ -1884,7 +1848,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 32,
+      "page": 31,
       "knob": 4
     },
     {
@@ -1898,7 +1862,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 33,
+      "page": 32,
       "knob": 1
     },
     {
@@ -1912,7 +1876,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 34,
+      "page": 33,
       "knob": 1
     },
     {
@@ -1926,7 +1890,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 34,
+      "page": 33,
       "knob": 2
     },
     {
@@ -1940,7 +1904,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 34,
+      "page": 33,
       "knob": 3
     },
     {
@@ -1954,7 +1918,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 34,
+      "page": 33,
       "knob": 4
     },
     {
@@ -1968,7 +1932,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 35,
+      "page": 34,
       "knob": 1
     },
     {
@@ -1982,7 +1946,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 35,
+      "page": 34,
       "knob": 2
     },
     {
@@ -1996,7 +1960,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 35,
+      "page": 34,
       "knob": 3
     },
     {
@@ -2010,7 +1974,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 35,
+      "page": 34,
       "knob": 4
     },
     {
@@ -2028,7 +1992,7 @@
         "LEGATO ONLY"
       ],
       "mod": 0,
-      "page": 36,
+      "page": 35,
       "knob": 1
     },
     {
@@ -2045,7 +2009,7 @@
         "HIGH"
       ],
       "mod": 0,
-      "page": 36,
+      "page": 35,
       "knob": 2
     },
     {
@@ -2059,7 +2023,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 37,
+      "page": 36,
       "knob": 1
     },
     {
@@ -2076,7 +2040,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 38,
+      "page": 37,
       "knob": 1
     },
     {
@@ -2090,7 +2054,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 37,
+      "page": 36,
       "knob": 2
     },
     {
@@ -2107,7 +2071,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 38,
+      "page": 37,
       "knob": 2
     },
     {
@@ -2121,7 +2085,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 37,
+      "page": 36,
       "knob": 3
     },
     {
@@ -2138,7 +2102,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 38,
+      "page": 37,
       "knob": 3
     },
     {
@@ -2157,7 +2121,7 @@
         "RING"
       ],
       "mod": 0,
-      "page": 39,
+      "page": 38,
       "knob": 1
     },
     {
@@ -2171,7 +2135,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 39,
+      "page": 38,
       "knob": 2
     },
     {
@@ -2188,7 +2152,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 39,
+      "page": 38,
       "knob": 3
     },
     {
@@ -2202,7 +2166,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 40,
+      "page": 39,
       "knob": 1
     },
     {
@@ -2219,7 +2183,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 41,
+      "page": 40,
       "knob": 1
     },
     {
@@ -2233,7 +2197,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 40,
+      "page": 39,
       "knob": 2
     },
     {
@@ -2250,7 +2214,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 41,
+      "page": 40,
       "knob": 2
     },
     {
@@ -2264,7 +2228,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 40,
+      "page": 39,
       "knob": 3
     },
     {
@@ -2281,7 +2245,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 41,
+      "page": 40,
       "knob": 3
     },
     {
@@ -2300,7 +2264,7 @@
         "RING"
       ],
       "mod": 0,
-      "page": 42,
+      "page": 41,
       "knob": 1
     },
     {
@@ -2314,7 +2278,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 42,
+      "page": 41,
       "knob": 2
     },
     {
@@ -2331,7 +2295,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 42,
+      "page": 41,
       "knob": 3
     },
     {
@@ -2345,7 +2309,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 43,
+      "page": 42,
       "knob": 1
     },
     {
@@ -2362,7 +2326,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 44,
+      "page": 43,
       "knob": 1
     },
     {
@@ -2376,7 +2340,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 43,
+      "page": 42,
       "knob": 2
     },
     {
@@ -2393,7 +2357,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 44,
+      "page": 43,
       "knob": 2
     },
     {
@@ -2407,7 +2371,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 43,
+      "page": 42,
       "knob": 3
     },
     {
@@ -2424,7 +2388,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 44,
+      "page": 43,
       "knob": 3
     },
     {
@@ -2443,7 +2407,7 @@
         "RING"
       ],
       "mod": 0,
-      "page": 45,
+      "page": 44,
       "knob": 1
     },
     {
@@ -2457,7 +2421,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 45,
+      "page": 44,
       "knob": 2
     },
     {
@@ -2474,7 +2438,7 @@
         "XMOD"
       ],
       "mod": 0,
-      "page": 45,
+      "page": 44,
       "knob": 3
     },
     {
@@ -2498,7 +2462,7 @@
         "RING"
       ],
       "mod": 0,
-      "page": 46,
+      "page": 45,
       "knob": 1
     },
     {
@@ -2512,7 +2476,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 46,
+      "page": 45,
       "knob": 2
     },
     {
@@ -2526,7 +2490,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 47,
+      "page": 46,
       "knob": 1
     },
     {
@@ -2540,7 +2504,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 47,
+      "page": 46,
       "knob": 2
     },
     {
@@ -2554,7 +2518,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 47,
+      "page": 46,
       "knob": 3
     },
     {
@@ -2568,7 +2532,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 47,
+      "page": 46,
       "knob": 4
     },
     {
@@ -2582,7 +2546,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 48,
+      "page": 47,
       "knob": 1
     },
     {
@@ -2596,7 +2560,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 48,
+      "page": 47,
       "knob": 2
     },
     {
@@ -2610,7 +2574,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 48,
+      "page": 47,
       "knob": 3
     },
     {
@@ -2627,7 +2591,7 @@
         "AD"
       ],
       "mod": 0,
-      "page": 48,
+      "page": 47,
       "knob": 4
     },
     {
@@ -2645,7 +2609,7 @@
         "LEGATO"
       ],
       "mod": 0,
-      "page": 49,
+      "page": 48,
       "knob": 1
     },
     {
@@ -2659,7 +2623,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 50,
+      "page": 49,
       "knob": 1
     },
     {
@@ -2673,7 +2637,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 50,
+      "page": 49,
       "knob": 2
     },
     {
@@ -2687,7 +2651,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 50,
+      "page": 49,
       "knob": 3
     },
     {
@@ -2701,7 +2665,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 50,
+      "page": 49,
       "knob": 4
     },
     {
@@ -2715,7 +2679,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 51,
+      "page": 50,
       "knob": 1
     },
     {
@@ -2729,7 +2693,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 51,
+      "page": 50,
       "knob": 2
     },
     {
@@ -2743,7 +2707,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 51,
+      "page": 50,
       "knob": 3
     },
     {
@@ -2760,7 +2724,7 @@
         "AD"
       ],
       "mod": 0,
-      "page": 51,
+      "page": 50,
       "knob": 4
     },
     {
@@ -2778,7 +2742,7 @@
         "LEGATO"
       ],
       "mod": 0,
-      "page": 52,
+      "page": 51,
       "knob": 1
     },
     {
@@ -2792,7 +2756,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 53,
+      "page": 52,
       "knob": 1
     },
     {
@@ -2806,7 +2770,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 53,
+      "page": 52,
       "knob": 2
     },
     {
@@ -2820,7 +2784,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 53,
+      "page": 52,
       "knob": 3
     },
     {
@@ -2834,7 +2798,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 53,
+      "page": 52,
       "knob": 4
     },
     {
@@ -2848,7 +2812,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 54,
+      "page": 53,
       "knob": 1
     },
     {
@@ -2862,7 +2826,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 54,
+      "page": 53,
       "knob": 2
     },
     {
@@ -2876,7 +2840,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 54,
+      "page": 53,
       "knob": 3
     },
     {
@@ -2890,7 +2854,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 54,
+      "page": 53,
       "knob": 4
     },
     {
@@ -2904,7 +2868,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 55,
+      "page": 54,
       "knob": 1
     },
     {
@@ -2918,7 +2882,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 55,
+      "page": 54,
       "knob": 2
     },
     {
@@ -2932,7 +2896,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 55,
+      "page": 54,
       "knob": 3
     },
     {
@@ -2949,7 +2913,7 @@
         "AD"
       ],
       "mod": 0,
-      "page": 55,
+      "page": 54,
       "knob": 4
     },
     {
@@ -2967,7 +2931,7 @@
         "LEGATO"
       ],
       "mod": 0,
-      "page": 56,
+      "page": 55,
       "knob": 1
     },
     {
@@ -2981,7 +2945,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 57,
+      "page": 56,
       "knob": 1
     },
     {
@@ -2995,7 +2959,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 57,
+      "page": 56,
       "knob": 2
     },
     {
@@ -3009,7 +2973,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 57,
+      "page": 56,
       "knob": 3
     },
     {
@@ -3023,7 +2987,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 57,
+      "page": 56,
       "knob": 4
     },
     {
@@ -3037,7 +3001,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 58,
+      "page": 57,
       "knob": 1
     },
     {
@@ -3051,7 +3015,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 58,
+      "page": 57,
       "knob": 2
     },
     {
@@ -3065,7 +3029,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 58,
+      "page": 57,
       "knob": 3
     },
     {
@@ -3079,7 +3043,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 58,
+      "page": 57,
       "knob": 4
     },
     {
@@ -3093,7 +3057,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 59,
+      "page": 58,
       "knob": 1
     },
     {
@@ -3107,7 +3071,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 59,
+      "page": 58,
       "knob": 2
     },
     {
@@ -3121,7 +3085,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 59,
+      "page": 58,
       "knob": 3
     },
     {
@@ -3138,7 +3102,7 @@
         "AD"
       ],
       "mod": 0,
-      "page": 59,
+      "page": 58,
       "knob": 4
     },
     {
@@ -3156,7 +3120,7 @@
         "LEGATO"
       ],
       "mod": 0,
-      "page": 60,
+      "page": 59,
       "knob": 1
     },
     {
@@ -3170,7 +3134,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 61,
+      "page": 60,
       "knob": 1
     },
     {
@@ -3184,7 +3148,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 61,
+      "page": 60,
       "knob": 2
     },
     {
@@ -3198,7 +3162,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 61,
+      "page": 60,
       "knob": 3
     },
     {
@@ -3212,7 +3176,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 61,
+      "page": 60,
       "knob": 4
     },
     {
@@ -3226,7 +3190,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 62,
+      "page": 61,
       "knob": 1
     },
     {
@@ -3240,7 +3204,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 62,
+      "page": 61,
       "knob": 2
     },
     {
@@ -3254,7 +3218,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 62,
+      "page": 61,
       "knob": 3
     },
     {
@@ -3271,7 +3235,7 @@
         "AD"
       ],
       "mod": 0,
-      "page": 62,
+      "page": 61,
       "knob": 4
     },
     {
@@ -3289,7 +3253,7 @@
         "LEGATO"
       ],
       "mod": 0,
-      "page": 63,
+      "page": 62,
       "knob": 1
     },
     {
@@ -3303,7 +3267,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 64,
+      "page": 63,
       "knob": 1
     },
     {
@@ -3317,7 +3281,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 64,
+      "page": 63,
       "knob": 2
     },
     {
@@ -3331,7 +3295,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 64,
+      "page": 63,
       "knob": 3
     },
     {
@@ -3345,7 +3309,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 64,
+      "page": 63,
       "knob": 4
     },
     {
@@ -3362,7 +3326,7 @@
         "VOICE"
       ],
       "mod": 0,
-      "page": 65,
+      "page": 64,
       "knob": 1
     },
     {
@@ -3380,7 +3344,7 @@
         "CLOCK"
       ],
       "mod": 0,
-      "page": 65,
+      "page": 64,
       "knob": 2
     },
     {
@@ -3398,7 +3362,7 @@
         "MIDI"
       ],
       "mod": 0,
-      "page": 65,
+      "page": 64,
       "knob": 3
     },
     {
@@ -3420,7 +3384,7 @@
         "TRIPLET"
       ],
       "mod": 0,
-      "page": 65,
+      "page": 64,
       "knob": 4
     },
     {
@@ -3434,7 +3398,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 66,
+      "page": 65,
       "knob": 1
     },
     {
@@ -3448,7 +3412,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 66,
+      "page": 65,
       "knob": 2
     },
     {
@@ -3462,7 +3426,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 66,
+      "page": 65,
       "knob": 3
     },
     {
@@ -3476,7 +3440,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 67,
+      "page": 66,
       "knob": 1
     },
     {
@@ -3490,7 +3454,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 67,
+      "page": 66,
       "knob": 2
     },
     {
@@ -3513,7 +3477,7 @@
         "SMOOTH"
       ],
       "mod": 0,
-      "page": 67,
+      "page": 66,
       "knob": 3
     },
     {
@@ -3527,7 +3491,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 67,
+      "page": 66,
       "knob": 4
     },
     {
@@ -3541,7 +3505,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 68,
+      "page": 67,
       "knob": 1
     },
     {
@@ -3555,7 +3519,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 68,
+      "page": 67,
       "knob": 2
     },
     {
@@ -3569,7 +3533,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 68,
+      "page": 67,
       "knob": 3
     },
     {
@@ -3583,7 +3547,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 68,
+      "page": 67,
       "knob": 4
     },
     {
@@ -3600,7 +3564,7 @@
         "VOICE"
       ],
       "mod": 0,
-      "page": 69,
+      "page": 68,
       "knob": 1
     },
     {
@@ -3618,7 +3582,7 @@
         "CLOCK"
       ],
       "mod": 0,
-      "page": 69,
+      "page": 68,
       "knob": 2
     },
     {
@@ -3636,7 +3600,7 @@
         "MIDI"
       ],
       "mod": 0,
-      "page": 69,
+      "page": 68,
       "knob": 3
     },
     {
@@ -3658,7 +3622,7 @@
         "TRIPLET"
       ],
       "mod": 0,
-      "page": 69,
+      "page": 68,
       "knob": 4
     },
     {
@@ -3672,7 +3636,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 70,
+      "page": 69,
       "knob": 1
     },
     {
@@ -3686,7 +3650,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 70,
+      "page": 69,
       "knob": 2
     },
     {
@@ -3700,7 +3664,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 70,
+      "page": 69,
       "knob": 3
     },
     {
@@ -3714,7 +3678,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 71,
+      "page": 70,
       "knob": 1
     },
     {
@@ -3728,7 +3692,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 71,
+      "page": 70,
       "knob": 2
     },
     {
@@ -3751,7 +3715,7 @@
         "SMOOTH"
       ],
       "mod": 0,
-      "page": 71,
+      "page": 70,
       "knob": 3
     },
     {
@@ -3765,7 +3729,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 71,
+      "page": 70,
       "knob": 4
     },
     {
@@ -3779,7 +3743,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 72,
+      "page": 71,
       "knob": 1
     },
     {
@@ -3793,7 +3757,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 72,
+      "page": 71,
       "knob": 2
     },
     {
@@ -3807,7 +3771,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 72,
+      "page": 71,
       "knob": 3
     },
     {
@@ -3821,7 +3785,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 72,
+      "page": 71,
       "knob": 4
     },
     {
@@ -3838,7 +3802,7 @@
         "VOICE"
       ],
       "mod": 0,
-      "page": 73,
+      "page": 72,
       "knob": 1
     },
     {
@@ -3856,7 +3820,7 @@
         "CLOCK"
       ],
       "mod": 0,
-      "page": 73,
+      "page": 72,
       "knob": 2
     },
     {
@@ -3874,7 +3838,7 @@
         "MIDI"
       ],
       "mod": 0,
-      "page": 73,
+      "page": 72,
       "knob": 3
     },
     {
@@ -3896,7 +3860,7 @@
         "TRIPLET"
       ],
       "mod": 0,
-      "page": 73,
+      "page": 72,
       "knob": 4
     },
     {
@@ -3910,7 +3874,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 74,
+      "page": 73,
       "knob": 1
     },
     {
@@ -3924,7 +3888,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 74,
+      "page": 73,
       "knob": 2
     },
     {
@@ -3938,7 +3902,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 74,
+      "page": 73,
       "knob": 3
     },
     {
@@ -3952,7 +3916,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 75,
+      "page": 74,
       "knob": 1
     },
     {
@@ -3966,7 +3930,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 75,
+      "page": 74,
       "knob": 2
     },
     {
@@ -3989,7 +3953,7 @@
         "SMOOTH"
       ],
       "mod": 0,
-      "page": 75,
+      "page": 74,
       "knob": 3
     },
     {
@@ -4003,7 +3967,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 75,
+      "page": 74,
       "knob": 4
     },
     {
@@ -4017,7 +3981,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 76,
+      "page": 75,
       "knob": 1
     },
     {
@@ -4031,7 +3995,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 76,
+      "page": 75,
       "knob": 2
     },
     {
@@ -4045,7 +4009,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 76,
+      "page": 75,
       "knob": 3
     },
     {
@@ -4059,7 +4023,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 76,
+      "page": 75,
       "knob": 4
     },
     {
@@ -4076,7 +4040,7 @@
         "VOICE"
       ],
       "mod": 0,
-      "page": 77,
+      "page": 76,
       "knob": 1
     },
     {
@@ -4094,7 +4058,7 @@
         "CLOCK"
       ],
       "mod": 0,
-      "page": 77,
+      "page": 76,
       "knob": 2
     },
     {
@@ -4112,7 +4076,7 @@
         "MIDI"
       ],
       "mod": 0,
-      "page": 77,
+      "page": 76,
       "knob": 3
     },
     {
@@ -4134,7 +4098,7 @@
         "TRIPLET"
       ],
       "mod": 0,
-      "page": 77,
+      "page": 76,
       "knob": 4
     },
     {
@@ -4148,7 +4112,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 78,
+      "page": 77,
       "knob": 1
     },
     {
@@ -4162,7 +4126,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 78,
+      "page": 77,
       "knob": 2
     },
     {
@@ -4185,7 +4149,7 @@
         "SMOOTH"
       ],
       "mod": 0,
-      "page": 78,
+      "page": 77,
       "knob": 3
     },
     {
@@ -4199,7 +4163,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 78,
+      "page": 77,
       "knob": 4
     },
     {
@@ -4213,7 +4177,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 79,
+      "page": 78,
       "knob": 1
     },
     {
@@ -4227,7 +4191,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 79,
+      "page": 78,
       "knob": 2
     },
     {
@@ -4241,7 +4205,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 79,
+      "page": 78,
       "knob": 3
     },
     {
@@ -4255,7 +4219,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 79,
+      "page": 78,
       "knob": 4
     },
     {
@@ -4272,7 +4236,7 @@
         "VOICE"
       ],
       "mod": 0,
-      "page": 80,
+      "page": 79,
       "knob": 1
     },
     {
@@ -4290,7 +4254,7 @@
         "CLOCK"
       ],
       "mod": 0,
-      "page": 80,
+      "page": 79,
       "knob": 2
     },
     {
@@ -4308,7 +4272,7 @@
         "MIDI"
       ],
       "mod": 0,
-      "page": 80,
+      "page": 79,
       "knob": 3
     },
     {
@@ -4330,7 +4294,7 @@
         "TRIPLET"
       ],
       "mod": 0,
-      "page": 80,
+      "page": 79,
       "knob": 4
     },
     {
@@ -4344,7 +4308,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 81,
+      "page": 80,
       "knob": 1
     },
     {
@@ -4358,7 +4322,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 81,
+      "page": 80,
       "knob": 2
     },
     {
@@ -4381,7 +4345,7 @@
         "SMOOTH"
       ],
       "mod": 0,
-      "page": 81,
+      "page": 80,
       "knob": 3
     },
     {
@@ -4395,7 +4359,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 81,
+      "page": 80,
       "knob": 4
     },
     {
@@ -4409,7 +4373,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 82,
+      "page": 81,
       "knob": 1
     },
     {
@@ -4423,7 +4387,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 82,
+      "page": 81,
       "knob": 2
     },
     {
@@ -4437,7 +4401,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 82,
+      "page": 81,
       "knob": 3
     },
     {
@@ -4451,7 +4415,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 82,
+      "page": 81,
       "knob": 4
     },
     {
@@ -4468,7 +4432,7 @@
         "VOICE"
       ],
       "mod": 0,
-      "page": 83,
+      "page": 82,
       "knob": 1
     },
     {
@@ -4486,7 +4450,7 @@
         "CLOCK"
       ],
       "mod": 0,
-      "page": 83,
+      "page": 82,
       "knob": 2
     },
     {
@@ -4504,7 +4468,7 @@
         "MIDI"
       ],
       "mod": 0,
-      "page": 83,
+      "page": 82,
       "knob": 3
     },
     {
@@ -4526,7 +4490,7 @@
         "TRIPLET"
       ],
       "mod": 0,
-      "page": 83,
+      "page": 82,
       "knob": 4
     },
     {
@@ -4566,7 +4530,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 84,
+      "page": 83,
       "knob": 1
     },
     {
@@ -4580,7 +4544,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 84,
+      "page": 83,
       "knob": 2
     },
     {
@@ -4594,7 +4558,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 84,
+      "page": 83,
       "knob": 3
     },
     {
@@ -4634,7 +4598,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 84,
+      "page": 83,
       "knob": 4
     },
     {
@@ -4652,7 +4616,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 85,
+      "page": 84,
       "knob": 1
     },
     {
@@ -4692,7 +4656,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 86,
+      "page": 85,
       "knob": 1
     },
     {
@@ -4706,7 +4670,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 86,
+      "page": 85,
       "knob": 2
     },
     {
@@ -4720,7 +4684,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 86,
+      "page": 85,
       "knob": 3
     },
     {
@@ -4760,7 +4724,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 86,
+      "page": 85,
       "knob": 4
     },
     {
@@ -4778,7 +4742,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 87,
+      "page": 86,
       "knob": 1
     },
     {
@@ -4818,7 +4782,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 88,
+      "page": 87,
       "knob": 1
     },
     {
@@ -4832,7 +4796,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 88,
+      "page": 87,
       "knob": 2
     },
     {
@@ -4846,7 +4810,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 88,
+      "page": 87,
       "knob": 3
     },
     {
@@ -4886,7 +4850,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 88,
+      "page": 87,
       "knob": 4
     },
     {
@@ -4904,7 +4868,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 89,
+      "page": 88,
       "knob": 1
     },
     {
@@ -4944,7 +4908,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 90,
+      "page": 89,
       "knob": 1
     },
     {
@@ -4958,7 +4922,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 90,
+      "page": 89,
       "knob": 2
     },
     {
@@ -4972,7 +4936,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 90,
+      "page": 89,
       "knob": 3
     },
     {
@@ -5012,7 +4976,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 90,
+      "page": 89,
       "knob": 4
     },
     {
@@ -5030,7 +4994,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 91,
+      "page": 90,
       "knob": 1
     },
     {
@@ -5070,7 +5034,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 92,
+      "page": 91,
       "knob": 1
     },
     {
@@ -5084,7 +5048,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 92,
+      "page": 91,
       "knob": 2
     },
     {
@@ -5098,7 +5062,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 92,
+      "page": 91,
       "knob": 3
     },
     {
@@ -5138,7 +5102,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 92,
+      "page": 91,
       "knob": 4
     },
     {
@@ -5156,7 +5120,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 93,
+      "page": 92,
       "knob": 1
     },
     {
@@ -5196,7 +5160,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 94,
+      "page": 93,
       "knob": 1
     },
     {
@@ -5210,7 +5174,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 94,
+      "page": 93,
       "knob": 2
     },
     {
@@ -5224,7 +5188,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 94,
+      "page": 93,
       "knob": 3
     },
     {
@@ -5264,7 +5228,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 94,
+      "page": 93,
       "knob": 4
     },
     {
@@ -5282,7 +5246,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 95,
+      "page": 94,
       "knob": 1
     },
     {
@@ -5322,7 +5286,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 96,
+      "page": 95,
       "knob": 1
     },
     {
@@ -5336,7 +5300,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 96,
+      "page": 95,
       "knob": 2
     },
     {
@@ -5350,7 +5314,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 96,
+      "page": 95,
       "knob": 3
     },
     {
@@ -5390,7 +5354,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 96,
+      "page": 95,
       "knob": 4
     },
     {
@@ -5408,7 +5372,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 97,
+      "page": 96,
       "knob": 1
     },
     {
@@ -5448,7 +5412,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 98,
+      "page": 97,
       "knob": 1
     },
     {
@@ -5462,7 +5426,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 98,
+      "page": 97,
       "knob": 2
     },
     {
@@ -5476,7 +5440,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 98,
+      "page": 97,
       "knob": 3
     },
     {
@@ -5516,7 +5480,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 98,
+      "page": 97,
       "knob": 4
     },
     {
@@ -5534,7 +5498,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 99,
+      "page": 98,
       "knob": 1
     },
     {
@@ -5574,7 +5538,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 100,
+      "page": 99,
       "knob": 1
     },
     {
@@ -5588,7 +5552,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 100,
+      "page": 99,
       "knob": 2
     },
     {
@@ -5602,7 +5566,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 100,
+      "page": 99,
       "knob": 3
     },
     {
@@ -5642,7 +5606,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 100,
+      "page": 99,
       "knob": 4
     },
     {
@@ -5660,7 +5624,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 101,
+      "page": 100,
       "knob": 1
     },
     {
@@ -5700,7 +5664,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 102,
+      "page": 101,
       "knob": 1
     },
     {
@@ -5714,7 +5678,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 102,
+      "page": 101,
       "knob": 2
     },
     {
@@ -5728,7 +5692,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 102,
+      "page": 101,
       "knob": 3
     },
     {
@@ -5768,7 +5732,7 @@
         "CONSTANT"
       ],
       "mod": 0,
-      "page": 102,
+      "page": 101,
       "knob": 4
     },
     {
@@ -5786,7 +5750,7 @@
         "STEP"
       ],
       "mod": 0,
-      "page": 103,
+      "page": 102,
       "knob": 1
     },
     {
@@ -5800,7 +5764,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 104,
+      "page": 103,
       "knob": 1
     },
     {
@@ -5814,7 +5778,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 104,
+      "page": 103,
       "knob": 2
     },
     {
@@ -5832,7 +5796,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 104,
+      "page": 103,
       "knob": 3
     },
     {
@@ -5846,7 +5810,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 105,
+      "page": 104,
       "knob": 1
     },
     {
@@ -5860,7 +5824,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 105,
+      "page": 104,
       "knob": 2
     },
     {
@@ -5878,7 +5842,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 105,
+      "page": 104,
       "knob": 3
     },
     {
@@ -5892,7 +5856,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 106,
+      "page": 105,
       "knob": 1
     },
     {
@@ -5906,7 +5870,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 106,
+      "page": 105,
       "knob": 2
     },
     {
@@ -5924,7 +5888,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 106,
+      "page": 105,
       "knob": 3
     },
     {
@@ -5938,7 +5902,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 107,
+      "page": 106,
       "knob": 1
     },
     {
@@ -5952,7 +5916,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 107,
+      "page": 106,
       "knob": 2
     },
     {
@@ -5970,7 +5934,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 107,
+      "page": 106,
       "knob": 3
     },
     {
@@ -5984,7 +5948,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 108,
+      "page": 107,
       "knob": 1
     },
     {
@@ -5998,7 +5962,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 108,
+      "page": 107,
       "knob": 2
     },
     {
@@ -6016,7 +5980,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 108,
+      "page": 107,
       "knob": 3
     },
     {
@@ -6030,7 +5994,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 109,
+      "page": 108,
       "knob": 1
     },
     {
@@ -6044,7 +6008,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 109,
+      "page": 108,
       "knob": 2
     },
     {
@@ -6062,7 +6026,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 109,
+      "page": 108,
       "knob": 3
     },
     {
@@ -6076,7 +6040,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 110,
+      "page": 109,
       "knob": 1
     },
     {
@@ -6090,7 +6054,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 110,
+      "page": 109,
       "knob": 2
     },
     {
@@ -6108,7 +6072,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 110,
+      "page": 109,
       "knob": 3
     },
     {
@@ -6122,7 +6086,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 111,
+      "page": 110,
       "knob": 1
     },
     {
@@ -6136,7 +6100,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 111,
+      "page": 110,
       "knob": 2
     },
     {
@@ -6154,7 +6118,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 111,
+      "page": 110,
       "knob": 3
     },
     {
@@ -6168,7 +6132,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 112,
+      "page": 111,
       "knob": 1
     },
     {
@@ -6182,7 +6146,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 112,
+      "page": 111,
       "knob": 2
     },
     {
@@ -6200,7 +6164,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 112,
+      "page": 111,
       "knob": 3
     },
     {
@@ -6214,7 +6178,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 113,
+      "page": 112,
       "knob": 1
     },
     {
@@ -6228,7 +6192,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 113,
+      "page": 112,
       "knob": 2
     },
     {
@@ -6246,7 +6210,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 113,
+      "page": 112,
       "knob": 3
     },
     {
@@ -6260,7 +6224,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 114,
+      "page": 113,
       "knob": 1
     },
     {
@@ -6274,7 +6238,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 114,
+      "page": 113,
       "knob": 2
     },
     {
@@ -6292,7 +6256,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 114,
+      "page": 113,
       "knob": 3
     },
     {
@@ -6306,7 +6270,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 115,
+      "page": 114,
       "knob": 1
     },
     {
@@ -6320,7 +6284,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 115,
+      "page": 114,
       "knob": 2
     },
     {
@@ -6338,7 +6302,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 115,
+      "page": 114,
       "knob": 3
     },
     {
@@ -6352,7 +6316,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 116,
+      "page": 115,
       "knob": 1
     },
     {
@@ -6366,7 +6330,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 116,
+      "page": 115,
       "knob": 2
     },
     {
@@ -6384,7 +6348,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 116,
+      "page": 115,
       "knob": 3
     },
     {
@@ -6398,7 +6362,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 117,
+      "page": 116,
       "knob": 1
     },
     {
@@ -6412,7 +6376,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 117,
+      "page": 116,
       "knob": 2
     },
     {
@@ -6430,7 +6394,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 117,
+      "page": 116,
       "knob": 3
     },
     {
@@ -6444,7 +6408,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 118,
+      "page": 117,
       "knob": 1
     },
     {
@@ -6458,7 +6422,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 118,
+      "page": 117,
       "knob": 2
     },
     {
@@ -6476,7 +6440,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 118,
+      "page": 117,
       "knob": 3
     },
     {
@@ -6490,7 +6454,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 119,
+      "page": 118,
       "knob": 1
     },
     {
@@ -6504,7 +6468,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 119,
+      "page": 118,
       "knob": 2
     },
     {
@@ -6522,7 +6486,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 119,
+      "page": 118,
       "knob": 3
     },
     {
@@ -6536,7 +6500,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 120,
+      "page": 119,
       "knob": 1
     },
     {
@@ -6550,7 +6514,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 120,
+      "page": 119,
       "knob": 2
     },
     {
@@ -6568,7 +6532,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 120,
+      "page": 119,
       "knob": 3
     },
     {
@@ -6582,7 +6546,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 121,
+      "page": 120,
       "knob": 1
     },
     {
@@ -6596,7 +6560,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 121,
+      "page": 120,
       "knob": 2
     },
     {
@@ -6614,7 +6578,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 121,
+      "page": 120,
       "knob": 3
     },
     {
@@ -6628,7 +6592,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 122,
+      "page": 121,
       "knob": 1
     },
     {
@@ -6642,7 +6606,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 122,
+      "page": 121,
       "knob": 2
     },
     {
@@ -6660,7 +6624,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 122,
+      "page": 121,
       "knob": 3
     },
     {
@@ -6674,7 +6638,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 123,
+      "page": 122,
       "knob": 1
     },
     {
@@ -6688,7 +6652,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 123,
+      "page": 122,
       "knob": 2
     },
     {
@@ -6706,7 +6670,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 123,
+      "page": 122,
       "knob": 3
     },
     {
@@ -6720,7 +6684,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 124,
+      "page": 123,
       "knob": 1
     },
     {
@@ -6734,7 +6698,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 124,
+      "page": 123,
       "knob": 2
     },
     {
@@ -6752,7 +6716,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 124,
+      "page": 123,
       "knob": 3
     },
     {
@@ -6766,7 +6730,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 125,
+      "page": 124,
       "knob": 1
     },
     {
@@ -6780,7 +6744,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 125,
+      "page": 124,
       "knob": 2
     },
     {
@@ -6798,7 +6762,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 125,
+      "page": 124,
       "knob": 3
     },
     {
@@ -6812,7 +6776,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 126,
+      "page": 125,
       "knob": 1
     },
     {
@@ -6826,7 +6790,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 126,
+      "page": 125,
       "knob": 2
     },
     {
@@ -6844,7 +6808,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 126,
+      "page": 125,
       "knob": 3
     },
     {
@@ -6858,7 +6822,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 127,
+      "page": 126,
       "knob": 1
     },
     {
@@ -6872,7 +6836,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 127,
+      "page": 126,
       "knob": 2
     },
     {
@@ -6890,7 +6854,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 127,
+      "page": 126,
       "knob": 3
     },
     {
@@ -6904,7 +6868,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 128,
+      "page": 127,
       "knob": 1
     },
     {
@@ -6918,7 +6882,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 128,
+      "page": 127,
       "knob": 2
     },
     {
@@ -6936,7 +6900,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 128,
+      "page": 127,
       "knob": 3
     },
     {
@@ -6950,7 +6914,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 129,
+      "page": 128,
       "knob": 1
     },
     {
@@ -6964,7 +6928,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 129,
+      "page": 128,
       "knob": 2
     },
     {
@@ -6982,7 +6946,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 129,
+      "page": 128,
       "knob": 3
     },
     {
@@ -6996,7 +6960,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 130,
+      "page": 129,
       "knob": 1
     },
     {
@@ -7010,7 +6974,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 130,
+      "page": 129,
       "knob": 2
     },
     {
@@ -7028,7 +6992,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 130,
+      "page": 129,
       "knob": 3
     },
     {
@@ -7042,7 +7006,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 131,
+      "page": 130,
       "knob": 1
     },
     {
@@ -7056,7 +7020,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 131,
+      "page": 130,
       "knob": 2
     },
     {
@@ -7074,7 +7038,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 131,
+      "page": 130,
       "knob": 3
     },
     {
@@ -7088,7 +7052,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 132,
+      "page": 131,
       "knob": 1
     },
     {
@@ -7102,7 +7066,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 132,
+      "page": 131,
       "knob": 2
     },
     {
@@ -7120,7 +7084,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 132,
+      "page": 131,
       "knob": 3
     },
     {
@@ -7134,7 +7098,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 133,
+      "page": 132,
       "knob": 1
     },
     {
@@ -7148,7 +7112,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 133,
+      "page": 132,
       "knob": 2
     },
     {
@@ -7166,7 +7130,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 133,
+      "page": 132,
       "knob": 3
     },
     {
@@ -7180,7 +7144,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 134,
+      "page": 133,
       "knob": 1
     },
     {
@@ -7194,7 +7158,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 134,
+      "page": 133,
       "knob": 2
     },
     {
@@ -7212,7 +7176,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 134,
+      "page": 133,
       "knob": 3
     },
     {
@@ -7226,7 +7190,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 135,
+      "page": 134,
       "knob": 1
     },
     {
@@ -7240,7 +7204,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 135,
+      "page": 134,
       "knob": 2
     },
     {
@@ -7258,7 +7222,7 @@
         "BIPOLAR"
       ],
       "mod": 0,
-      "page": 135,
+      "page": 134,
       "knob": 3
     },
     {
@@ -7272,7 +7236,7 @@
       "unit": "BPM",
       "enum": [],
       "mod": 0,
-      "page": 136,
+      "page": 135,
       "knob": 1
     },
     {
@@ -7286,7 +7250,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 136,
+      "page": 135,
       "knob": 2
     },
     {
@@ -7300,7 +7264,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 136,
+      "page": 135,
       "knob": 3
     },
     {
@@ -7314,7 +7278,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 137,
+      "page": 136,
       "knob": 1
     },
     {
@@ -7328,7 +7292,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 137,
+      "page": 136,
       "knob": 2
     },
     {
@@ -7342,7 +7306,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 137,
+      "page": 136,
       "knob": 3
     },
     {
@@ -7356,7 +7320,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 138,
+      "page": 137,
       "knob": 1
     },
     {
@@ -7370,7 +7334,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 138,
+      "page": 137,
       "knob": 2
     },
     {
@@ -7384,7 +7348,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 138,
+      "page": 137,
       "knob": 3
     },
     {
@@ -7398,7 +7362,7 @@
       "unit": "ms",
       "enum": [],
       "mod": 1,
-      "page": 138,
+      "page": 137,
       "knob": 4
     },
     {
@@ -7412,7 +7376,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 139,
+      "page": 138,
       "knob": 1
     },
     {
@@ -7426,7 +7390,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 139,
+      "page": 138,
       "knob": 2
     },
     {
@@ -7440,7 +7404,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 139,
+      "page": 138,
       "knob": 3
     },
     {
@@ -7454,7 +7418,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 139,
+      "page": 138,
       "knob": 4
     },
     {
@@ -7472,7 +7436,7 @@
         "8"
       ],
       "mod": 0,
-      "page": 140,
+      "page": 139,
       "knob": 1
     },
     {
@@ -7486,7 +7450,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 141,
+      "page": 140,
       "knob": 1
     },
     {
@@ -7500,7 +7464,7 @@
       "unit": "ms",
       "enum": [],
       "mod": 1,
-      "page": 141,
+      "page": 140,
       "knob": 2
     },
     {
@@ -7514,7 +7478,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 141,
+      "page": 140,
       "knob": 3
     },
     {
@@ -7528,7 +7492,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 141,
+      "page": 140,
       "knob": 4
     },
     {
@@ -7546,7 +7510,7 @@
         "MIDI"
       ],
       "mod": 0,
-      "page": 142,
+      "page": 141,
       "knob": 1
     },
     {
@@ -7568,7 +7532,7 @@
         "1/8 BEAT"
       ],
       "mod": 0,
-      "page": 142,
+      "page": 141,
       "knob": 2
     },
     {
@@ -7582,7 +7546,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 142,
+      "page": 141,
       "knob": 3
     },
     {
@@ -7596,7 +7560,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 143,
+      "page": 142,
       "knob": 1
     },
     {
@@ -7610,7 +7574,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 143,
+      "page": 142,
       "knob": 2
     },
     {
@@ -7624,7 +7588,7 @@
       "unit": "%",
       "enum": [],
       "mod": 1,
-      "page": 143,
+      "page": 142,
       "knob": 3
     },
     {
@@ -7638,7 +7602,7 @@
       "unit": "ms",
       "enum": [],
       "mod": 1,
-      "page": 143,
+      "page": 142,
       "knob": 4
     },
     {
@@ -7655,7 +7619,7 @@
         "ON"
       ],
       "mod": 0,
-      "page": 144,
+      "page": 143,
       "knob": 1
     },
     {
@@ -7669,7 +7633,7 @@
       "unit": "dB",
       "enum": [],
       "mod": 1,
-      "page": 144,
+      "page": 143,
       "knob": 2
     },
     {
@@ -7683,7 +7647,7 @@
       "unit": ":1",
       "enum": [],
       "mod": 1,
-      "page": 144,
+      "page": 143,
       "knob": 3
     },
     {
@@ -7697,7 +7661,7 @@
       "unit": "dB",
       "enum": [],
       "mod": 1,
-      "page": 144,
+      "page": 143,
       "knob": 4
     },
     {
@@ -7711,7 +7675,7 @@
       "unit": "ms",
       "enum": [],
       "mod": 1,
-      "page": 145,
+      "page": 144,
       "knob": 1
     },
     {
@@ -7725,7 +7689,7 @@
       "unit": "ms",
       "enum": [],
       "mod": 1,
-      "page": 145,
+      "page": 144,
       "knob": 2
     },
     {
@@ -7739,7 +7703,7 @@
       "unit": "dB",
       "enum": [],
       "mod": 1,
-      "page": 145,
+      "page": 144,
       "knob": 3
     },
     {
@@ -7756,7 +7720,7 @@
         "SPECTRAL"
       ],
       "mod": 0,
-      "page": 20,
+      "page": 19,
       "knob": 4
     },
     {
@@ -7773,7 +7737,7 @@
         "SPECTRAL"
       ],
       "mod": 0,
-      "page": 21,
+      "page": 20,
       "knob": 4
     },
     {
@@ -7790,7 +7754,7 @@
         "SPECTRAL"
       ],
       "mod": 0,
-      "page": 22,
+      "page": 21,
       "knob": 4
     },
     {
@@ -7807,7 +7771,7 @@
         "ON"
       ],
       "mod": 0,
-      "page": 146,
+      "page": 145,
       "knob": 1
     },
     {
@@ -7821,7 +7785,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 146,
+      "page": 145,
       "knob": 2
     },
     {
@@ -7835,7 +7799,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 146,
+      "page": 145,
       "knob": 3
     },
     {
@@ -7849,7 +7813,7 @@
       "unit": "ct",
       "enum": [],
       "mod": 0,
-      "page": 146,
+      "page": 145,
       "knob": 4
     },
     {
@@ -7863,7 +7827,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 147,
+      "page": 146,
       "knob": 1
     },
     {
@@ -7880,7 +7844,7 @@
         "ON"
       ],
       "mod": 0,
-      "page": 147,
+      "page": 146,
       "knob": 2
     },
     {
@@ -7894,7 +7858,7 @@
       "unit": "st",
       "enum": [],
       "mod": 0,
-      "page": 147,
+      "page": 146,
       "knob": 3
     },
     {
@@ -7912,7 +7876,7 @@
         "FULL"
       ],
       "mod": 0,
-      "page": 148,
+      "page": 147,
       "knob": 1
     },
     {
@@ -7939,7 +7903,7 @@
         "B"
       ],
       "mod": 0,
-      "page": 148,
+      "page": 147,
       "knob": 2
     },
     {
@@ -7981,22 +7945,8 @@
         "YO"
       ],
       "mod": 0,
-      "page": 148,
+      "page": 147,
       "knob": 3
-    },
-    {
-      "id": 610,
-      "key": "CHORD_GLIDE",
-      "name": "GLIDE",
-      "group": "CHORD",
-      "min": 0,
-      "max": 1500,
-      "default": 0,
-      "unit": "ms",
-      "enum": [],
-      "mod": 0,
-      "page": 148,
-      "knob": 4
     },
     {
       "id": 611,
@@ -8012,7 +7962,7 @@
         "LATCHED"
       ],
       "mod": 0,
-      "page": 149,
+      "page": 148,
       "knob": 1
     },
     {
@@ -8029,7 +7979,7 @@
         "SCALE"
       ],
       "mod": 0,
-      "page": 149,
+      "page": 148,
       "knob": 2
     },
     {
@@ -8046,7 +7996,7 @@
         "ON"
       ],
       "mod": 0,
-      "page": 150,
+      "page": 149,
       "knob": 1
     },
     {
@@ -8068,7 +8018,7 @@
         "CHORD"
       ],
       "mod": 0,
-      "page": 150,
+      "page": 149,
       "knob": 2
     },
     {
@@ -8082,7 +8032,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 150,
+      "page": 149,
       "knob": 3
     },
     {
@@ -8104,7 +8054,7 @@
         "1/12 BEAT"
       ],
       "mod": 0,
-      "page": 150,
+      "page": 149,
       "knob": 4
     },
     {
@@ -8118,7 +8068,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 151,
+      "page": 150,
       "knob": 1
     },
     {
@@ -8132,7 +8082,7 @@
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 151,
+      "page": 150,
       "knob": 2
     },
     {
@@ -8149,7 +8099,7 @@
         "MIDI"
       ],
       "mod": 0,
-      "page": 151,
+      "page": 150,
       "knob": 3
     },
     {
@@ -8166,7 +8116,7 @@
         "ON"
       ],
       "mod": 0,
-      "page": 151,
+      "page": 150,
       "knob": 4
     },
     {
@@ -8183,7 +8133,7 @@
         "ON"
       ],
       "mod": 0,
-      "page": 152,
+      "page": 151,
       "knob": 1
     },
     {
@@ -8197,7 +8147,7 @@
       "unit": "",
       "enum": [],
       "mod": 0,
-      "page": 152,
+      "page": 151,
       "knob": 2
     },
     {
@@ -8214,7 +8164,7 @@
         "ON"
       ],
       "mod": 0,
-      "page": 152,
+      "page": 151,
       "knob": 3
     },
     {
@@ -8231,7 +8181,7 @@
         "ON"
       ],
       "mod": 0,
-      "page": 152,
+      "page": 151,
       "knob": 4
     },
     {
@@ -8250,7 +8200,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 153,
+      "page": 152,
       "knob": 1
     },
     {
@@ -8269,7 +8219,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 153,
+      "page": 152,
       "knob": 2
     },
     {
@@ -8288,7 +8238,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 153,
+      "page": 152,
       "knob": 3
     },
     {
@@ -8307,7 +8257,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 153,
+      "page": 152,
       "knob": 4
     },
     {
@@ -8326,7 +8276,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 154,
+      "page": 153,
       "knob": 1
     },
     {
@@ -8345,7 +8295,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 154,
+      "page": 153,
       "knob": 2
     },
     {
@@ -8364,7 +8314,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 154,
+      "page": 153,
       "knob": 3
     },
     {
@@ -8383,7 +8333,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 154,
+      "page": 153,
       "knob": 4
     },
     {
@@ -8402,7 +8352,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 155,
+      "page": 154,
       "knob": 1
     },
     {
@@ -8421,7 +8371,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 155,
+      "page": 154,
       "knob": 2
     },
     {
@@ -8440,7 +8390,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 155,
+      "page": 154,
       "knob": 3
     },
     {
@@ -8459,7 +8409,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 155,
+      "page": 154,
       "knob": 4
     },
     {
@@ -8478,7 +8428,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 156,
+      "page": 155,
       "knob": 1
     },
     {
@@ -8497,7 +8447,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 156,
+      "page": 155,
       "knob": 2
     },
     {
@@ -8516,7 +8466,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 156,
+      "page": 155,
       "knob": 3
     },
     {
@@ -8535,7 +8485,7 @@
         "TIE"
       ],
       "mod": 0,
-      "page": 156,
+      "page": 155,
       "knob": 4
     },
     {
@@ -8552,7 +8502,7 @@
         "SIDE"
       ],
       "mod": 0,
-      "page": 149,
+      "page": 148,
       "knob": 3
     },
     {
@@ -8561,8 +8511,8 @@
       "name": "CEILING",
       "group": "PERFORMANCE",
       "min": 0,
-      "max": 7,
-      "default": 1,
+      "max": 10,
+      "default": 10,
       "unit": "",
       "enum": [
         "4",
@@ -8572,10 +8522,13 @@
         "20",
         "24",
         "28",
-        "32"
+        "32",
+        "3",
+        "5",
+        "6"
       ],
       "mod": 0,
-      "page": 157,
+      "page": 156,
       "knob": 1
     },
     {
@@ -8592,7 +8545,7 @@
         "22.05 KHZ"
       ],
       "mod": 0,
-      "page": 157,
+      "page": 156,
       "knob": 2
     },
     {
@@ -8609,7 +8562,7 @@
         "ECONOMY"
       ],
       "mod": 0,
-      "page": 157,
+      "page": 156,
       "knob": 3
     },
     {
@@ -8626,7 +8579,128 @@
         "UNSAFE"
       ],
       "mod": 0,
+      "page": 156,
+      "knob": 4
+    },
+    {
+      "id": 646,
+      "key": "GLOBAL_FX_PERF",
+      "name": "FX MODE",
+      "group": "PERF OPTIONS",
+      "min": 0,
+      "max": 4,
+      "default": 3,
+      "unit": "",
+      "enum": [
+        "FULL",
+        "BLOCK LFO",
+        "LITE",
+        "LITE+MERGE",
+        "COMP MERGE"
+      ],
+      "mod": 0,
       "page": 157,
+      "knob": 1
+    },
+    {
+      "id": 647,
+      "key": "GLOBAL_ADAA",
+      "name": "CLIP",
+      "group": "PERF OPTIONS",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "unit": "",
+      "enum": [
+        "REFERENCE",
+        "FAST"
+      ],
+      "mod": 0,
+      "page": 157,
+      "knob": 2
+    },
+    {
+      "id": 648,
+      "key": "GLOBAL_CPU2_FX",
+      "name": "FX CPU2",
+      "group": "PERF OPTIONS",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "unit": "",
+      "enum": [
+        "INLINE",
+        "PIPELINE"
+      ],
+      "mod": 0,
+      "page": 157,
+      "knob": 3
+    },
+    {
+      "id": 649,
+      "key": "GLOBAL_PM_PERF",
+      "name": "PM LOOP",
+      "group": "PERF OPTIONS",
+      "min": 0,
+      "max": 3,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "STANDARD",
+        "INTEGER",
+        "UNROLLED",
+        "BOTH"
+      ],
+      "mod": 0,
+      "page": 157,
+      "knob": 4
+    },
+    {
+      "id": 651,
+      "key": "REVERB_DECAY",
+      "name": "DECAY",
+      "group": "REVERB DECAY",
+      "min": 0,
+      "max": 100,
+      "default": 55,
+      "unit": "%",
+      "enum": [],
+      "mod": 1,
+      "page": 158,
+      "knob": 1
+    },
+    {
+      "id": 656,
+      "key": "CHORD_STRUM",
+      "name": "STRUM",
+      "group": "CHORD",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "OFF",
+        "UP",
+        "DOWN",
+        "ALTERNATE",
+        "OUTSIDE IN"
+      ],
+      "mod": 0,
+      "page": 147,
+      "knob": 4
+    },
+    {
+      "id": 657,
+      "key": "CHORD_STRUM_SPEED",
+      "name": "STRUM SPEED",
+      "group": "CHORD SETUP",
+      "min": 0,
+      "max": 100,
+      "default": 75,
+      "unit": "%",
+      "enum": [],
+      "mod": 0,
+      "page": 148,
       "knob": 4
     }
   ]

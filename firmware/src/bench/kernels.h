@@ -110,7 +110,7 @@ uint32_t prism_bench_sample(unsigned row, uint32_t (*clock)(void), struct prism_
     BENCH_LOOP(BENCH_SAT_CUBIC, bench_cubic(v * 4.0f - 2.0f));
     BENCH_LOOP(BENCH_COEFF, fm_tanf((FM_PI * (20.0f / PRISM_RATE)) * fm_exp2f(v * 9.813781f)));
     BENCH_LOOP(BENCH_COEFF_TABLE, bench_lookup(bench_filter_table, v * 256.0f));
-    BENCH_LOOP(BENCH_CLIP_ADAA, aa_clip(&ds, v * 4.0f - 2.0f));
+    BENCH_LOOP(BENCH_CLIP_ADAA, aa_clip_mode(&ds, v * 4.0f - 2.0f, 0));
     case BENCH_CLIP_2X:
         for (unsigned i = 0; i < BENCH_FRAMES; i++) {
             float v = bench_in[i] * 4.0f - 2.0f;

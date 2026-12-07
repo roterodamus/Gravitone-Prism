@@ -79,7 +79,7 @@ emu.send({ type: "enc", role: ENC.K1, n: 1 });
 emu.run(50);
 emu.send({ type: "keys", mask: 1 << 7 });
 assert(emu.run(35) > 0.1, "Arp plays its first step");
-emu.run(45);
+emu.run(56);
 assert.equal(emu.run(30), 0, "Arp gates a held key between steps");
 emu.send({ type: "keys", mask: 0 });
 emu.run(200);

@@ -66,12 +66,8 @@ Drive: pre-filter saturator per model where it makes musical sense (ladders, SK)
 **Drift:** GLOBAL DRIFT (amount, rate), per-osc and per-filter drift depth, per-voice random seed. Implemented as smoothed random walks (one generator per voice per block). Also "analog age" slow detune of tuning.
 
 ## 7. UI, buttons, encoders (240x240, 4 knobs)
-Page drawing (header, then knob columns):
-- **Top left:** page name (e.g. `OSC1`, `FILTER 2`), with the page number below it (`2/4`).
-- **Top right:** battery indicator (`plat_battery`: 0-3 bars, 4 = USB powered, show a charging mark with `plat_battery_charging`), with a small CPU percentage below it (`plat_cpu_pct`, e.g. `34%`; turn it red/flash on any xrun from `plat_xruns`).
-- **Body:** row 1 `K1 K2 K3 K4`, row 2 the parameter names, row 3 the value (percent or native unit/enum).
-The header is identical on every page, including chord mode, macro and global menus; reserve its pixels in the layout so body content never overlaps it. Battery and CPU refresh at most twice a second to avoid flicker. Knobs move the value; hold SHIFT is not available, so use knob **push-less** fine mode: ALGORITHM encoder not used for fine; use OCT+ held while turning = fine step (document and keep consistent).
-Left controls: MASTER pot = volume. SELECT steps through all synth parameter pages in order and wraps. Keep the section page number beneath the title and put the global page number at the top center. Chord mode, the Macro menu and global settings are outside this sequence. PRESETS opens the preset list on its first detent, then browses INIT and occupied slots. OCT− and OCT+ change banks while the list is open. ALGORITHM = model/type of the focused block (osc model, filter model/mode, dist type, fx type, LFO shape).
+The shared 240×240 parameter page follows `docs/gravitone_ui_assets/layout.json` and its reference renders. CPU is at top left, the synth-wide page counter is centered above the title, and the battery is at top right. The patch name and section page counter sit under the title. Four colored columns show K1–K4 and the parameter names. Continuous values use a 12-segment bar. Enums use a one-based index and a rotated option name. CPU and battery refresh twice a second. The CPU percentage highlights xruns, and the outline blinks when the battery is empty. Knobs move the value; hold SHIFT is not available, so use knob **push-less** fine mode: ALGORITHM encoder not used for fine; use OCT+ held while turning = fine step (document and keep consistent).
+Left controls: MASTER pot = volume. SELECT steps through all synth parameter pages in order and wraps. Keep the section page number beneath the title and put the global page number at the top center. Chord mode, the Macro menu and global settings are outside this sequence. PRESETS opens the five-row browser, then wraps through slots 000–127. The center slot loads immediately and empty slots load INIT. OCT− and OCT+ change banks while keeping the slot number. ALGORITHM = model/type of the focused block (osc model, filter model/mode, dist type, fx type, LFO shape).
 **Bookmarks** (button press n steps to its n-th bookmarked page group, wraps):
 | Button | Bookmark cycle (each entry opens a group of pages) |
 | --- | --- |
@@ -83,16 +79,18 @@ Left controls: MASTER pot = volume. SELECT steps through all synth parameter pag
 | FX | CHORUS, PHASER, DELAY (ping-pong), REVERB, COMPRESSOR, FX ORDER/ROUTING |
 | ARP | ARP MAIN, ARP PATTERN/STEPS |
 | HOME | Tap for the four macro knobs on the first global page. Hold to open the Macro assignment menu. SELECT browses assignments and a tap on HOME jumps to the next macro. Hold HOME to return to global page 1, or press another parameter section button to leave. |
-| SAVE | save patch to bank/slot, rename, init/copy |
-| GLO | GLOBAL (velocity curve, MIDI channel/thru, transpose, tune, BT MIDI keyboard pairing via lib/btdev, brightness, about/rescue info) |
+| SAVE | hold to edit the name and destination. K1 edits characters, K2 moves the cursor, K3 inserts spaces or backspaces. PRESETS selects the slot, OCT−/OCT+ selects the bank, and SAVE confirms an overwrite |
+| GLO | Settings. SELECT switches between MIDI, Performance, About and Diagnostics. K1 selects a row and K2 edits it. SAVE writes settings. HOME exits. |
 | REC | MIDI LEARN: select a parameter page knob, turn a CC, it binds; stored globally (CC map saved) |
 | PLAY | CHORD MODE (below) |
+**Bluetooth MIDI:** From Settings → MIDI, use K1 to highlight Bluetooth MIDI and turn K2 clockwise to open its device list. K1 selects a device, SAVE connects or disconnects through lib/btdev, and HOME returns to the MIDI row. Settings SAVE writes the settings snapshot without rewriting the selected patch slot.
+
 Key LEDs: indicate current octave/range, held notes, chord mode state, arp steps (see 9).
 Octave buttons: transpose by octave, LED feedback. Screen reader strings required for every page.
 
 **Macro assign menu:** for each of 4 macros: list of targets (up to 8): parameter, depth (-100..+100), polarity (uni+/uni-/bi), curve. Macro value is also a mod-matrix source. Saved in the patch.
 
-**Chord mode (PLAY):** implement from CoralFlower's behaviour: lower keys play scale notes, upper keys choose chord type with Lock mode, chord glide off by default, quantize/key/scale (27 scales), key LEDs lit exactly as CoralFlower lights them (read its firmware to match). In chord mode the user may open any page, edit parameters and browse presets. Pressing PLAY while on another page returns to the chord page; pressing PLAY on the chord page turns chord mode off. State survives patch change (chord mode is a global, not patch, setting).
+**Chord mode (PLAY):** implement from CoralFlower's behaviour: lower keys play scale notes, upper keys choose chord type with Lock mode, strum off by default, quantize/key/scale (27 scales), key LEDs lit exactly as CoralFlower lights them (read its firmware to match). In chord mode the user may open any page, edit parameters and browse presets. Pressing PLAY while on another page returns to the chord page; pressing PLAY on the chord page turns chord mode off. State survives patch changes. K4 on the Chord page selects Off, Up, Down, Alternate or Outside In. K4 on Chord Setup adjusts speed from 160 ms down to 10 ms between notes. Outside In plays low, high, then inward. Releasing a root cancels its pending notes unless Hold is active. When the patch arpeggiator is on, it receives the complete chord immediately. Glide is set in the patch.
 
 ## 8. Voice section
 Polyphony 1..N (N from BUDGET.md, target 8, stretch 12-16). Voice types: POLY, MONO (last), MONO low-priority, MONO high-priority, LEGATO, UNISON-MONO, DUO/paraphonic (if cheap). Voice steal: oldest, quietest, release-first (selectable). Unison 1..7 voices per note: DETUNE, SPREAD (stereo), PHASE random, and the voice budget is shared with polyphony (show "effective voices" on screen). Portamento: time, mode (always / legato-only), types LINEAR-TIME, CONSTANT-RATE, EXPONENTIAL, STEPPED (semitone glissando), plus "glide curve". Key priority and note-stack for mono modes. Pitch bend range, mod wheel and sustain pedal handled globally.

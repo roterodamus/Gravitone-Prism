@@ -20,6 +20,14 @@ NAMES = (
 )
 
 
+PRIMITIVE_NAMES = (
+    "int32 multiply-accumulate", "float multiply-accumulate", "int16 saturated add", "float clamped add",
+    "int32 shift/or", "int32 counted loop", "int32 hardware rep", "Q15 linear four-pole ladder",
+    "float linear four-pole ladder", "Q15 SVF", "float SVF", "normal multiply", "normal multiply and flush",
+    "subnormal multiply", "subnormal multiply and flush",
+)
+
+
 def parse(path):
     rows = {}
     info = clock = None
@@ -36,7 +44,7 @@ def parse(path):
     if not info or not clock:
         raise ValueError("Benchmark header or CPU clock is missing")
     done, total, count, repeats = info
-    if done != total or total != len(NAMES) or set(rows) != set(range(total)):
+    if done != total or total not in (len(NAMES), len(PRIMITIVE_NAMES)) or set(rows) != set(range(total)):
         raise ValueError(f"Incomplete benchmark, got {len(rows)} of {total} cases")
     return rows, clock, count, repeats
 
@@ -48,8 +56,8 @@ def main():
     print(f"{clock / 1000:g} MHz, {count} operations per pass, {repeats} passes per case.")
     print("| Primitive | Minimum | Median | Peak |")
     print("| --- | ---: | ---: | ---: |")
-    for row, name in enumerate(NAMES):
-        values = " | ".join(f"{ticks * clock / (24000 * count):.2f}" for ticks in rows[row])
+    for row, name in enumerate(PRIMITIVE_NAMES if len(rows) == len(PRIMITIVE_NAMES) else NAMES):
+        values = " | ".join(f"{ticks * clock / (24000 * count):.2f}" if ticks >= 0 else "invalid" for ticks in rows[row])
         print(f"| {name} | {values} |")
 
 

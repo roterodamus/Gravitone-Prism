@@ -8,12 +8,16 @@ import {zip, unzip} from "../third_party/fm1-base/web/companion/zip.js";
 
 const params = JSON.parse(readFileSync("web/params.json")).parameters;
 const schema = new Map(params.map(x => [x.id, x]));
-assert.deepEqual(normalizePatch({name:"Global",values:{642:3,643:1,644:1,645:1}}, schema).values, {});
+assert.deepEqual(normalizePatch({name:"Global",values:{642:3,643:1,644:1,645:1,646:3,647:1,648:1,649:3}}, schema).values, {});
 const original = {name:"Bell", values:{1:80, 9:100, 999:42}, flags:3};
 const patch = normalizePatch(original, schema);
 const binary = encodePatch(original, schema);
 assert.deepEqual(decodePatch(binary, schema), patch);
 assert.deepEqual(readPatchSysex(patchSysex(original, schema), schema), patch);
+const hall = {name:"Hall", values:{546:40, 650:2, 651:77, 652:92, 653:55, 654:30}};
+assert.deepEqual(decodePatch(encodePatch(hall, schema), schema).values, hall.values);
+assert.deepEqual(readPatchSysex(patchSysex(hall, schema), schema).values, hall.values);
+assert.equal(schema.has(650), false);
 const bad = binary.slice(); bad[28] ^= 1;
 assert.throws(() => decodePatch(bad, schema), /CRC/);
 const slots = Array(patchSlots).fill(null);
@@ -33,4 +37,15 @@ assert(!page.includes("/*PATCH_"), "offline template filled");
 assert(!/script[^>]+src=/.test(page), "offline page has no external scripts");
 const script = page.match(/<script>([\s\S]*)<\/script>/)[1];
 new Script(script);
+const emulator = readFileSync("build/site/emu/index.html", "utf8");
+for (const model of ["classic"]) {
+  for (const fixture of ["impulse", "chord", "drum", "pad"]) {
+    const file = `audition/${model}-${fixture}.wav`;
+    assert(emulator.includes(`src="${file}"`), file);
+    const audio = readFileSync(`build/site/emu/${file}`);
+    assert(audio.subarray(0, 4).equals(Buffer.from("RIFF")));
+    assert.equal(audio.readUInt32LE(24), 44100);
+    assert.equal(audio.readUInt16LE(22), 2);
+  }
+}
 console.log("Patch CRC, SysEx, 128 slots, ZIP and self-contained editor scripts passed");

@@ -3,30 +3,39 @@
 enum {
     PANEL_WIDTH = 240, PANEL_HEIGHT = 240,
     COLUMN_LEFT = 10, COLUMN_WIDTH = 55, COLUMN_TOP = 66, COLUMN_BOTTOM = 230,
-    KEY_BASELINE = 102, VALUE_TOP = 109, VALUE_BASELINE = 124,
-    INDICATOR_TOP = 135, INDICATOR_WIDTH = 27,
-    NAME_X = 43, NAME_BOTTOM = 224, OPTION_X = 19, OPTION_BOTTOM = 222, OPTION_LIMIT = 84,
+    KEY_BASELINE = 102, COLUMN_CENTER = 27,
+    VALUE_TOP = 109, VALUE_BASELINE = 124, VALUE_LIMIT = 51,
+    INDICATOR_TOP = 134, INDICATOR_WIDTH = 35,
+    NAME_X = 43, NAME_BOTTOM = 224, NAME_LIMIT = 90,
+    OPTION_X = 19, OPTION_BOTTOM = 222, OPTION_LIMIT = 84,
     BAR_LEFT = 7, BAR_BOTTOM = 217, BAR_SEGMENTS = 12, BAR_PITCH = 7,
     BAR_WIDTH = 14, BAR_HEIGHT = 5,
+    CPU_TEXT_X = 29, CPU_BASELINE = 16,
+    HEADER_CENTER = 120, GLOBAL_BASELINE = 17, TITLE_BASELINE = 42,
+    PATCH_X = 10, PATCH_BASELINE = 58, LOCAL_X = 230, PATCH_LIMIT = 164,
+    BATTERY_X = 204, BATTERY_Y = 6, BATTERY_WIDTH = 22, BATTERY_HEIGHT = 11,
+    CELL_X = 206, CELL_Y = 8, CELL_PITCH = 6, CELL_WIDTH = 5, CELL_HEIGHT = 7, FOOTER_BASELINE = 240,
 };
 
 #define PANEL_BG RGB(201, 204, 184)
 #define PANEL_INK RGB(26, 26, 26)
 #define PANEL_LIT RGB(17, 17, 17)
 #define CPU_WARNING RGB(161, 23, 23)
-#define BATTERY_GHOST RGB(178, 180, 163)
+#define BATTERY_GHOST RGB(177, 180, 162)
 
 static const uint16_t column_colors[] = {RGB(242, 140, 40), RGB(58, 120, 184), RGB(63, 155, 74), RGB(181, 83, 63)};
-static const uint16_t column_ghosts[] = {RGB(212, 123, 36), RGB(52, 106, 162), RGB(56, 137, 66), RGB(159, 74, 57)};
+static const uint16_t column_ghosts[] = {RGB(213, 124, 37), RGB(53, 107, 162), RGB(57, 137, 67), RGB(160, 74, 57)};
 
-struct panel_glyph { uint16_t offset, advance; int8_t x, y; uint8_t width, height; };
-struct panel_font { const struct panel_glyph *glyphs; const uint8_t *bits; const char *keys; };
-#include "../../build/LCDDot_Regular_fixed.h"
+struct panel_glyph { uint16_t offset; uint8_t advance; int8_t x, y; uint8_t width, height; };
+struct panel_font { const struct panel_glyph *glyphs; const uint8_t *bits; };
+struct panel_key { int8_t x, y; uint8_t width, height; const uint16_t *pixels; };
+#include "../../build/Tiny5-Regular.h"
 #include "../../build/Bitcount_SmallSquares.h"
 
 enum panel_type { PANEL_EMPTY, PANEL_PERCENT, PANEL_ENUM, PANEL_NUMBER, PANEL_DISABLED };
 struct panel_parameter {
     const char *name;
+    const char *option_group, *option_name;
     char value[16], option[16];
     uint8_t type, segments;
 };
@@ -44,49 +53,58 @@ static int panel_x, panel_y;
 
 static const struct panel_glyph *panel_glyph(const struct panel_font *font, unsigned char ch)
 {
-    if (font->keys) {
-        for (unsigned i = 0; font->keys[i]; i++)
-            if (font->keys[i] == ch)
-                return &font->glyphs[i];
-        return &font->glyphs[0];
-    }
     return &font->glyphs[(ch < 32 || ch > 126 ? '?' : ch) - 32];
 }
 
 enum panel_align { PANEL_LEFT, PANEL_CENTER, PANEL_RIGHT };
 
-static void panel_text(const struct panel_font *font, const char *text, int x, int baseline,
-                       int limit, enum panel_align align, int rotated, uint16_t color)
+static int panel_text_width(const struct panel_font *font, const char *text)
 {
     int width = 0;
+    for (; *text; text++)
+        width += panel_glyph(font, *text)->advance;
+    return width;
+}
+
+static void panel_text_tracked(const struct panel_font *font, const char *text, int x, int baseline,
+                               int limit, enum panel_align align, int rotated, uint16_t color, int tracking)
+{
+    int width = 0, advance = 0;
     unsigned count = 0;
     for (; text[count]; count++) {
         const struct panel_glyph *g = panel_glyph(font, text[count]);
         int extent = g->x + g->width;
-        int advance = (g->advance + 63) / 64;
-        if (extent < advance)
-            extent = advance;
-        if (width + extent * 64 > limit * 64)
+        if (extent < g->advance)
+            extent = g->advance;
+        if (advance + extent > limit)
             break;
-        width += g->advance;
+        width = advance + g->advance;
+        advance = width + tracking;
     }
-    int pen = align == PANEL_CENTER ? -width / 2 : align == PANEL_RIGHT ? -width : 0;
+    int pen = align == PANEL_CENTER ? -(width + 1) / 2 : align == PANEL_RIGHT ? -width : 0;
     for (unsigned i = 0; i < count; i++) {
         const struct panel_glyph *g = panel_glyph(font, text[i]);
-        int left = (pen + 32) >> 6;
         const uint8_t *bits = font->bits + g->offset;
         for (unsigned row = 0; row < g->height; row++) {
+            if (baseline == FOOTER_BASELINE && baseline + g->y + (int)row < COLUMN_BOTTOM)
+                continue;
             for (unsigned col = 0; col < g->width; col++) {
                 unsigned bit = row * g->width + col;
                 if (bits[bit / 8] & (128u >> (bit % 8))) {
-                    int u = left + g->x + (int)col, v = g->y + (int)row;
+                    int u = pen + g->x + (int)col, v = g->y + (int)row;
                     cv_pset(x + (rotated ? v : u) - panel_x,
                             baseline + (rotated ? -u - 1 : v) - panel_y, color);
                 }
             }
         }
-        pen += g->advance;
+        pen += g->advance + tracking;
     }
+}
+
+static void panel_text(const struct panel_font *font, const char *text, int x, int baseline,
+                       int limit, enum panel_align align, int rotated, uint16_t color)
+{
+    panel_text_tracked(font, text, x, baseline, limit, align, rotated, color, 0);
 }
 
 static void panel_rect(int x, int y, int w, int h, uint16_t color)
@@ -94,47 +112,48 @@ static void panel_rect(int x, int y, int w, int h, uint16_t color)
     cv_rect(x - panel_x, y - panel_y, w, h, color);
 }
 
-static void panel_outline(int x, int y, int w, int h)
+static void panel_outline(int x, int y, int w, int h, uint16_t color)
 {
-    panel_rect(x, y, w, 1, PANEL_INK);
-    panel_rect(x, y + h - 1, w, 1, PANEL_INK);
-    panel_rect(x, y + 1, 1, h - 2, PANEL_INK);
-    panel_rect(x + w - 1, y + 1, 1, h - 2, PANEL_INK);
+    panel_rect(x, y, w, 1, color);
+    panel_rect(x, y + h - 1, w, 1, color);
+    panel_rect(x, y + 1, 1, h - 2, color);
+    panel_rect(x + w - 1, y + 1, 1, h - 2, color);
 }
 
-static void draw_cpu(const struct parameter_page *page)
+static void draw_cpu(unsigned cpu, unsigned xrun)
 {
     char text[14];
-    append_text(append_number(text, (int)page->cpu, 1), "%");
-    panel_outline(13, 7, 9, 9);
-    panel_rect(16, 10, 4, 4, PANEL_INK);
+    append_text(append_number(text, (int)cpu, 1), "%");
+    panel_outline(13, 7, 9, 9, PANEL_INK);
+    panel_rect(15, 9, 5, 5, PANEL_INK);
     for (int pin = 0; pin < 2; pin++) {
         panel_rect(15 + 4*pin, 4, 1, 3, PANEL_INK);
         panel_rect(15 + 4*pin, 16, 1, 3, PANEL_INK);
         panel_rect(10, 9 + 4*pin, 3, 1, PANEL_INK);
         panel_rect(22, 9 + 4*pin, 3, 1, PANEL_INK);
     }
-    panel_text(&lcd10, text, 29, 16, 56, PANEL_LEFT, 0, page->xrun ? CPU_WARNING : PANEL_INK);
+    panel_text(&tiny16, text, CPU_TEXT_X, CPU_BASELINE, 56, PANEL_LEFT, 0, xrun ? CPU_WARNING : PANEL_INK);
 }
 
-static void draw_battery(const struct parameter_page *page)
+static void draw_battery(int battery, unsigned low_blink)
 {
-    if (!page->low_blink) {
-        panel_outline(204, 6, 22, 11);
+    if (!low_blink) {
+        panel_outline(BATTERY_X, BATTERY_Y, BATTERY_WIDTH, BATTERY_HEIGHT, PANEL_INK);
         panel_rect(226, 9, 3, 5, PANEL_INK);
     }
     for (int cell = 0; cell < 3; cell++)
-        panel_rect(206 + cell * 6, 8, 5, 7, cell < page->battery ? PANEL_INK : BATTERY_GHOST);
+        panel_rect(CELL_X + cell * CELL_PITCH, CELL_Y, CELL_WIDTH, CELL_HEIGHT,
+                   cell < battery ? PANEL_LIT : BATTERY_GHOST);
 }
 
 static void draw_header(const struct parameter_page *page)
 {
-    draw_cpu(page);
-    draw_battery(page);
-    panel_text(&lcd12, page->global, 120, 17, 110, PANEL_CENTER, 0, PANEL_INK);
-    panel_text(&lcd19, page->title, 120, 42, 220, PANEL_CENTER, 0, PANEL_INK);
-    panel_text(&lcd12, page->patch, 10, 58, 162, PANEL_LEFT, 0, PANEL_INK);
-    panel_text(&lcd12, page->local, 230, 58, 54, PANEL_RIGHT, 0, PANEL_INK);
+    draw_cpu(page->cpu, page->xrun);
+    draw_battery(page->battery, page->low_blink);
+    panel_text(&tiny16, page->global, HEADER_CENTER, GLOBAL_BASELINE, 110, PANEL_CENTER, 0, PANEL_INK);
+    panel_text(&tiny24, page->title, HEADER_CENTER, TITLE_BASELINE, 220, PANEL_CENTER, 0, PANEL_INK);
+    panel_text(&tiny16, page->patch, PATCH_X, PATCH_BASELINE, PATCH_LIMIT, PANEL_LEFT, 0, PANEL_INK);
+    panel_text(&tiny16, page->local, LOCAL_X, PATCH_BASELINE, 54, PANEL_RIGHT, 0, PANEL_INK);
 }
 
 static int column_x(unsigned index)
@@ -145,9 +164,13 @@ static int column_x(unsigned index)
 static void draw_column_frame(unsigned index)
 {
     int x = column_x(index);
-    char key[] = {'K', (char)('1' + index), 0};
     panel_rect(x, COLUMN_TOP, COLUMN_WIDTH, COLUMN_BOTTOM - COLUMN_TOP, column_colors[index]);
-    panel_text(&key30, key, x + COLUMN_WIDTH / 2 + 1, KEY_BASELINE, COLUMN_WIDTH, PANEL_CENTER, 0, PANEL_INK);
+    const struct panel_key *key = &panel_key_sprites[index];
+    int left = x + COLUMN_CENTER + key->x - panel_x;
+    int top = KEY_BASELINE + key->y - panel_y;
+    for (unsigned row = 0; row < key->height; row++)
+        for (unsigned col = 0; col < key->width; col++)
+            cv_pset(left + (int)col, top + (int)row, key->pixels[row * key->width + col]);
 }
 
 static void draw_param_percent(unsigned index, const struct panel_parameter *p)
@@ -158,9 +181,26 @@ static void draw_param_percent(unsigned index, const struct panel_parameter *p)
                    i < p->segments ? PANEL_LIT : column_ghosts[index]);
 }
 
+static void draw_destination_line(const char *text, int x)
+{
+    int width = panel_text_width(&tiny16, text);
+    int gaps = -1;
+    for (const char *ch = text; *ch; ch++)
+        gaps++;
+    int tracking = width > OPTION_LIMIT && gaps > 0
+        ? -(width - OPTION_LIMIT + gaps - 1) / gaps : 0;
+    panel_text_tracked(&tiny16, text, x, OPTION_BOTTOM, OPTION_LIMIT, PANEL_LEFT, 1, PANEL_INK, tracking);
+}
+
 static void draw_param_enum(unsigned index, const struct panel_parameter *p)
 {
-    panel_text(&lcd13, p->option, column_x(index) + OPTION_X, OPTION_BOTTOM,
+    if (p->option_group) {
+        int x = column_x(index);
+        draw_destination_line(p->option_group, x + 17);
+        draw_destination_line(p->option_name, x + 30);
+        return;
+    }
+    panel_text(&tiny16, p->option, column_x(index) + OPTION_X, OPTION_BOTTOM,
                OPTION_LIMIT, PANEL_LEFT, 1, PANEL_INK);
 }
 
@@ -174,20 +214,23 @@ static void draw_param_indicator(unsigned index, const struct panel_parameter *p
 
 static void draw_param_value(unsigned index, const struct panel_parameter *p)
 {
-    panel_text(&lcd15, p->value, column_x(index) + COLUMN_WIDTH / 2 + 1,
-               VALUE_BASELINE, COLUMN_WIDTH - 2, PANEL_CENTER, 0, PANEL_INK);
+    const struct panel_font *font = panel_text_width(&tiny24, p->value) <= VALUE_LIMIT ? &tiny24 : &tiny16;
+    /* Large destination indices can still need one native pixel less between glyphs. */
+    int tracking = font == &tiny16 && panel_text_width(font, p->value) > VALUE_LIMIT ? -2 : 0;
+    panel_text_tracked(font, p->value, column_x(index) + COLUMN_CENTER,
+                       VALUE_BASELINE, VALUE_LIMIT, PANEL_CENTER, 0, PANEL_INK, tracking);
 }
 
 static void draw_param_name(unsigned index, const struct panel_parameter *p)
 {
     if (p->name)
-        panel_text(&lcd13, p->name, column_x(index) + NAME_X, NAME_BOTTOM,
-                   94, PANEL_LEFT, 1, PANEL_INK);
+        panel_text(&tiny16, p->name, column_x(index) + NAME_X, NAME_BOTTOM,
+                   NAME_LIMIT, PANEL_LEFT, 1, PANEL_INK);
 }
 
 static void draw_footer(const struct parameter_page *page)
 {
-    panel_text(&lcd10, page->footer, 10, 238, 220, PANEL_LEFT, 0, PANEL_INK);
+    panel_text(&tiny16, page->footer, 10, FOOTER_BASELINE, 220, PANEL_LEFT, 0, PANEL_INK);
 }
 
 static void panel_region(int x, int y, int w, int h, uint16_t fill)
@@ -228,27 +271,27 @@ static void render_parameter_page(const struct parameter_page *page)
     } else {
         if (page->cpu != old->cpu || page->xrun != old->xrun) {
             panel_region(27, 3, 58, 17, PANEL_BG);
-            draw_cpu(page);
+            draw_cpu(page->cpu, page->xrun);
             panel_flush();
         }
         if (page->battery != old->battery || page->low_blink != old->low_blink) {
             panel_region(203, 5, 28, 14, PANEL_BG);
-            draw_battery(page);
+            draw_battery(page->battery, page->low_blink);
             panel_flush();
         }
         if (!panel_text_equal(page->global, old->global)) {
             panel_region(85, 3, 96, 18, PANEL_BG);
-            panel_text(&lcd12, page->global, 120, 17, 110, PANEL_CENTER, 0, PANEL_INK);
+            panel_text(&tiny16, page->global, HEADER_CENTER, GLOBAL_BASELINE, 110, PANEL_CENTER, 0, PANEL_INK);
             panel_flush();
         }
         if (!panel_text_equal(page->patch, old->patch)) {
             panel_region(0, 45, 174, COLUMN_TOP - 45, PANEL_BG);
-            panel_text(&lcd12, page->patch, 10, 58, 162, PANEL_LEFT, 0, PANEL_INK);
+            panel_text(&tiny16, page->patch, PATCH_X, PATCH_BASELINE, PATCH_LIMIT, PANEL_LEFT, 0, PANEL_INK);
             panel_flush();
         }
         if (!panel_text_equal(page->local, old->local)) {
             panel_region(174, 45, PANEL_WIDTH - 174, COLUMN_TOP - 45, PANEL_BG);
-            panel_text(&lcd12, page->local, 230, 58, 54, PANEL_RIGHT, 0, PANEL_INK);
+            panel_text(&tiny16, page->local, LOCAL_X, PATCH_BASELINE, 54, PANEL_RIGHT, 0, PANEL_INK);
             panel_flush();
         }
         for (unsigned i = 0; i < 4; i++) {
@@ -267,9 +310,11 @@ static void render_parameter_page(const struct parameter_page *page)
                 draw_param_value(i, p);
                 panel_flush();
             }
-            if (p->segments != previous->segments || p->type != previous->type || !panel_text_equal(p->option, previous->option)) {
+            if (p->option_group != previous->option_group || p->option_name != previous->option_name ||
+                p->segments != previous->segments || p->type != previous->type || !panel_text_equal(p->option, previous->option)) {
                 panel_region(x, INDICATOR_TOP, INDICATOR_WIDTH, COLUMN_BOTTOM - INDICATOR_TOP, column_colors[i]);
                 draw_param_indicator(i, p);
+                draw_param_name(i, p);
                 panel_flush();
             }
         }

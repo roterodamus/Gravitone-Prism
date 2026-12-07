@@ -1,0 +1,83 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+# Gravitone Prism user guide
+
+## Panel controls
+
+The CPU meter is at top left and the battery is at top right. Below the centered title, the patch name sits at left and the section page counter at right. Each colored column shows its value, with a segmented bar for continuous settings or the option name and index for enumerated settings.
+
+MACROS opens at power-on and is the first global page. Tap HOME from another global page to return to the four macro knobs. Turn SELECT once clockwise to reach PLAY with level, octave, tuning and pan. Parameter knobs move one step per detent by default. Enable ACCEL under GLO to move faster during quick turns. Hold OCT+ while turning to force single steps. Tap OCT+ or OCT− to transpose the panel keys.
+
+Press GLO for Settings. Turn SELECT through MIDI, Device, About and Diagnostics. In MIDI and Device, use K1 to select a row and K2 to edit it. SAVE writes the settings. HOME exits.
+
+To pair a keyboard, select Bluetooth MIDI in the MIDI list and turn K2 clockwise. Use K1 to pick a device and SAVE to connect or disconnect. HOME goes back to the MIDI list.
+
+Press PLAY to enter chord mode. Play roots on the white keys and choose a chord shape with the black keys. In Top layout, the rightmost black key toggles Hold. Turn ALGORITHM on the Chord page to choose Top or Side, each with latched or held buttons. In Side, the first three black keys select major, minor or diminished. The first four white keys add sus2, sus4, a seventh or a ninth. All other keys play roots. Hold chord buttons together to combine them. Use K4 on Chord to choose Off, Up, Down, Alternate or Outside In. Turn SELECT to Chord Setup, then turn K4 clockwise for a faster strum. Releasing the root stops pending notes unless Hold is on. The patch arpeggiator takes priority over strum. Set glide on the patch’s Glide page. PLAY returns from another page while chord mode is active. Press PLAY on the chord page to exit.
+
+Press ARP to open the arpeggiator, then turn K1 to switch it on. Set the direction, octave range and division there. Turn SELECT for clock, gate, swing, latch, hold, MIDI output and the sixteen steps. Internal clock uses BPM on MOD CLOCK. A second press of ARP jumps to the pattern pages, where each knob sets a step to rest, on, accent or tie.
+
+Press SEL to cycle through OSC 1–3, SUB, NOISE, VOICE and the FM destinations. SELECT scrolls through every synth parameter page, across groups. The counter below the title is local to its group. The top-center counter is the position across all synth pages. Global menus such as Bluetooth have their own navigation. On each oscillator’s first page, use ALGORITHM or K1 for the model, then K2 for level. Its shape and key controls follow. RING follows NOISE.
+
+On VOICE, choose polyphonic or mono playing, then set unison, detune and stereo spread. SELECT reaches VOICE LIMIT, GLIDE and DRIFT. Turn SELECT to the CPU page under GLO to see CPU load, xruns and effective voices. Expensive patches can lower the effective count. Unison shares that count across its copies. Six voices are requested by default, with an eight-voice maximum ceiling.
+
+The oscillator picker offers Sine, Triangle, Saw, Pulse, Saw Blend, Formant, String, and FM 2OP. Reverb uses Classic.
+
+### Oscillator shape controls
+
+| Model | P1 | P2 | P3 |
+| --- | --- | --- | --- |
+| Saw blend | Triangle to saw |  |  |
+| FM 2OP | Modulator ratio | Index | Feedback |
+| String | Decay | Damping |  |
+| Formant | First formant position | Second formant position |  |
+
+On a Pulse oscillator’s Shape page, P1 narrows the pulse from 50% to 5% and P2 widens it from 50% to 95%. The split readouts use −100% to 0% and 0% to +100%. The independent NOISE source has a brown-to-blue color control.
+
+## Filters, distortion and FM
+
+Press SEQ to cycle through FILTER 1, FILTER 2, ROUTING, DISTORTION and FILTER 3. The filter’s SETUP page selects its model, key tracking and envelope amount. ALGORITHM changes the filter model. ROUTING starts in SINGLE, which uses F1. For a stereo test, choose STEREO and set different cutoffs on F1 and F2.
+
+Use the FM TO OSC pages for the bipolar sends from OSC1–3, then SELECT to set each send to FM (phase) or XMOD (pitch). The AUX page adds one send from SUB, NOISE or RING. Source oscillators can modulate a destination with their mixer level at zero. Each filter has its own FM source and amount.
+
+Distortion runs after the voice sum. To enable it, choose a type and raise INTENSITY. Enable F3 in F3 SETUP to filter the distorted stereo signal. Press ENV to cycle AMP, FILTER ENV and ENV5. ENV5 GATE selects every note, first note or overlapping notes as the trigger, with last-note or highest-note key tracking.
+
+## Modulation and MIDI learn
+
+Press ENV to cycle through AMP, FILTER ENV, ENV3, ENV4 and ENV5, then use SELECT for timing, curve and reset pages. F1 and F2 can take ENV3 or ENV4 as their cutoff envelope.
+
+Press LFO to cycle through six LFOs. Set DEPTH above zero and use EDIT to choose a modulation slot. Set SOURCE, DEST and AMOUNT. DEST shows the destination page and parameter name. The [companion parameter table](PARAMS.md) lists the stable IDs. Use VIA to scale the slot by another source and SELECT to reach its curve page.
+
+Hold HOME to open the Macro assignment menu. Turn SELECT to browse assignments, or tap HOME to jump to the first assignment for the next macro. Hold HOME again to return to global page 1, or press a parameter section button to leave the menu.
+
+Hold REC and turn the knob you want to assign. Release REC and move the MIDI controller. Press SAVE to keep the mapping. Hold REC and OCT+ while turning the assigned knob to clear its mappings.
+
+## Stereo effects
+
+Press FX to cycle through Chorus, Phaser, Delay, Reverb and Compressor. SELECT reaches Phaser Setup, Delay Clock and Comp Dynamics. The effects run in that order after F3. Set MIX to zero to bypass an effect, or set ACTIVE to OFF on Compressor.
+
+Delay supports free time and internal or MIDI clock, up to 550 ms. Set SPREAD to 100% for alternating stereo repeats. Reverb has size, damping and pre-delay controls. Compressor uses one shared gain for both channels and feeds the output limiter.
+
+Classic is the reverb. Use SELECT from Reverb to reach Decay. A Decay value of 55% preserves the original Size-linked decay.
+
+Hear Classic reverb on an impulse, chord, drum-like hit and long pad in the emulator auditions.
+
+## Patch banks
+
+Turn PRESETS to open the browser and turn again to browse all 128 slots in the bank. The highlighted slot loads immediately. Empty slots load INIT and remain available as save targets. OCT− and OCT+ switch banks at the same slot number. The browser and Save Patch count slots from 000 to 127. For example, device C000 is C001 in Patch Manager.
+
+Hold SAVE to open the editor. K1 changes or appends a character, K2 moves the cursor, and K3 inserts a space clockwise or backspaces counter-clockwise. PRESETS chooses the slot and OCT− or OCT+ changes bank. Tap SAVE to write an empty slot. For an occupied slot, tap SAVE again to confirm or HOME to return to the editor. HOME in the editor cancels. Stop playing before writing a bank.
+
+The Patch Manager can edit a local patch with the FM-1 disconnected. Connect via USB in Chrome or Edge for live editing and bank transfers. Save local slots, exchange JSON or SysEx patches, or download a ZIP backup before replacing device banks.
+
+## Installation and recovery
+
+Use M-Flasher to back up your FM-1 and install m-bootloader for USB recovery. If you already have m-bootloader, keep it in place. [M-Flasher project](https://github.com/jvitkauskas/m-flasher).
+
+Connect one FM-1 by USB and open the Gravitone installer in Chrome or Edge. It uses the classic USB MIDI app update and preserves the installed bootloader. Keep the USB cable connected through the restart.
+
+Select the factory preset option to install Roterodamus’s 43 presets over Bank A after the firmware starts. The [Bank A file](../patches/factory/bank-A.prb) is also available for Patch Manager.
+
+For stock recovery, use M-Flasher and the official FM-1 firmware. A full stock restore can replace m-bootloader with the M-VAVE bootloader.
+
+The installer works directly from the extracted archive. To use the emulator and companion offline, serve the folder locally with `python3 -m http.server --bind 127.0.0.1` and open `http://127.0.0.1:8000/`.
+
+[Licensing](../LICENSING.md) · [Credits](../CREDITS.md)

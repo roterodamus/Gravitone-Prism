@@ -270,3 +270,322 @@ Install [M8.8 offline](../build/gravitone-m8.8-offline.zip) with **Also install 
 - [x] USB benchmarked all 19 stored slots at 8 and 16 requested notes on M8.7, then verified the clean release loads in the budget table.
 - [x] The release sustained 22 dense PM notes with dynamic Moog F3, distortion and reverb in Unsafe with zero new xruns.
 - [ ] Listen to a filter-envelope sweep, a stereo Fold patch and the F3/distortion fixture on the physical outputs.
+
+## M8.9 mixed render and Safe budget A/B
+
+The [M8.9 offline installer](../build/gravitone-m8.9-offline.zip) contains the normal build. Leave **Also install m-bootloader** unchecked. The [diagnostic app package](../build/gravitone-m89/gravitone.fwsc) is separate. In that build, use Global **LED DIM** values 64 for baseline, 65 for voice specialization, 66 for the extra F3 split, 68 for lane balancing, 72 for Safe sparse-PM credit, or 79 for all four. For the new voice paths, add 16 to use a two-point credit. The existing sparse-PM credit stays at 25%. Set the patch request and global ceiling to 32. Measure with the original patch sound and FX settings.
+
+- [x] Installed and booted the app-only diagnostic package over USB. Verified all 516 live values and the settings and bank files against the pre-flash snapshots.
+- [x] Captured all 19 stored patches at 8 and 16 requested keys in both modes on M8.8. Verified the clean boundaries, unison copies, gated arp, and restoration of live settings and stored banks.
+- [x] Repeated all 19 patches in both modes on M8.9 Diagnostic. All 36 previously verified clean stored-patch boundaries reproduced with the combined flags.
+- [x] Compared A001–C001 at 64 and 72 in Safe. Each held three notes with the credit enabled through the repeated-chord test, with zero new xruns.
+- [x] Compared D010, D012, D013 and D014 at 64 and 65. D014 held four steady Unsafe notes and fell back to two after a live model edit. D010 and D012 held four through their edits.
+- [x] Compared D015 and D016 at 64 and 66 with their stored effects. F3 splitting reduced output ticks and both patches held two notes.
+- [x] Measured the M8.8 dense PM, mixed XMOD and seven-copy unison baseline in both guard modes at both rates. Full-rate Unsafe mixed XMOD recorded one xrun during replacement at 22 notes.
+- [x] Repeated the diagnostic stress fixtures at both rates. At full rate, dense PM and mixed XMOD each recorded an xrun during note replacement near the held boundary.
+- [ ] Verify the physical splash, listen to the transitions on the analog outputs, and verify physical single-core fallback.
+
+## M8.9.1 selected performance changes
+
+Install [M8.9.1 offline](../build/gravitone-m8.9.1-offline.zip) with **Also install m-bootloader** unchecked.
+
+- [ ] Verify splash, boot, and stored patch recall.
+- [ ] Confirm A001–C001 each hold three Safe notes with USB audio active at 44.1 kHz.
+- [ ] Confirm D014 holds four steady Unsafe notes with zero new xruns at 44.1 kHz, and listen through a live oscillator-model edit.
+- [ ] Confirm existing guard behavior at half rate and in the physical single-core fallback.
+
+## M8.9.2 FX chain
+
+The [M8.9.2 offline installer](../build/gravitone-m8.9.2-offline.zip) packages the verified app image.
+
+- [x] Installed M8.9.2 to the app slot and checked that saved settings and all four banks match the pre-test backup.
+- [x] Measured dry, each effect alone, and the full output chain at 44.1 kHz.
+- [x] A/B tested the block effects, RAM phaser, and F3 channel split with USB audio active.
+- [x] Confirmed 22 dense PM notes with F3, hard distortion and reverb in Unsafe with zero new xruns.
+- [x] Confirmed D011 at eight notes and D015 and D016 at two notes each in Unsafe with zero new xruns at those loads.
+- [ ] Compare the reference WAV with the four diagnostic audition WAVs if evaluating the tone-changing experiments.
+
+## M8.9.3 FX plumbing and dense PM replacement
+
+The [M8.9.3 offline installer](../build/gravitone-m8.9.3-offline.zip) packages the app update. Leave **Also install m-bootloader** unchecked. The separate [FX2 diagnostic](../build/gravitone-fx2/gravitone.fwsc) uses Global **LED DIM** values 60 for the float benchmark, 64–69 for output plumbing and fusion, 72–75 for replacement, and 80–83 for Lite FX, the merged compressor, and the unison comparison. See BUDGET.md for the individual controls.
+
+- [x] Measure identity plumbing, the fused phaser, and dependent versus independent float chains on the FM-1.
+- [x] Capture the 22-note replacement traces and confirm the first late baseline block was still in the PM kernel.
+- [x] Sweep D006–D016 in Economy and both Half-rate quality modes, and confirm the settings and bank files are restored.
+- [x] A/B Lite FX, the merged compressor, and existing centered unison filter sharing at matched loads.
+- [x] Boot the M8.9.3 app-only update and verify saved settings and all four banks against the original backup.
+- [x] Hold 22 dense PM notes through all twelve replacement runs in Unsafe with F3, hard distortion and reverb. Confirm zero xruns and worker failures.
+- [x] Verify the shipped phaser at 1, 8 and 16 notes in Unsafe with USB audio active.
+- [x] Verify D011 at eight notes and D015 and D016 at two each with zero xruns.
+- [ ] Listen to D010/D014 Formant and D015 Supersaw in Full, Economy and Half rate. Compare Lite FX with the reference only if evaluating the reduced reverb/phaser sound.
+
+## M8.9.4 performance options
+
+Install the [M8.9.4 offline package](../build/gravitone-m8.9.4-offline.zip) with **Also install m-bootloader** unchecked. In GLO, turn SELECT one step past **Performance** to reach **Perf Options**.
+
+- [ ] Verify app boot, patch recall, and the four default Perf Options after reboot.
+- [ ] Compare D012 at four and five requested notes, and D010 and D015 at their previous clean loads. Record total ticks, sounding notes and xruns.
+- [ ] Compare Full, Block LFO, Lite, Lite+Merge and Comp Merge on D015 or D016 at two notes. Record ticks and listen for changes in modulation and tails.
+- [ ] Compare Reference and Fast clip on the dense PM + F3 + distortion + reverb fixture at 22 notes, including an eight-note replacement burst.
+- [ ] Compare Inline and Pipeline at a matched load with the whole output chain active. Check MASTER, turn Pipeline off during playback, and verify automatic inline operation at half rate.
+- [ ] Exercise Standard, Integer, Unrolled and Both on D012 or a patch using the PM fallback renderer. Compare ticks and listen to strong feedback.
+
+## M8.9.5 selectable reverb
+
+The [M8.9.5 offline installer](../build/gravitone-m8.9.5-offline.zip) packages the verified app image. In FX → Reverb, turn ALGORITHM to select the model. SELECT reaches Decay and the texture controls.
+
+- [x] Installed M8.9.5 to the app slot and verified the four banks, saved settings and original live values.
+- [x] Confirmed that the original stored patches omit the new IDs and that Classic matches the previous PCM on four fixtures.
+- [x] Measured dry and all four models at one note in Unsafe with USB audio active and zero xruns.
+- [x] Measured held dense PM boundaries and verified staggered replacement two notes below each boundary with zero xruns.
+- [ ] Listen on the FM-1 analog outputs while switching models, adjusting the Reverb Tone controls and recalling a saved Hall patch.
+
+## M8.9.6 Tiny5 parameter panel
+
+The [M8.9.6 offline installer](../build/gravitone-m8.9.6-offline.zip) packages the app update.
+
+- [ ] Verify the color splash and the four colored columns on the physical LCD.
+- [ ] Turn several knobs on percentage and enum pages. Check that the value and bar or option refresh cleanly.
+- [ ] Turn SELECT and recall a long patch name. Check that the title, both page counters and patch name stay legible.
+- [ ] Check the CPU highlight, battery indicator and screen-reader announcements on the device.
+
+## M8.9.7 preset browser
+
+The [M8.9.7 offline installer](../build/gravitone-m8.9.7-offline.zip) packages the app update.
+
+- [ ] Turn PRESETS. Check that the selected patch is highlighted on the center row and loads while browsing.
+- [ ] Scroll from 127 to 000 and back. Check the dashed wrap marker and scrollbar.
+- [ ] Switch banks with OCT− and OCT+. Check that the color changes and the slot number stays the same.
+- [ ] Select an empty slot. Check that it displays just its number, plays INIT, and opens SAVE at that slot.
+- [ ] Listen to the screen reader while browsing and check the CPU and battery display.
+
+## M8.9.8 Save Patch
+
+The [M8.9.8 offline installer](../build/gravitone-m8.9.8-offline.zip) packages the app update.
+
+- [ ] Hold SAVE and check the selected name, bank color, slot and screen-reader announcement.
+- [ ] Edit the name with K1, move the cursor with K2 and insert or delete with K3. Check that long names scroll with the cursor.
+- [ ] Turn PRESETS across 127/000 and switch banks with OCT−/OCT+. Check that bank changes keep the slot number.
+- [ ] Save into an empty slot and recall it. Check the name and sound.
+- [ ] Target the same slot again. Press SAVE and check the overwrite prompt. Press HOME to return to the editor, then HOME to exit. Verify the patch is unchanged.
+- [ ] Confirm an overwrite in a test slot by pressing SAVE twice. Power-cycle and recall the updated patch.
+
+## M8.9.9 list-style Settings
+
+The [M8.9.9 offline installer](../build/gravitone-m8.9.9-offline.zip) packages the app update.
+
+- [ ] Press GLO and use SELECT to visit all four tabs. Check the titles, row alignment and footer on the LCD.
+- [ ] Use K1 to highlight rows and K2 to edit MIDI and Performance values, including the rows below FX Mode.
+- [ ] Press SAVE from Settings and power-cycle. Check that the setting persists and the previously loaded patch slot is intact.
+- [ ] Highlight Bluetooth MIDI, turn K2 clockwise, select a keyboard with K1 and press SAVE. Check notification and incoming notes.
+- [ ] Press HOME from Bluetooth Connect. Check that MIDI reopens at Bluetooth MIDI and the next HOME leaves Settings.
+
+## M8.9.10 modulation preparation
+
+The [M8.9.10 offline installer](../build/gravitone-m8.9.10-offline.zip) packages the app update.
+
+- [x] Installed the app-only update and verified the original live values, slot, saved settings and all four banks.
+- [x] Compared matched loads in Safe and Unsafe and verified zero xruns at the reported clean loads.
+- [ ] Play Bank C keys and pads at different velocities. Turn their macros and check that modulated destinations respond while notes are held.
+- [ ] Change a modulation depth or destination while playing, then recall another patch and verify its original response.
+
+## M8.9.11 Full-quality render kernels
+
+The [M8.9.11 offline installer](../build/gravitone-m8.9.11-offline.zip) packages the app update.
+
+- [ ] At 44.1 kHz Full, compare clean sustained and replacement note counts in Safe and Unsafe on C034, C087 and C090.
+- [ ] Repeat with C112, C119 and C124. Include live cutoff and oscillator-model edits and check xruns during the transitions.
+- [ ] Check the existing stereo Supersaw on D015 and mixed XMOD on C103 for regressions.
+
+## M8.9.12 Safe dry voice budget
+
+The [M8.9.12 offline installer](../build/gravitone-m8.9.12-offline.zip) packages the app update.
+
+- [x] At 44.1 kHz Full in Safe, set both the global ceiling and the patch voice limit to 24 or higher. Hold and retrigger chords on D001–D005 at their new limits in the budget table. Check sounding notes and xruns.
+- [x] Replace held notes in a burst on a dry patch, then enable reverb or glide while holding notes. Check that the ordinary Safe cap returns without a dropout.
+- [x] Verify the existing limits on D009 and D015 in Safe and the existing behavior in Unsafe.
+
+## M8.9.13 Plate and Hall processing
+
+The [M8.9.13 offline installer](../build/gravitone-m8.9.13-offline.zip) packages the app update.
+
+- [x] Installed M8.9.13 by app-only update and checked the four banks and settings against the pre-flash readback.
+- [x] Measured isolated Plate and Hall, dry, Classic and Room with USB audio active.
+- [x] Verified the clean held dense PM boundaries, paced replacements at the explicit caps, and live reverb edits with 16 sounding notes.
+- [ ] Audition Plate and Hall on the analog outputs.
+
+## M8.9.14 second-core voice handoff
+
+The [M8.9.14 offline installer](../build/gravitone-m8.9.14-offline.zip) packages the app update.
+
+- [x] Verify the app-only install, saved slot, live parameters, settings and all four banks.
+- [x] Confirm held and replacement notes on dry, dense PM, String and Comb fixtures and check xruns and worker failures.
+- [x] Confirm the Safe dry limit and the Unsafe dense PM boundary.
+
+## M8.9.15 velocity-sensitive amp envelopes
+
+The [M8.9.15 offline installer](../build/gravitone-m8.9.15-offline.zip) packages the app update.
+
+- [x] App-only update on B36014. Verified the selected slot, live parameters, settings and all four banks after testing.
+- [x] At 44.1 kHz Full in Unsafe, held and replaced eight C001 notes, six C017 notes, four C071 notes and two notes each on C113 and C115 with zero new xruns.
+- [x] In Safe, held and replaced three C071 notes with zero new xruns.
+- [x] Verified dry playback and replacements at 32 notes in Unsafe and 20 in Safe, and dense PM at 28 in Unsafe, with zero new xruns.
+
+## M8.9.16 dual-core voice balance
+
+The [M8.9.16 offline installer](../build/gravitone-m8.9.16-offline.zip) packages the app update.
+
+- [x] Installed the app-only build on B36014 and verified the restored slot, live parameters, settings and four banks.
+- [x] Held 30 dense PM notes with a 14/16 split in Unsafe, replaced eight notes in each of three runs, and edited PM depth and fine tune with 30 sounding. Zero xruns and zero second-core failures.
+- [x] Held and replaced 22 dense PM notes with F3, distortion and reverb, 32 dry notes in Unsafe and 20 dry notes in Safe.
+- [x] Measured the simultaneous attack limit. Both 30-Note-On bursts logged one xrun and settled at 29.
+
+## M8.9.17 oscillator-specific XMOD
+
+The [M8.9.17 offline installer](../build/gravitone-m8.9.17-offline.zip) packages the app update.
+
+- [x] Installed the app-only package on B36014 and verified the restored slot, live parameters, settings and four banks.
+- [x] Held and replaced eight notes in Full-rate Unsafe on the Triangle, Pulse, combined Triangle and Pulse, FM 2OP, Phase Distortion and both Fold fixtures.
+- [x] Verified the Safe Triangle and Pulse caps and live cutoff and oscillator changes with four held notes in Unsafe.
+- [x] Verified D016 with its stored effects in Safe, Full-rate Unsafe and half-rate Unsafe.
+- [x] Held and replaced 30 dense PM notes in Full-rate Unsafe.
+
+## M8.9.18 same-block voice and reverb overlap
+
+The [M8.9.18 offline installer](../build/gravitone-m8.9.18-offline.zip) packages the app update.
+
+- [x] Installed the app-only build on B36014 and verified the restored slot, live parameters, settings and four banks.
+- [x] In Full-rate Unsafe, held and replaced 26 dense PM notes on both Plate and Hall in three runs each with zero xruns.
+- [x] Edited the reverb controls while 20 notes sounded on both models.
+- [x] Verified the existing F3 and distortion route, the Safe renderer, and held notes and replacements at 30 notes on dry dense PM.
+
+## M8.9.19 String and Comb voice loops
+
+The [M8.9.19 offline installer](../build/gravitone-m8.9.19-offline.zip) packages the app update.
+
+- [x] Installed the app-only build on B36014 and verified the restored slot, live parameters, settings and four banks.
+- [x] Held and replaced 14 String notes, 16 Comb notes, and 12 String-through-Comb notes in Full-rate Unsafe.
+- [x] Held and replaced eight D007 notes and six C075 notes in Unsafe. Verified their Safe caps and the three isolated Safe fixtures.
+- [x] Checked live retuning and cutoff edits, the keyed Comb path and the String XMOD path.
+- [x] Held and replaced 30 dry dense PM notes and 26 with either Plate or Hall in Full-rate Unsafe.
+
+## M8.9.20 Safe calibration for complex patches
+
+The [M8.9.20 offline installer](../build/gravitone-m8.9.20-offline.zip) packages the app update.
+
+- [x] Flashed the app on B36014 and verified the restored C122 slot, 525 live values, saved settings and all four banks.
+- [x] In Full-rate Safe, held and replaced 9 Full Supersaw, 10 Formant and 4 parallel PM notes.
+- [x] In Full-rate Safe, held and replaced 16 dense PM notes with either Plate or Hall at zero resonance.
+- [x] Ran fast bursts at pitch extremes. Plate backed off to 15 and the other fixtures held their calibrated counts.
+- [x] With notes held, tested Safe fallback on a model switch, glide, F3 and cutoff edits. Checked the ordinary cap on the resonant reverb fixtures, C113, C115, D015 and D016.
+- [x] In Full-rate Unsafe, held and replaced 30 dry dense PM notes and 26 with either Plate or Hall.
+- [x] Verified zero xruns and zero second-core failures across all 45 runs.
+
+## M8.9.21 Full Supersaw and memory
+
+The [M8.9.21 offline installer](../build/gravitone-m8.9.21-offline.zip) packages the app update.
+
+- [x] Compared D016 held and replacement loads in both guards and tested live FM depth and pitch edits in Unsafe.
+- [x] Compared 32-, 64-, and 128-frame overlap with F3, Hard distortion and Classic, Plate and Hall.
+- [x] Compared Full Supersaw and Formant through held notes, replacements and high-pitch bursts.
+- [x] Compared Plate and Hall at matched counts and edited reverb controls while 16 notes sounded in Safe.
+- [x] Installed M8.9.21 and repeated 12-note Supersaw replacements in Unsafe and nine-note bursts and a live oscillator-model edit in Safe.
+- [x] Repeated 30 dry dense PM notes, 26 with Plate and 28 with Hall. Checked stored C017, C097, C113, D015 and D016.
+- [x] Recorded zero xruns and zero second-core failures across 28 release runs. Verified the original slot, live values, settings and four banks.
+
+### Plate and Hall ring diagnostic
+
+- [x] Compared Safe 16-note playback and live reverb edits, Unsafe 26-note Plate and 28-note Hall replacements, and the higher requests that triggered backoff.
+- [x] Repeated the Unsafe Plate test with the candidate on and off in one firmware image. Restored M8.9.21 and verified the original slot, live values, saved settings and all four banks.
+
+## M8.9.22 Full stacks and Safe model switches
+
+The [M8.9.22 offline installer](../build/gravitone-m8.9.22-offline.zip) packages the app update.
+
+- [x] Compared D015 and D016 in both guards with the Diode, split phaser and ADAA candidates tested separately.
+- [x] Compared C113, C115 and the 42-route fixture with and without shared modulation contributions.
+- [x] Compared Full oscillator tiles in C034, C087 and a three-Supersaw stack, including note replacement.
+- [x] Compared loaded Supersaw/Formant switches in both guards and selected the Safe continuation.
+- [x] Flashed M8.9.22 and repeated five-note Safe and eight-note Unsafe C087 loads through replacements.
+- [x] Checked C087 live edits, repeated the Safe model switches, and verified D016 and dry dense PM.
+- [x] Verified the original slot, live values, settings and all four banks.
+
+## Integer and adaptive DSP trials
+
+- [x] Run the integer, floating-point, hardware-repeat and denormal cases on the B36014 FM-1.
+- [x] Compare the distinct compiler outputs with USB audio active in Safe and Unsafe.
+- [x] Repeat 32 sustained three-sine notes and replacements in the bandwidth build, then repeat dense PM at 30.
+- [x] Compare quiet releases, new notes over release tails and slow global modulation in Unsafe.
+- [x] Switch F3 Comb on and off during String+F1 Comb playback and measure the shared-ring ceiling.
+- [x] Restore M8.9.22 and verify C088, live values, stored settings and all four banks.
+- [ ] Audition the [Full sine chord](../build/next-dsp/ref-sine.wav) against the [bandwidth prototype](../build/next-dsp/bandwidth-sine.wav) if considering the prototype for release.
+
+## PM and Moog register allocation
+
+- [ ] Compare the PM candidate at 30 and 32 requested dry dense PM notes in Unsafe, including replacements.
+- [ ] Compare dense PM with Plate, and sparse PM at matched loads for regressions.
+- [ ] Compare dry single-sine Moog at zero and high resonance, including release and spread unison.
+- [ ] Record steady ticks, attack peaks, sounding notes and xruns for each app, then verify the original slot, settings and banks after restoration.
+
+## M8.9.23 Gravitone Prism
+
+- [ ] Flash the app and confirm the new logo at boot.
+- [ ] Open Settings → About and confirm Gravitone Prism, version M8.9.23 and Roterodamus.
+- [ ] Hold and replace notes on a single-sine Moog patch in Unsafe with zero xruns.
+
+## M8.9.24 Rectified Sine and Shared Noise
+
+- [ ] Turn ALGORITHM from Saw through Rect Sine to Pulse. Load a previously saved Square patch and confirm its original sound.
+- [ ] Play Saw plus White polyphonically with Shared Noise Off and White. Check separate note releases and listen to the change in noise texture.
+- [ ] Compare CPU and xruns at matched held-note counts at both rates. Save the setting and verify it after reboot.
+
+## M8.9.25 Device settings
+
+- [ ] Install the new build and check Device defaults, including the six-voice ceiling, Lite+Merge, Fast clip and FX CPU2 Pipeline.
+- [ ] Step through the 3, 4, 5, 6 and 8 voice ceilings and confirm they limit sounding voices.
+- [ ] Change the Device options, press SAVE in Settings, power cycle, and confirm the saved values.
+- [ ] Load a stored patch and confirm the settings remain selected and Shared Noise is gone.
+
+## M8.9.26 Six-voice target
+
+- [x] Fresh boot starts with six requested voices and a six-voice ceiling. Device offers a maximum ceiling of eight.
+- [x] Hold and replace six dry notes, and confirm the default FX pipeline and the inline option both pass with zero xruns.
+- [x] Confirm the six-note 42-send fixture sounds the same and uses fewer ticks.
+- [x] Compare six-note Classic, Plate and Hall paths and verify which enable CPU2 overlap.
+- [x] Verify patch banks and saved settings after the diagnostic flashes.
+
+## M8.9.27 Slim model set
+
+- [ ] Turn through the eight oscillator choices on each oscillator page.
+- [ ] Open a Mod and Macro destination for oscillator 1 P1 and verify both sideways lines, the counter and screen-reader text.
+- [ ] Load a legacy Square patch and a patch with an alternate reverb. Check Pulse at 50% and Classic playback.
+- [ ] Play and replace six notes with Classic on and confirm zero xruns.
+
+## M8.9.28 Destination layout and indexed oscillators
+
+- [ ] Check the two rotated destination lines with a long page name on Mod and Macro pages.
+- [ ] Turn through 1/8 to 8/8 on each oscillator page.
+- [x] Verified banks A–C are empty and Bank D contains only D096–D127 by byte-for-byte device readback.
+- [ ] Compare six-note playback across the four patch tiers and record any xruns.
+
+## M8.9.29 Pulse Width
+
+- [ ] Select Pulse and open its Shape page. Turn P1 Narrow down to −100% and P2 Wide up to +100%, then return to 0%.
+- [ ] Select a different oscillator model and confirm its normal shape controls return.
+- [ ] Browse all pages and confirm the separate OSC Width page is gone.
+- [ ] Load a Bank D Pulse patch and confirm the saved duty cycle is reflected on its Shape page.
+
+## M8.9.30 Chord strum
+
+- [ ] Set Chord K4 to Off and confirm the chord plays together. Confirm the patch Glide page still controls glide.
+- [ ] Try Up, Down, Alternate and Outside In. Use K4 on Chord Setup to check slow and fast speeds.
+- [ ] Release a root early and confirm the pending notes stop. Repeat with Hold on and confirm the chord finishes.
+- [ ] Enable the patch arp and confirm it plays the complete chord with strum enabled.
+- [ ] Save settings and reboot. Confirm the strum mode and speed return.
+
+## 1.0.0-beta.1 installer
+
+- [ ] Use the browser installer over USB and verify the beta boots with the existing bootloader. Check the recovery menu again after the update.
+- [ ] Select the factory preset option after backing up Bank A. Verify A000–A042 contain the factory presets, the rest of A is empty, and Banks B–D are intact.
+- [ ] Leave the factory preset option unchecked and verify Bank A stays as it was. Confirm Install only enables after both acknowledgements are checked.
+- [ ] Confirm the installer links to M-Flasher for bootloader installation and stock recovery.

@@ -21,7 +21,7 @@ export function normalizePatch(input, schema) {
     if (!Number.isInteger(id) || id < 1 || id >= 32768 || !Number.isInteger(raw) || raw < -32768 || raw > 32767)
       throw new Error("Invalid parameter entry");
     const p = schema.get(id);
-    if (p?.group === "PERFORMANCE") continue;
+    if (p?.group === "PERFORMANCE" || p?.group === "PERF OPTIONS") continue;
     let value = p ? Math.min(p.max, Math.max(p.min, raw)) : raw;
     if (p?.key.endsWith("_DEST") && value && !schema.get(value)?.mod) value = 0;
     if (!p || value !== p.default) values[id] = value;

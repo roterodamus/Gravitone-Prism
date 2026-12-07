@@ -5,6 +5,15 @@ enum {
     BENCH_FRAMES = 256, BENCH_REPEATS = 9,
     BENCH_OSCS = 20, BENCH_FILTERS = 7, BENCH_DISTS = 11, BENCH_FX = 6
 };
+#ifdef PRISM_PRIMITIVES_ONLY
+enum prism_bench_case {
+    BENCH_INT_MAC, BENCH_FLOAT_MAC, BENCH_INT_SAT, BENCH_FLOAT_SAT, BENCH_INT_SHIFT,
+    BENCH_COUNTED_INT, BENCH_REPEAT_INT, BENCH_FIXED_LADDER, BENCH_FLOAT_LADDER,
+    BENCH_FIXED_SVF, BENCH_FLOAT_SVF, BENCH_NORMAL_MUL, BENCH_NORMAL_FLUSH,
+    BENCH_SUBNORMAL_MUL, BENCH_SUBNORMAL_FLUSH, BENCH_COUNT
+};
+uint32_t prism_primitive_sample(unsigned row, uint32_t (*clock)(void));
+#else
 enum prism_bench_case {
     BENCH_BASE, BENCH_MAC, BENCH_DIV, BENCH_CONVERT, BENCH_SQRT,
     BENCH_SINE, BENCH_SINE_TABLE, BENCH_EXP, BENCH_EXP_TABLE,
@@ -17,3 +26,4 @@ enum prism_bench_case {
 };
 uint32_t prism_bench_sample(unsigned row, uint32_t (*clock)(void), struct prism_fx_storage *memory,
                            int16_t *delay);
+#endif

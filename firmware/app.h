@@ -2,9 +2,9 @@
 #pragma once
 #include "plat.h"
 
-#define APP_NAME "Gravitone"
+#define APP_NAME "Gravitone Prism"
 #ifndef APP_VERSION
-#define APP_VERSION "M8.8"
+#define APP_VERSION "1.0.0-beta.1"
 #endif
 #define APP_SPLASH
 void app_splash(void);
@@ -22,12 +22,12 @@ void app_splash(void);
 #define APP_COMPANION_EXTRAS "patches=prism/1;slots=128"
 #define FM1B_ERASE_SLICED 1
 #define APP_PARAMS
-#define APP_PARAM_MAX 516u
+#define APP_PARAM_MAX 525u
 #define APP_HOST_EXPECT
 
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
 #define APP_STORE_MAP {0x97000u, 0xDC000u, 0xDE000u}
-#define APP_FILE_OBJ_MAX 2560u
+#define APP_FILE_OBJ_MAX 2596u
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

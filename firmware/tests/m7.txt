@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 wait 700
 listen
+turn PRESET 1
+said PRESETS A000
+expect patch_slot 0
 tap SEQ
 turn K1 -1
 said CUTOFF 99%
@@ -9,20 +12,23 @@ said CUTOFF 96%
 tap GLO
 expect global_menu 1
 expect global_page 0
-said GLOBAL ACCEL OFF
+said MIDI CHANNEL 0
 expect dim_ns 1900
-turn K1 1
+turn SELECT 1
+said DEVICE CEILING
+turn K1 8
+said ACCEL OFF
+turn K2 1
 said ACCEL ON
-turn PRESET 1
-expect patch_slot -1
-tap GLO
-said GLOBAL ACCEL ON
 tap SAVE
 reboot
 wait 700
 listen
 tap GLO
-said GLOBAL ACCEL ON
+turn SELECT 1
+turn K1 8
+said ACCEL ON
+tap HOME
 tap SEQ
 turn K1 -1 5
 said CUTOFF 95%
@@ -34,22 +40,66 @@ turn K1 -1
 release OCT+
 said CUTOFF 85%
 tap GLO
-turn SELECT 1
-said GLOBAL MIDI CHANNEL
-turn SELECT 1
-expect global_menu 3
-said CPU
-turn SELECT 1
-said USB INSTALLER FOR RECOVERY
-turn SELECT 1
-said PERFORMANCE
-turn SELECT 1
-expect ble_page 1
-tap GLO
+shot settings-midi.png
+turn K1 3
+said MIDI BLUETOOTH MIDI
+turn K2 -1
 expect ble_page 0
+turn K2 1
+expect ble_page 1
+wait 600
+expect ble_dev 1
+shot settings-bluetooth.png
+turn SELECT 1
 expect global_menu 1
-turn K1 -1
+expect ble_page 1
+tap SAVE
+wait 600
+expect ble_dev 4
+shot settings-bluetooth-connected.png
+midi BLE-DEV 90 3C 7F
+wait 30
+expect voices 1
+midi BLE-DEV 80 3C 00
+wait 60
+expect voices 0
+tap SAVE
+wait 50
+expect ble_dev 1
+tap HOME
+expect ble_page 0
+expect ble_dev 0
+expect global_menu 1
+expect settings_row 3
+turn SELECT -1
+expect global_menu 4
+said DIAGNOSTICS
+shot settings-diagnostics.png
+turn SELECT -1
+expect global_menu 3
+said USB recovery
+shot settings-about.png
+turn SELECT -1
+said DEVICE CEILING
+shot settings-performance.png
+turn K1 4
+turn K2 2
+said FX MODE LITE
+turn K1 1
+turn K2 1
+said CLIP FAST
+turn K1 1
+turn K2 1
+said FX CPU2 PIPELINE
+turn K1 1
+turn K2 3
+said PM LOOP BOTH
+shot settings-performance-scrolled.png
+turn K1 1
+turn K2 -1
 said ACCEL OFF
+tap HOME
+expect global_menu 0
 tap PLAY
 expect chord_mode 1
 expect global_page 0
@@ -144,10 +194,10 @@ key w4 up
 turn SELECT -1
 turn K1 -1
 tap GLO
-turn SELECT 1
-turn K1 2
+turn K2 2
 said CHANNEL 2
-turn K3 5
+turn K1 2
+turn K2 5
 midi USB 90 3C 7F
 wait 30
 expect voices 0
@@ -158,13 +208,14 @@ midi USB B1 40 7F
 midi USB 81 3C 00
 wait 30
 expect voices 1
-turn K3 1
+turn K2 1
 midi USB B1 40 00
 wait 30
 expect voices 0
 
 # Top Lock merges extensions and excludes the losing minor quality.
-turn K3 -6
+turn K2 -6
+tap HOME
 tap PLAY
 key b0 down
 key b2 down
@@ -245,3 +296,95 @@ listen
 tap PLAY
 turn SELECT 1
 said CHORD SETUP LOCK LATCHED, LIGHTS SCALE, LAYOUT SIDE
+
+# Down strum sends the sixth first. A quick release cancels the unsent tones.
+turn ALGO -2
+turn SELECT 1
+turn K4 2
+said STRUM DOWN
+key b0 down
+key w4 down
+wait 20
+expect strum_started 1
+expect strum_pitch 69
+key w4 up
+wait 180
+expect strum_started 0
+expect voices 0
+
+# Down strum reaches the fifth, third and root at the default speed.
+key w4 down
+wait 65
+expect strum_started 2
+expect strum_pitch 67
+wait 60
+expect strum_started 3
+expect strum_pitch 64
+wait 50
+expect strum_started 4
+expect strum_pitch 60
+key w4 up
+
+# Alternate starts low and reverses direction on the next trigger.
+turn K4 1
+key w4 down
+wait 20
+expect strum_pitch 60
+key w4 up
+wait 32
+key w4 down
+wait 20
+expect strum_pitch 69
+key w4 up
+
+# Outside In plays low, high, then the middle. Higher speed shortens spacing.
+turn K4 1
+key w4 down
+wait 20
+expect strum_pitch 60
+wait 52
+expect strum_started 2
+expect strum_pitch 69
+key w4 up
+turn SELECT 1
+turn K4 100
+said STRUM SPEED 100
+key w4 down
+wait 70
+expect strum_started 4
+expect strum_pitch 67
+key w4 up
+key b0 up
+tap GLO
+tap SAVE
+reboot
+wait 700
+listen
+tap PLAY
+said STRUM OUTSIDE IN
+turn SELECT 1
+said STRUM SPEED 100
+
+# Up plays the root first at the slow end of the speed range.
+turn K4 -100
+turn SELECT 1
+turn K4 -3
+said STRUM UP
+key b0 down
+key w4 down
+wait 100
+expect strum_started 1
+expect strum_pitch 60
+key w4 up
+wait 200
+expect voices 0
+
+# The patch arp receives all chord tones together despite the slow strum.
+tap ARP
+turn K1 1
+said ACTIVE ON
+key w4 down
+wait 20
+expect strum_started 4
+key w4 up
+key b0 up

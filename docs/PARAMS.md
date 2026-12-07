@@ -25,21 +25,21 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 18 | MACROS | K2 | MACRO2 | 0 | 100 | 0 | % |  | 1 |
 | 19 | MACROS | K3 | MACRO3 | 0 | 100 | 0 | % |  | 1 |
 | 20 | MACROS | K4 | MACRO4 | 0 | 100 | 0 | % |  | 1 |
-| 21 | OSC 1 | K1 | MODEL | 0 | 19 | 0 |  | SINE, TRI, SAW, SQUARE, PULSE, SAW BLEND, FM 2OP, PHASE DIST, FOLD, HARD SYNC, WHITE, PINK, PINK FAST, BROWN, STRING, SUPERSAW, FORMANT, EVO WALKER, EVO TABLE, EVO FB | 0 |
+| 21 | OSC 1 | K1 | MODEL | 0 | 7 | 0 |  | SINE, TRI, SAW, PULSE, SAW BLEND, FORMANT, STRING, FM 2OP | 0 |
 | 22 | OSC 1 | K2 | LEVEL | 0 | 100 | 100 | % |  | 1 |
 | 23 | OSC 1 | K3 | COARSE | -24 | 24 | 0 | st |  | 1 |
 | 24 | OSC 1 | K4 | FINE | -100 | 100 | 0 | ct |  | 1 |
-| 25 | OSC WIDTH | K1 | OSC1 | 5 | 95 | 50 | % |  | 1 |
-| 29 | OSC 2 | K1 | MODEL | 0 | 19 | 0 |  | SINE, TRI, SAW, SQUARE, PULSE, SAW BLEND, FM 2OP, PHASE DIST, FOLD, HARD SYNC, WHITE, PINK, PINK FAST, BROWN, STRING, SUPERSAW, FORMANT, EVO WALKER, EVO TABLE, EVO FB | 0 |
+| 25 | OSC 1 SHP | Model-dependent | WIDTH | 5 | 95 | 50 | % |  | 1 |
+| 29 | OSC 2 | K1 | MODEL | 0 | 7 | 0 |  | SINE, TRI, SAW, PULSE, SAW BLEND, FORMANT, STRING, FM 2OP | 0 |
 | 30 | OSC 2 | K2 | LEVEL | 0 | 100 | 0 | % |  | 1 |
 | 31 | OSC 2 | K3 | COARSE | -24 | 24 | 0 | st |  | 1 |
 | 32 | OSC 2 | K4 | FINE | -100 | 100 | 0 | ct |  | 1 |
-| 33 | OSC WIDTH | K2 | OSC2 | 5 | 95 | 50 | % |  | 1 |
-| 37 | OSC 3 | K1 | MODEL | 0 | 19 | 0 |  | SINE, TRI, SAW, SQUARE, PULSE, SAW BLEND, FM 2OP, PHASE DIST, FOLD, HARD SYNC, WHITE, PINK, PINK FAST, BROWN, STRING, SUPERSAW, FORMANT, EVO WALKER, EVO TABLE, EVO FB | 0 |
+| 33 | OSC 2 SHP | Model-dependent | WIDTH | 5 | 95 | 50 | % |  | 1 |
+| 37 | OSC 3 | K1 | MODEL | 0 | 7 | 0 |  | SINE, TRI, SAW, PULSE, SAW BLEND, FORMANT, STRING, FM 2OP | 0 |
 | 38 | OSC 3 | K2 | LEVEL | 0 | 100 | 0 | % |  | 1 |
 | 39 | OSC 3 | K3 | COARSE | -24 | 24 | 0 | st |  | 1 |
 | 40 | OSC 3 | K4 | FINE | -100 | 100 | 0 | ct |  | 1 |
-| 41 | OSC WIDTH | K3 | OSC3 | 5 | 95 | 50 | % |  | 1 |
+| 41 | OSC 3 SHP | Model-dependent | WIDTH | 5 | 95 | 50 | % |  | 1 |
 | 45 | VOICE LIMIT | K1 | VOICES | 1 | 32 | 4 |  |  | 0 |
 | 51 | OSC 1 SHP | K1 | P1 | 0 | 100 | 50 | % |  | 1 |
 | 52 | OSC 1 SHP | K2 | P2 | 0 | 100 | 50 | % |  | 1 |
@@ -485,7 +485,6 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 607 | CHORD | K1 | QUANTIZE | 0 | 2 | 1 |  | OFF, ROOTS, FULL | 0 |
 | 608 | CHORD | K2 | KEY | 0 | 11 | 0 |  | C, C#, D, D#, E, F, F#, G, G#, A, A#, B | 0 |
 | 609 | CHORD | K3 | SCALE | 0 | 26 | 0 |  | MAJOR, NAT MINOR, MAJ PENT, MIN PENT, DORIAN, MIXOLYDIAN, LYDIAN, PHRYGIAN, LOCRIAN, HARM MINOR, MEL MINOR, HARM MAJOR, PHRYG DOM, LYDIAN DOM, ALTERED, WHOLE TONE, DIM HALF, DIM WHOLE, BLUES, CHR, DOUBLE HARM, HUNG MINOR, NEAP MINOR, HIRAJOSHI, IN SEN, IWATO, YO | 0 |
-| 610 | CHORD | K4 | GLIDE | 0 | 1500 | 0 | ms |  | 0 |
 | 611 | CHORD SETUP | K1 | LOCK | 0 | 1 | 1 |  | HELD, LATCHED | 0 |
 | 612 | CHORD SETUP | K2 | LIGHTS | 0 | 1 | 1 |  | PLAYED, SCALE | 0 |
 | 613 | ARP | K1 | ACTIVE | 0 | 1 | 0 |  | OFF, ON | 0 |
@@ -517,7 +516,14 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 639 | ARP 13 TO 16 | K3 | STEP 15 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
 | 640 | ARP 13 TO 16 | K4 | STEP 16 | 0 | 3 | 1 |  | REST, ON, ACCENT, TIE | 0 |
 | 641 | CHORD SETUP | K3 | LAYOUT | 0 | 1 | 0 |  | TOP, SIDE | 0 |
-| 642 | PERFORMANCE | K1 | CEILING | 0 | 7 | 1 |  | 4, 8, 12, 16, 20, 24, 28, 32 | 0 |
+| 642 | PERFORMANCE | K1 | CEILING | 0 | 10 | 10 |  | 4, 8, 12, 16, 20, 24, 28, 32, 3, 5, 6 | 0 |
 | 643 | PERFORMANCE | K2 | RATE | 0 | 1 | 0 |  | 44.1 KHZ, 22.05 KHZ | 0 |
 | 644 | PERFORMANCE | K3 | OSC | 0 | 1 | 0 |  | FULL, ECONOMY | 0 |
 | 645 | PERFORMANCE | K4 | GUARD | 0 | 1 | 1 |  | SAFE, UNSAFE | 0 |
+| 646 | PERF OPTIONS | K1 | FX MODE | 0 | 4 | 3 |  | FULL, BLOCK LFO, LITE, LITE+MERGE, COMP MERGE | 0 |
+| 647 | PERF OPTIONS | K2 | CLIP | 0 | 1 | 1 |  | REFERENCE, FAST | 0 |
+| 648 | PERF OPTIONS | K3 | FX CPU2 | 0 | 1 | 1 |  | INLINE, PIPELINE | 0 |
+| 649 | PERF OPTIONS | K4 | PM LOOP | 0 | 3 | 0 |  | STANDARD, INTEGER, UNROLLED, BOTH | 0 |
+| 651 | REVERB DECAY | K1 | DECAY | 0 | 100 | 55 | % |  | 1 |
+| 656 | CHORD | K4 | STRUM | 0 | 4 | 0 |  | OFF, UP, DOWN, ALTERNATE, OUTSIDE IN | 0 |
+| 657 | CHORD SETUP | K4 | STRUM SPEED | 0 | 100 | 75 | % |  | 0 |

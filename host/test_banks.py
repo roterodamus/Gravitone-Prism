@@ -79,29 +79,33 @@ def main(exe):
         link.cmd("midi 0x003c8008")
         link.run(30)
         assert device.read(a) == old
-        link.cmd("turn 2 1")
-        link.run(100)
-        assert any("preset_bank == 0" in line for line in link.cmd("expect preset_bank 0"))
         assert device.get([1, 9]) == {1: 25, 9: 100}
         assert device.get([645])[645] == 1  # GLO Guard starts in Unsafe.
         assert device.set(645, 0) == 0
+        assert device.set(646, 3) == 3
         link.cmd("turn 2 1")
         link.run(100)
-        assert device.get([645])[645] == 0  # Patch recall leaves the live guard choice intact.
+        assert any("preset_bank == 0" in line for line in link.cmd("expect preset_bank 0"))
+        assert device.get([645, 646]) == {645: 0, 646: 3}  # Patch recall leaves the live guard choice intact.
+        assert device.get([650, 651]) == {651: 55}
         assert device.get([1, 9, 45]) == {1: 82, 9: 65, 45: 4}
         assert any("patch_slot == 0" in line for line in link.cmd("expect patch_slot 0"))
         device.set(1, 71)
-        link.cmd("buttons 128")
-        link.run(100)
-        link.cmd("buttons 0")
-        link.run(100)
+        assert device.set(651, 77) == 77
+        for _ in range(2):
+            link.cmd("buttons 128")
+            link.run(100)
+            link.cmd("buttons 0")
+            link.run(100)
         image = device.read(a)
-        assert image == bank({0: patch("BELL", {1: 71, 9: 65}), 127: patch("LAST", {})})
+        assert image == bank({0: patch("BELL", {1: 71, 9: 65, 651: 77}), 127: patch("LAST", {})})
         assert device.read(d) == old
         device.delete(d)
         assert device.read(d) == bank({})
         assert device.read(a) == image
-        link.cmd("turn 2 1")
+        link.cmd("turn 2 1")  # Reopen the preset browser on the saved patch.
+        link.run(100)
+        link.cmd("turn 2 -1")
         link.run(100)
         assert any("patch_slot == 127" in line for line in link.cmd("expect patch_slot 127"))
         assert device.get([1, 9]) == {1: 25, 9: 100}

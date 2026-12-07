@@ -8,12 +8,28 @@ static inline float clip_area(float x)
     return a <= 1.0f ? 0.5f * a * a : a - 0.5f;
 }
 
-static inline float aa_clip(struct prism_dist_state *s, float x)
+static inline float aa_clip_mode(struct prism_dist_state *s, float x, unsigned fast)
 {
     float old = s->previous;
     s->previous = x;
+#if PRISM_PERF_ADAA_CACHE
+    float old_area = s->previous_area, area = clip_area(x);
+    s->previous_area = area;
+#endif
+    if (fast) {
+        if (x >= 1.0f && old >= 1.0f)
+            return 1.0f;
+        if (x <= -1.0f && old <= -1.0f)
+            return -1.0f;
+        if (fm_fabsf(x) <= 1.0f && fm_fabsf(old) <= 1.0f)
+            return 0.5f * (old + x);
+    }
     float dx = x - old;
+#if PRISM_PERF_ADAA_CACHE
+    return fm_fabsf(dx) > 0.001f ? (area - old_area) / dx
+#else
     return fm_fabsf(dx) > 0.001f ? (clip_area(x) - clip_area(old)) / dx
+#endif
         : bounded(0.5f * (old + x), -1.0f, 1.0f);
 }
 
@@ -24,19 +40,19 @@ static inline float distortion_sample(struct prism_dist_state *s, const struct p
     case PRISM_LIGHT: wet = x / (1.0f + 0.35f * fm_fabsf(x)); break;
     case PRISM_SOFT: wet = x / (1.0f + fm_fabsf(x)); break;
     case PRISM_MIDDLE: {
-        float y = aa_clip(s, x);
+        float y = aa_clip_mode(s, x, p->fast_clip);
         wet = y * (1.5f - 0.5f * y * y);
         break;
     }
-    case PRISM_HARD: wet = aa_clip(s, x); break;
+    case PRISM_HARD: wet = aa_clip_mode(s, x, p->fast_clip); break;
     case PRISM_DIGITAL: {
-        float y = aa_clip(s, x);
+        float y = aa_clip_mode(s, x, p->fast_clip);
         float steps = 256.0f - 240.0f * p->dist_amount;
         wet = fm_floorf(y * steps + 0.5f) / steps;
         break;
     }
     case PRISM_SHAPER: {
-        float y = aa_clip(s, x);
+        float y = aa_clip_mode(s, x, p->fast_clip);
         float cubic = y * y * y;
         wet = y + p->dist_shape * (4.0f * cubic - 4.0f * y);
         break;
@@ -60,7 +76,7 @@ static inline float distortion_sample(struct prism_dist_state *s, const struct p
         break;
     case PRISM_LP_DIST:
     case PRISM_HP_DIST: {
-        float shaped = aa_clip(s, x);
+        float shaped = aa_clip_mode(s, x, p->fast_clip);
         s->low = fm_flush(s->low + (0.02f + 0.38f * p->dist_shape) * (shaped - s->low));
         wet = p->dist_type == PRISM_LP_DIST ? s->low : shaped - s->low;
         break;
