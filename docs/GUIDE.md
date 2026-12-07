@@ -58,7 +58,6 @@ Delay supports free time and internal or MIDI clock, up to 550 ms. Set SPREAD to
 
 Classic is the reverb. Use SELECT from Reverb to reach Decay. A Decay value of 55% preserves the original Size-linked decay.
 
-Hear Classic reverb on an impulse, chord, drum-like hit and long pad in the emulator auditions.
 
 ## Patch banks
 
@@ -81,3 +80,7 @@ For stock recovery, use M-Flasher and the official FM-1 firmware. A full stock r
 The installer works directly from the extracted archive. To use the emulator and companion offline, serve the folder locally with `python3 -m http.server --bind 127.0.0.1` and open `http://127.0.0.1:8000/`.
 
 [Licensing](../LICENSING.md) · [Credits](../CREDITS.md)
+
+## Emulator factory presets
+
+Switch on the emulator, select **Load factory presets**, and confirm to replace its Bank A with the 43 factory presets. Use PRESETS on the virtual panel to browse them.

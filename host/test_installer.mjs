@@ -68,6 +68,7 @@ const libraries = ["fm1ports.js", "fm1pkg.js", "fm1ota.js", "companion/companion
   read(`third_party/fm1-base/web/${name}`).replace(/^import .*$/gm, "").replace(/^export\s+/gm, ""));
 const { PrismUpdater, installFactoryBank, F_WRITE, UPGRADE } = runInNewContext(
   [...libraries, read("web/installer-updater.js"), read("web/installer-presets.js"),
+    read("web/factory-bank.js").replace(/^import .*$/gm, "").replace(/^export\s+/gm, ""),
     "({ PrismUpdater, installFactoryBank, F_WRITE, UPGRADE })"].join("\n"),
   { setTimeout: callback => callback() }
 );

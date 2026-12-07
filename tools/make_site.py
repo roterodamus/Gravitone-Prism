@@ -3,7 +3,6 @@
 """Package the milestone's static site and self-contained installer."""
 import base64
 from html import escape
-from render_reverb import FIXTURES, render_auditions
 import json
 import os
 from pathlib import Path
@@ -179,6 +178,7 @@ def install_page(package, factory, config):
             *(strip_module((BASE / "web" / name).read_text(encoding="utf-8"))
               for name in ("fm1ports.js", "fm1pkg.js", "fm1ota.js", "companion/companion.js")),
             'PORT_NAMES.push("gravitone");',
+            strip_module((ROOT / "web/factory-bank.js").read_text(encoding="utf-8")),
             *((ROOT / "web" / name).read_text(encoding="utf-8")
               for name in ("installer-updater.js", "installer-presets.js")),
         ]),
@@ -231,6 +231,45 @@ def panel_styles():
     return css
 
 
+def style_emulator(page, name):
+    page = replace_once(page, "</head>", '<link rel="stylesheet" href="../panel.css">\n</head>')
+    page = replace_once(page, "<body>", '<body class="emulator">')
+    page = replace_once(page, f"<h1>{escape(name)}</h1>",
+        '<h1 class="wordmark compact" aria-label="Gravitone Prism emulator">\n'
+        '    <span class="gravitone" aria-hidden="true">GRAVITONE</span>\n'
+        '    <span class="wordmark-sub" aria-hidden="true"><span class="spectrum"></span>'
+        '<span class="prism">PRISM</span></span>\n'
+        '  </h1>\n'
+        '  <nav aria-label="Gravitone"><a href="../index.html">Home</a></nav>')
+    page = replace_once(page, '<button id="reset" type="button"',
+        '<button id="load-factory" type="button" disabled>Load factory presets</button>\n'
+        '  <button id="reset" type="button"')
+    page = replace_once(page, '    controls.inert = false;',
+                        '    controls.inert = false;\n    $("load-factory").disabled = false;')
+    return replace_once(page, '$("go").addEventListener("click", switchOn);',
+        '''$("go").addEventListener("click", switchOn);
+$("load-factory").addEventListener("click", async () => {
+  if (!window.confirm("Replace Bank A in this emulator with the 43 factory presets?")) return;
+  const button = $("load-factory");
+  button.disabled = true;
+  showAlert("");
+  status.textContent = "Loading factory presets…";
+  try {
+    const { loadEmulatorFactoryBank } = await import("./emulator-factory.js");
+    await loadEmulatorFactoryBank((at, total) => {
+      status.textContent = `Loading factory presets · ${Math.round(at / total * 100)}%`;
+    });
+    status.textContent = "Factory presets loaded into Bank A.";
+  } catch (error) {
+    status.textContent = "On.";
+    showAlert("Could not load factory presets: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+});''')
+
+
+
 def main():
     config = tomllib.loads((FIRMWARE / "fm1.toml").read_text(encoding="utf-8"))
     package = BUILD / "gravitone prism.fwsc"
@@ -262,6 +301,8 @@ def main():
         shutil.copy2(ROOT / "docs/COPIED-CODE.md", site / "docs/COPIED-CODE.md")
         shutil.copy2(BUILD / "firmware.json", site / "firmware.json")
         shutil.copytree(BUILD / "emu", site / "emu")
+        for name in ("factory-bank.js", "emulator-factory.js"):
+            shutil.copy2(ROOT / "web" / name, site / "emu" / name)
         shutil.copytree(BASE / "web/fonts", site / "fonts")
         shutil.copytree(FIRMWARE / "web/words", site / "words")
         for name, content in tool_pages(FIRMWARE, config).items():
@@ -271,13 +312,9 @@ def main():
         (site / "install/index.html").write_text(install_page(package.read_bytes(), FACTORY_BANK.read_bytes(), config),
                                                 encoding="utf-8")
         (site / "patches.html").write_text(patch_page(), encoding="utf-8")
-        render_auditions(site / "emu/audition", ("classic",))
         emulator = site / "emu/index.html"
-        players = "\n".join(f'<p>{name.title()} <audio controls preload="none" src="audition/classic-{name}.wav"></audio></p>'
-                            for name in FIXTURES)
         page = emulator.read_text(encoding="utf-8")
-        emulator.write_text(replace_once(page, "</body>", "<section><h2>Classic reverb auditions</h2>\n"
-                                         + players + "\n</section>\n</body>"), encoding="utf-8")
+        emulator.write_text(style_emulator(page, config["name"]), encoding="utf-8")
         (site / ".nojekyll").touch()
         shutil.make_archive(str(OUTPUT / ARCHIVE), "zip", temporary, site.name)
         destination = OUTPUT / "site"

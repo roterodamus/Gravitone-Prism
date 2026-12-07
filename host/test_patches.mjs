@@ -5,6 +5,7 @@ import {Script} from "node:vm";
 import {patchSlots, patchRoom, encodePatch, decodePatch, encodeBank, decodeBank, patchSysex,
   readPatchSysex, normalizePatch} from "../web/patch-format.js";
 import {zip, unzip} from "../third_party/fm1-base/web/companion/zip.js";
+import {startEmu} from "../third_party/fm1-base/tests/emu_harness.mjs";
 
 const params = JSON.parse(readFileSync("web/params.json")).parameters;
 const schema = new Map(params.map(x => [x.id, x]));
@@ -38,14 +39,33 @@ assert(!/script[^>]+src=/.test(page), "offline page has no external scripts");
 const script = page.match(/<script>([\s\S]*)<\/script>/)[1];
 new Script(script);
 const emulator = readFileSync("build/site/emu/index.html", "utf8");
-for (const model of ["classic"]) {
-  for (const fixture of ["impulse", "chord", "drum", "pad"]) {
-    const file = `audition/${model}-${fixture}.wav`;
-    assert(emulator.includes(`src="${file}"`), file);
-    const audio = readFileSync(`build/site/emu/${file}`);
-    assert(audio.subarray(0, 4).equals(Buffer.from("RIFF")));
-    assert.equal(audio.readUInt32LE(24), 44100);
-    assert.equal(audio.readUInt16LE(22), 2);
-  }
+assert(emulator.includes('href="../panel.css"'), "emulator uses the shared panel stylesheet");
+assert(emulator.includes('class="wordmark compact"'), "emulator displays the Gravitone wordmark");
+assert(!emulator.includes("audition/"), "emulator omits reverb auditions");
+assert(emulator.includes('id="load-factory"'), "emulator offers the factory bank");
+const {loadEmulatorFactoryBank} = await import("../build/site/emu/emulator-factory.js");
+const midi = await import("../build/site/emu/parts/midi.js");
+const emu = await startEmu("build/site/emu");
+emu.run(700);
+midi.attach({
+  id: "bank-test",
+  post(message) {
+    emu.send({type:"app", part:"midi", ...message});
+    emu.run(28);
+    for (const reply of emu.take("midi")) midi.message(reply);
+  },
+});
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (url) => {
+  assert.equal(url, "../firmware/bank-A.prb");
+  return new Response(readFileSync("build/site/firmware/bank-A.prb"));
+};
+try {
+  let written = 0;
+  await loadEmulatorFactoryBank(at => { written = at; });
+  assert.equal(written, readFileSync("patches/factory/bank-A.prb").length);
+} finally {
+  globalThis.fetch = originalFetch;
 }
+console.log("Emulator factory bank upload and exact readback passed");
 console.log("Patch CRC, SysEx, 128 slots, ZIP and self-contained editor scripts passed");

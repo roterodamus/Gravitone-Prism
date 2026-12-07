@@ -206,3 +206,5 @@
 - Style the home, installer and Patch Manager with the firmware panel palette and Tiny5. Use Bitcount for GRAVITONE and Font Awesome 7 Free Solid for PRISM, with the splash’s four stripes. Embed the fonts for offline use and move the home page’s panel guide to docs/GUIDE.md.
 - Credit the bundled installer code in the footer and ship the provenance record with the site. Keep local crash reports, the old flash image, the MIDI log and the downloaded font archive under the ignored build directory so they stay out of the beta source release.
 - Publish the generated site through GitHub Pages after the existing build and tests pass on the default branch. Keep deployment permissions in a separate job and leave pull requests as build-only checks.
+- Apply the shared panel palette and wordmark to the packaged emulator. Remove the reverb audition section and its WAVs from the public site while keeping the emulator’s panel and audio controls.
+- Offer factory Bank A from the emulator after it starts. Use its own MIDI bridge and share the installer’s write and readback verification so the operation targets the current emulator tab.

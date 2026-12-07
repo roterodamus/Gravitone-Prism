@@ -182,3 +182,28 @@ body.installer {
   .patches .cols { grid-template-columns: 1fr; }
   .patches #slots { max-height: 37vh; }
 }
+
+body.emulator {
+  --ground: var(--screen);
+  --ink: #1a1a1a;
+  --muted: var(--dim-ink);
+  --rule: var(--line);
+  --accent: var(--key);
+  --teal: var(--key);
+  --card: var(--surface);
+  --bad: #721f16;
+  --focus: var(--key);
+  color-scheme: light;
+  font: 1.25rem/1.35 var(--ui-font);
+}
+.emulator > header { align-items: end; margin-bottom: 1rem; }
+.emulator h1.wordmark { font: normal clamp(1.75rem, 6vw, 2.75rem)/.96 var(--ui-font); }
+.emulator .start button {
+  font: 1.35rem/1.15 var(--ui-font);
+  border: 1px solid var(--key);
+  border-radius: 0;
+  background: var(--orange);
+  color: var(--key);
+}
+.emulator .bar button, .emulator .speak, .emulator .speak button { border-radius: 0; }
+.emulator .speak summary h2, .emulator .help h2 { font: inherit; }
