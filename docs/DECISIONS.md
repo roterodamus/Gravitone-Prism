@@ -208,3 +208,6 @@
 - Publish the generated site through GitHub Pages after the existing build and tests pass on the default branch. Keep deployment permissions in a separate job and leave pull requests as build-only checks.
 - Apply the shared panel palette and wordmark to the packaged emulator. Remove the reverb audition section and its WAVs from the public site while keeping the emulator’s panel and audio controls.
 - Offer factory Bank A from the emulator after it starts. Use its own MIDI bridge and share the installer’s write and readback verification so the operation targets the current emulator tab.
+
+- Use the platform's unity-gain USB recording tap so MASTER controls local monitoring. Store independent pitch bend endpoints per patch with a two-semitone default in each direction and a two-octave maximum for wider bends.
+- Size release voice state for eight slots to match the public ceiling and keep the six-voice default. Allow eight worker snapshots for asymmetric groups. Preserve the arpeggiator's independent 32-note MIDI output capacity. Historical diagnostic builds can define PRISM_VOICES=32 consistently for both the app and engine.

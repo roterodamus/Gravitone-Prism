@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Factory Bank A
 
-43 original Gravitone Prism presets by Roterodamus, exported from the owner's Bank B. The installer keeps their slot positions and replaces the full contents of Bank A with them.
+47 original Gravitone Prism presets by Roterodamus, exported from the owner's Bank A. The installer keeps their slot positions and replaces the full contents of Bank A with them.
 
 | Slot | Preset |
 | --- | --- |
@@ -48,3 +48,7 @@
 | A040 | East Flank |
 | A041 | Africa Plaza |
 | A042 | Agnes Hood |
+| A043 | Farmers Hole |
+| A044 | This Is Sparta |
+| A045 | Marconi's Mishap |
+| A046 | Penn Dreck |

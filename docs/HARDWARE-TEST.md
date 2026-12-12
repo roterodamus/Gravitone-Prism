@@ -589,3 +589,9 @@ The [M8.9.22 offline installer](../build/gravitone-m8.9.22-offline.zip) packages
 - [ ] Select the factory preset option after backing up Bank A. Verify A000–A042 contain the factory presets, the rest of A is empty, and Banks B–D are intact.
 - [ ] Leave the factory preset option unchecked and verify Bank A stays as it was. Confirm Install only enables after both acknowledgements are checked.
 - [ ] Confirm the installer links to M-Flasher for bootloader installation and stock recovery.
+
+## Eight-slot SRAM cleanup (build 9694C74D)
+
+- [ ] At the six-voice default, play and replace a sustained chord on a previously clean factory patch in both guard modes. Check for xruns and worker failures.
+- [ ] Set the ceiling to eight on a light eight-voice patch. Check the eighth note sounds and a ninth replaces a note cleanly.
+- [ ] Play a String/Comb patch and a unison patch through note releases. Check for clicks or missing tails.

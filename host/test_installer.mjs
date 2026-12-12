@@ -57,7 +57,7 @@ assert.deepEqual(pack, readFileSync(path("firmware/build/gravitone prism.fwsc"))
 assert.deepEqual(factory, readFileSync(path("patches/factory/bank-A.prb")));
 assert.deepEqual(factory, readFileSync(path("build/site/firmware/bank-A.prb")));
 const schema = new Map(JSON.parse(read("web/params.json")).parameters.map(p => [p.id, p]));
-assert.equal(decodeBank(factory, schema).filter(Boolean).length, 43);
+assert.equal(decodeBank(factory, schema).filter(Boolean).length, 47);
 assert.equal(meta.boot, undefined);
 assert(!readdirSync(path("build/site/firmware")).some(name => name.includes("m-bootloader")));
 assert.doesNotMatch(html, /id="(?:mboot|stockgo|stockfile)"|up\.installBoot\(|meta\.boot/);

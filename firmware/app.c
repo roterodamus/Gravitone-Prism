@@ -29,7 +29,7 @@ unsigned prism_trial_flags;
 #endif
 static uint32_t flash_jedec;
 static struct prism_synth synth;
-enum { HALF_VOICES = PRISM_VOICES / 2 };
+enum { WORKER_CAPACITY = PRISM_VOICES < 16u ? PRISM_VOICES : 16u };
 _Static_assert(PRISM_VOICES <= 32u && PRISM_VOICES % 2u == 0, "voice mask and lane geometry");
 static struct prism_controls controls;
 static struct prism_render_params render_params;
@@ -54,20 +54,20 @@ static unsigned voice_ceiling(unsigned index)
 enum { WORKER_STATE_BYTES = __builtin_offsetof(struct prism_voice, note) };
 static union {
 #ifdef PRISM_HANDOFF_TRIAL
-    struct prism_voice copies[HALF_VOICES];
+    struct prism_voice copies[WORKER_CAPACITY];
 #else
-    uint8_t voice[HALF_VOICES][WORKER_STATE_BYTES];
+    uint8_t voice[WORKER_CAPACITY][WORKER_STATE_BYTES];
 #endif
-    struct overlap_voice_state overlap[HALF_VOICES];
+    struct overlap_voice_state overlap[WORKER_CAPACITY];
 } worker_state;
 #ifdef PRISM_HANDOFF_TRIAL
-static const struct prism_render_params *worker_params[HALF_VOICES];
+static const struct prism_render_params *worker_params[WORKER_CAPACITY];
 #define worker_voices (worker_state.copies)
 #define WORKER_SNAPSHOT(i) (&worker_voices[(i)])
 #else
 #define WORKER_SNAPSHOT(i) (worker_state.voice[(i)])
 #endif
-static unsigned worker_slots[HALF_VOICES], worker_count;
+static unsigned worker_slots[WORKER_CAPACITY], worker_count;
 static unsigned worker_voice_mask;
 static unsigned cached_active, cached_worker;
 static int balance_dense_pm, balance_dry_sine;
@@ -221,6 +221,13 @@ static void receive_cc(unsigned cc, unsigned value)
     prism_ui.dirty = prism_ui.redraw = 1;
 }
 
+static int bend_cents(unsigned wheel, int down, int up)
+{
+    if (wheel < 8192u)
+        return ((8192 - (int)wheel) * down * 100 - 4096) / 8192;
+    return (((int)wheel - 8192) * up * 100 + 4095) / 8191;
+}
+
 static void take_midi(void)
 {
     uint32_t packet;
@@ -260,7 +267,11 @@ static void take_midi(void)
                     arp.index = arp.step = 0;
             }
         } else if ((status & 0xF0u) == 0xe0u) {
-            bend = ((unsigned)data << 7) | (unsigned)note;
+            unsigned wheel = ((unsigned)data << 7) | (unsigned)note;
+            int down = values[PARAM_BEND_DOWN], up = values[PARAM_BEND_UP];
+            if (bend_cents(wheel, down, up) != bend_cents(bend, down, up))
+                patch_dirty = 1;
+            bend = wheel;
         } else if ((status & 0xF0u) == 0xd0u || (status & 0xF0u) == 0xa0u) {
             pressure = (status & 0xf0u) == 0xd0u ? (unsigned)note : data;
         } else if ((status & 0xF0u) == 0xb0u && note < 120) {
@@ -300,7 +311,8 @@ static struct prism_controls read_controls(const int32_t *values)
     struct prism_controls c = {
         .half_rate = values[PARAM_GLOBAL_RATE], .economy = values[PARAM_GLOBAL_QUALITY],
         .pm_options = values[PARAM_GLOBAL_PM_PERF], .fast_clip = values[PARAM_GLOBAL_ADAA],
-        .tune = values[PARAM_TUNE] + values[PARAM_GLOBAL_TUNE], .attack = values[PARAM_ATTACK], .decay = values[PARAM_DECAY],
+        .tune = values[PARAM_TUNE] + values[PARAM_GLOBAL_TUNE] + bend_cents(bend, values[PARAM_BEND_DOWN], values[PARAM_BEND_UP]),
+        .attack = values[PARAM_ATTACK], .decay = values[PARAM_DECAY],
         .sustain = values[PARAM_SUSTAIN], .release = values[PARAM_RELEASE],
         .cutoff = values[PARAM_CUTOFF], .resonance = values[PARAM_RESONANCE],
         .drive = values[PARAM_DRIVE], .filter_mode = values[PARAM_FILTER_MODE],
@@ -649,7 +661,7 @@ static unsigned split_lanes(unsigned active, unsigned sounding, unsigned copies)
             group = prism_shared_mask(synth.voice, PRISM_VOICES, &active_params, shared & remaining, slot);
         unsigned copies = (unsigned)__builtin_popcount(group);
         unsigned cost = costs[slot] * copies;
-        if (worker_count + copies <= HALF_VOICES && worker_cost < main_cost) {
+        if (worker_count + copies <= WORKER_CAPACITY && worker_cost < main_cost) {
             worker_cost += cost;
             mask |= group;
             worker_count += copies;
@@ -1482,6 +1494,7 @@ static int output_worker_dispatch(void (*job)(uint32_t), uint32_t frames)
 
 void app_init(void)
 {
+    plat_usb_audio_full(1);
     memset(&prism_ui, 0, sizeof prism_ui);
     memset(&synth, 0, sizeof synth);
     for (unsigned k = 0; k < 2; k++)

@@ -40,7 +40,7 @@ static void overlap_render(int32_t *out, unsigned frames, unsigned master, unsig
     unsigned worker = split_lanes(mask, mask, active);
     unsigned copies = (unsigned)__builtin_popcount(worker);
     unsigned extra = active_fx.reverb_model == PRISM_REVERB_PLATE ? 2u : 1u;
-    while (extra-- && copies < HALF_VOICES && copies + 1u < active) {
+    while (extra-- && copies < WORKER_CAPACITY && copies + 1u < active) {
         unsigned primary = mask & ~worker;
         worker |= 1u << (31u - (unsigned)__builtin_clz(primary));
         copies++;

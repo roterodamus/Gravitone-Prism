@@ -73,7 +73,7 @@ Use M-Flasher to back up your FM-1 and install m-bootloader for USB recovery. If
 
 Connect one FM-1 by USB and open the Gravitone installer in Chrome or Edge. It uses the classic USB MIDI app update and preserves the installed bootloader. Keep the USB cable connected through the restart.
 
-Select the factory preset option to install Roterodamus’s 43 presets over Bank A after the firmware starts. The [Bank A file](../patches/factory/bank-A.prb) is also available for Patch Manager.
+Select the factory preset option to install Roterodamus’s 47 presets over Bank A after the firmware starts. The [Bank A file](../patches/factory/bank-A.prb) is also available for Patch Manager.
 
 For stock recovery, use M-Flasher and the official FM-1 firmware. A full stock restore can replace m-bootloader with the M-VAVE bootloader.
 
@@ -83,4 +83,10 @@ The installer works directly from the extracted archive. To use the emulator and
 
 ## Emulator factory presets
 
-Switch on the emulator, select **Load factory presets**, and confirm to replace its Bank A with the 43 factory presets. Use PRESETS on the virtual panel to browse them.
+Switch on the emulator, select **Load factory presets**, and confirm to replace its Bank A with the 47 factory presets. Use PRESETS on the virtual panel to browse them.
+
+## Recording and pitch bend
+
+MASTER sets the speaker and headphone level. USB recordings use the synth output at unity gain, so you can turn down the FM-1 while recording. Patch LEVEL and the effects still shape the recorded signal.
+
+On the PITCH BEND page in the Voice section, K1 sets the downward range and K2 sets the upward range in semitones. Each direction covers up to two octaves. Set either to zero to disable bending in that direction. SAVE stores both with the patch. Existing patches start at −2 and +2 semitones. BEND remains available separately as a modulation source.

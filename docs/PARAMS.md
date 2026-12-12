@@ -527,3 +527,5 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 651 | REVERB DECAY | K1 | DECAY | 0 | 100 | 55 | % |  | 1 |
 | 656 | CHORD | K4 | STRUM | 0 | 4 | 0 |  | OFF, UP, DOWN, ALTERNATE, OUTSIDE IN | 0 |
 | 657 | CHORD SETUP | K4 | STRUM SPEED | 0 | 100 | 75 | % |  | 0 |
+| 658 | PITCH BEND | K1 | DOWN | -24 | 0 | -2 | st |  | 0 |
+| 659 | PITCH BEND | K2 | UP | 0 | 24 | 2 | st |  | 0 |

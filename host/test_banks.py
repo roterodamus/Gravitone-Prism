@@ -92,13 +92,15 @@ def main(exe):
         assert any("patch_slot == 0" in line for line in link.cmd("expect patch_slot 0"))
         device.set(1, 71)
         assert device.set(651, 77) == 77
+        assert device.get([658, 659]) == {658: -2, 659: 2}
+        assert device.set(658, -12) == -12 and device.set(659, 7) == 7
         for _ in range(2):
             link.cmd("buttons 128")
             link.run(100)
             link.cmd("buttons 0")
             link.run(100)
         image = device.read(a)
-        assert image == bank({0: patch("BELL", {1: 71, 9: 65, 651: 77}), 127: patch("LAST", {})})
+        assert image == bank({0: patch("BELL", {1: 71, 9: 65, 651: 77, 658: -12, 659: 7}), 127: patch("LAST", {})})
         assert device.read(d) == old
         device.delete(d)
         assert device.read(d) == bank({})

@@ -59,10 +59,10 @@ expect voices 0
 tap SEL
 expect page 6
 expect global_page 3
-turn SELECT 26
+turn SELECT 27
 expect page 3
-expect global_page 29
-turn SELECT -26
+expect global_page 30
+turn SELECT -27
 expect page 6
 expect global_page 3
 said OSC 1 MODEL SINE, LEVEL 100%, COARSE 0st, FINE 0ct
@@ -106,6 +106,9 @@ expect effective 6
 turn SELECT 1
 expect page 17
 turn SELECT 1
+expect page 159
+said PITCH BEND DOWN -2st, UP 2st
+turn SELECT 1
 expect page 18
 tap SEL
 expect page 36
@@ -136,7 +139,7 @@ tap HOME
 expect page 5
 turn SELECT -1
 expect page 155
-expect global_page 120
+expect global_page 121
 turn SELECT 1
 expect page 5
 expect global_page 1

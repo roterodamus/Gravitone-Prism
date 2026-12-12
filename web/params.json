@@ -8702,6 +8702,34 @@
       "mod": 0,
       "page": 148,
       "knob": 4
+    },
+    {
+      "id": 658,
+      "key": "BEND_DOWN",
+      "name": "DOWN",
+      "group": "PITCH BEND",
+      "min": -24,
+      "max": 0,
+      "default": -2,
+      "unit": "st",
+      "enum": [],
+      "mod": 0,
+      "page": 159,
+      "knob": 1
+    },
+    {
+      "id": 659,
+      "key": "BEND_UP",
+      "name": "UP",
+      "group": "PITCH BEND",
+      "min": 0,
+      "max": 24,
+      "default": 2,
+      "unit": "st",
+      "enum": [],
+      "mod": 0,
+      "page": 159,
+      "knob": 2
     }
   ]
 }

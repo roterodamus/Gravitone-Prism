@@ -1837,3 +1837,20 @@ The build uses 512,924 B of app flash and 459,568 B of packed SRAM, down by 20,5
 ## M8.9.30 Chord strum
 
 Build E76D0110 uses 513,308 B of app flash and 459,584 B of packed SRAM. Total RAM code is 32,760 B, with 15,552 B of SRAM free including the reserve. Strum schedules note events in the panel input loop and adds no oscillator, filter or FX work per sample. Device timing and xruns remain unmeasured.
+
+## Release voice storage at the eight-voice ceiling
+
+Device build 9694C74D compared with 54CDBA3E, including USB unity gain and patch bend ranges in both. Sizes are linked bytes.
+
+| Region | Before | After |
+| --- | ---: | ---: |
+| App flash | 513,692 | 515,068 |
+| RAM code | 32,760 | 32,760 |
+| Data and BSS | 155,076 | 104,964 |
+| Pool | 271,756 | 271,756 |
+| Total SRAM used | 459,600 | 409,488 |
+| Free above the 8,192-byte reserve | 7,344 | 57,456 |
+
+Of the 50,112 bytes recovered, prepared voice parameters account for 21,600, synth state for 15,552, worker snapshots for 4,800, per-voice LFOs for 4,032, cached modulation targets for 2,016, and extra envelopes for 1,728. Smaller arrays and alignment account for the remaining 384 bytes.
+
+Twenty host USB audio captures matched the 32-slot reference byte for byte. Each combination of six or eight requested voices and Safe or Unsafe exercised dry playing, unison, String with Comb, forced worker replay, and velocity modulation, including held sustain, replacement and release. The host simulator recalled all 47 factory patches with matching stored values and default bend endpoints. Device timing and xruns are unmeasured for this build.

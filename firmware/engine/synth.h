@@ -5,7 +5,11 @@
 #include "perf_trial.h"
 
 #define PRISM_RATE 44100u
-#define PRISM_VOICES 32u
+/* Diagnostic builds can select 32 slots for historical stress fixtures. */
+#ifndef PRISM_VOICES
+#define PRISM_VOICES 8u
+#endif
+_Static_assert(PRISM_VOICES == 8u || PRISM_VOICES == 32u, "supported voice geometries");
 static inline uint32_t prism_voice_mask(unsigned count)
 {
     return count >= 32u ? UINT32_MAX : (1u << count) - 1u;

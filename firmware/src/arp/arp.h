@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-enum { ARP_SOURCE = -128, ARP_KEYS = 48 };
+enum { ARP_SOURCE = -128, ARP_KEYS = 48, ARP_OUTPUT_NOTES = 32 };
 static struct {
     struct { int source; uint8_t pitch, velocity, down; } keys[ARP_KEYS];
-    uint8_t count, step, active, echoed, sounding, notes[PRISM_VOICES];
+    uint8_t count, step, active, echoed, sounding, notes[ARP_OUTPUT_NOTES];
     int32_t left, gate;
     uint32_t seed, index;
     int anchor, shift;
@@ -164,7 +164,7 @@ static void arp_step(int accent)
     unsigned first = type == 6 ? 0 : pick % count;
     unsigned last = type == 6 ? count : first + 1;
     int octave = (int)(type == 6 ? pick % (unsigned)values[PARAM_ARP_OCT] : pick / count);
-    for (unsigned k = first; k < last && arp.sounding < PRISM_VOICES; k++) {
+    for (unsigned k = first; k < last && arp.sounding < ARP_OUTPUT_NOTES; k++) {
         unsigned key = order[k];
         int pitch = arp.keys[key].pitch + 12 * octave + shift;
         unsigned velocity = (unsigned)clamp(arp.keys[key].velocity + (accent ? 24 : 0), 1, 127);
