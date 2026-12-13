@@ -8730,6 +8730,44 @@
       "mod": 0,
       "page": 159,
       "knob": 2
+    },
+    {
+      "id": 660,
+      "key": "VOICE_OCTAVE",
+      "name": "OCTAVE",
+      "group": "VOICE LIMIT",
+      "min": -2,
+      "max": 2,
+      "default": 0,
+      "unit": "oct",
+      "enum": [],
+      "mod": 0,
+      "page": 16,
+      "knob": 4
+    },
+    {
+      "id": 661,
+      "key": "ARP_PATTERN",
+      "name": "PATTERN",
+      "group": "ARP PATTERN",
+      "min": 0,
+      "max": 8,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "CUSTOM",
+        "OFFBEAT",
+        "GALLOP",
+        "TRESILLO",
+        "BACKBEAT",
+        "CLAVE",
+        "STUTTER",
+        "PUSH PULL",
+        "LONG SHORT"
+      ],
+      "mod": 0,
+      "page": 160,
+      "knob": 1
     }
   ]
 }

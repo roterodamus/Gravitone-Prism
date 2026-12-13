@@ -311,7 +311,8 @@ static struct prism_controls read_controls(const int32_t *values)
     struct prism_controls c = {
         .half_rate = values[PARAM_GLOBAL_RATE], .economy = values[PARAM_GLOBAL_QUALITY],
         .pm_options = values[PARAM_GLOBAL_PM_PERF], .fast_clip = values[PARAM_GLOBAL_ADAA],
-        .tune = values[PARAM_TUNE] + values[PARAM_GLOBAL_TUNE] + bend_cents(bend, values[PARAM_BEND_DOWN], values[PARAM_BEND_UP]),
+        .tune = values[PARAM_TUNE] + values[PARAM_GLOBAL_TUNE] + 1200 * values[PARAM_VOICE_OCTAVE]
+            + bend_cents(bend, values[PARAM_BEND_DOWN], values[PARAM_BEND_UP]),
         .attack = values[PARAM_ATTACK], .decay = values[PARAM_DECAY],
         .sustain = values[PARAM_SUSTAIN], .release = values[PARAM_RELEASE],
         .cutoff = values[PARAM_CUTOFF], .resonance = values[PARAM_RESONANCE],

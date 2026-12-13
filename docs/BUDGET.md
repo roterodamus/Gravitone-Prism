@@ -1854,3 +1854,7 @@ Device build 9694C74D compared with 54CDBA3E, including USB unity gain and patch
 Of the 50,112 bytes recovered, prepared voice parameters account for 21,600, synth state for 15,552, worker snapshots for 4,800, per-voice LFOs for 4,032, cached modulation targets for 2,016, and extra envelopes for 1,728. Smaller arrays and alignment account for the remaining 384 bytes.
 
 Twenty host USB audio captures matched the 32-slot reference byte for byte. Each combination of six or eight requested voices and Safe or Unsafe exercised dry playing, unison, String with Comb, forced worker replay, and velocity modulation, including held sustain, replacement and release. The host simulator recalled all 47 factory patches with matching stored values and default bend endpoints. Device timing and xruns are unmeasured for this build.
+
+### ARP rhythm presets and patch octave
+
+The device build uses 515,468 B of app flash and 409,512 B of SRAM, including 32,760 B of RAM code, 104,980 B of data and BSS, and 271,764 B of pool. The rhythm presets use the existing ARP step scheduler. The octave offset is folded into the existing tuning coefficient during control preparation and adds no per-sample operations.

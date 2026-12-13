@@ -529,3 +529,5 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 657 | CHORD SETUP | K4 | STRUM SPEED | 0 | 100 | 75 | % |  | 0 |
 | 658 | PITCH BEND | K1 | DOWN | -24 | 0 | -2 | st |  | 0 |
 | 659 | PITCH BEND | K2 | UP | 0 | 24 | 2 | st |  | 0 |
+| 660 | VOICE LIMIT | K4 | OCTAVE | -2 | 2 | 0 | oct |  | 0 |
+| 661 | ARP PATTERN | K1 | PATTERN | 0 | 8 | 0 |  | CUSTOM, OFFBEAT, GALLOP, TRESILLO, BACKBEAT, CLAVE, STUTTER, PUSH PULL, LONG SHORT | 0 |

@@ -93,9 +93,13 @@ Octave buttons: transpose by octave, LED feedback. Screen reader strings require
 **Chord mode (PLAY):** implement from CoralFlower's behaviour: lower keys play scale notes, upper keys choose chord type with Lock mode, strum off by default, quantize/key/scale (27 scales), key LEDs lit exactly as CoralFlower lights them (read its firmware to match). In chord mode the user may open any page, edit parameters and browse presets. Pressing PLAY while on another page returns to the chord page; pressing PLAY on the chord page turns chord mode off. State survives patch changes. K4 on the Chord page selects Off, Up, Down, Alternate or Outside In. K4 on Chord Setup adjusts speed from 160 ms down to 10 ms between notes. Outside In plays low, high, then inward. Releasing a root cancels its pending notes unless Hold is active. When the patch arpeggiator is on, it receives the complete chord immediately. Glide is set in the patch.
 
 ## 8. Voice section
+Patch octave (VOICE LIMIT, K4) shifts the synth by −2 to +2 octaves after note selection, including MIDI and arpeggiated notes. It is independent of the keybed octave buttons and leaves MIDI output pitches alone.
+
 Polyphony 1..N (N from BUDGET.md, target 8, stretch 12-16). Voice types: POLY, MONO (last), MONO low-priority, MONO high-priority, LEGATO, UNISON-MONO, DUO/paraphonic (if cheap). Voice steal: oldest, quietest, release-first (selectable). Unison 1..7 voices per note: DETUNE, SPREAD (stereo), PHASE random, and the voice budget is shared with polyphony (show "effective voices" on screen). Portamento: time, mode (always / legato-only), types LINEAR-TIME, CONSTANT-RATE, EXPONENTIAL, STEPPED (semitone glissando), plus "glide curve". Key priority and note-stack for mono modes. Pitch bend range, mod wheel and sustain pedal handled globally.
 
 ## 9. Arpeggiator (similar to InfeKt-FM1: study its page and behaviours)
+ARP PATTERN selects Custom or eight original 16-step rhythms. The preset rhythms use the patch division, gate and swing. Select Custom to play the editable steps at the patch’s Steps length.
+
 Modes up, down, up/down, down/up, random, played-order, chord; octaves 1-4; rate (sync divisions or BPM + MIDI clock); gate; swing; step pattern (16 steps with on/accent/tie); latch; hold; transpose from keys; MIDI out of arp notes optional.
 
 ## 10. Effects and distortion

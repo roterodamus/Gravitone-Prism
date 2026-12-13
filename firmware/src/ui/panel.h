@@ -562,7 +562,7 @@ static const struct page_section page_sections[] = {
     {2, {PAGE_REVERB, PAGE_REVERB_DECAY}},
     {2, {PAGE_COMPRESSOR, PAGE_COMP_DYNAMICS}},
     {1, {PAGE_MOD_CLOCK}},
-    {3, {PAGE_ARP, PAGE_ARP_CLOCK, PAGE_ARP_SETUP}},
+    {4, {PAGE_ARP, PAGE_ARP_CLOCK, PAGE_ARP_SETUP, PAGE_ARP_PATTERN}},
     {4, {PAGE_ARP_1_TO_4, PAGE_ARP_5_TO_8, PAGE_ARP_9_TO_12, PAGE_ARP_13_TO_16}},
 };
 
@@ -1235,10 +1235,11 @@ indicators:;
         lit |= 1u << B_ARP;
     if (prism_ui.chord_active)
         lit |= LED_PLAY_GREEN;
-    if (prism_ui.page >= PAGE_ARP_1_TO_4 && prism_ui.page <= PAGE_ARP_13_TO_16) {
-        unsigned length = values[PARAM_ARP_LENGTH];
+    if (prism_ui.page == PAGE_ARP_PATTERN ||
+        (prism_ui.page >= PAGE_ARP_1_TO_4 && prism_ui.page <= PAGE_ARP_13_TO_16)) {
+        unsigned length = arp_length();
         for (unsigned k = 0; k < length; k++)
-            if (values[PARAM_ARP_STEP1 + k])
+            if (arp_action(k))
                 dim |= 1u << k;
         if (arp.active && arp.count)
             bright |= 1u << ((arp.step + length - 1u) % length);

@@ -172,6 +172,29 @@ static void arp_step(int accent)
     }
 }
 
+/* Presets are original 16-step rhythms on the same step grid as Custom. */
+static const char arp_patterns[][17] = {
+    "0201020102010201", /* Offbeat */
+    "2011201120112011", /* Gallop */
+    "2001001020010010", /* Tresillo */
+    "1000200010102001", /* Backbeat */
+    "2001001000101000", /* Clave */
+    "2110001120110001", /* Stutter */
+    "2001200020100101", /* Push Pull */
+    "2330101023011000", /* Long Short */
+};
+
+static unsigned arp_length(void)
+{
+    return values[PARAM_ARP_PATTERN] ? 16u : (unsigned)values[PARAM_ARP_LENGTH];
+}
+
+static int arp_action(unsigned step)
+{
+    unsigned pattern = values[PARAM_ARP_PATTERN];
+    return pattern ? arp_patterns[pattern - 1][step] - '0' : values[PARAM_ARP_STEP1 + step];
+}
+
 static void arp_render(unsigned frames)
 {
     arp_mode();
@@ -197,7 +220,7 @@ static void arp_render(unsigned frames)
     static const int subdivisions[] = {1, 2, 3, 4, 6, 8, 12};
     int beat = values[PARAM_ARP_CLOCK] ? (int)((clock_interval / 100u) * PRISM_RATE / 10000u)
         : 60 * (int)PRISM_RATE / values[PARAM_MOD_TEMPO];
-    unsigned steps = values[PARAM_ARP_LENGTH];
+    unsigned steps = arp_length();
     unsigned step = arp.step % steps;
     int duration = beat / subdivisions[values[PARAM_ARP_DIV]];
     int swing = duration * values[PARAM_ARP_SWING] / 200;
@@ -205,11 +228,11 @@ static void arp_render(unsigned frames)
     if (duration < (int)frames)
         duration = (int)frames;
     arp.left += duration;
-    int action = values[PARAM_ARP_STEP1 + step];
+    int action = arp_action(step);
     if (action != 3)
         arp_release();
     if (action == 1 || action == 2)
         arp_step(action == 2);
     arp.step = (step + 1u) % steps;
-    arp.gate = values[PARAM_ARP_STEP1 + arp.step] == 3 ? arp.left : arp.left * values[PARAM_ARP_GATE] / 100;
+    arp.gate = arp_action(arp.step) == 3 ? arp.left : arp.left * values[PARAM_ARP_GATE] / 100;
 }

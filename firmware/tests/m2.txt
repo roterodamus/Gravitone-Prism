@@ -139,7 +139,7 @@ tap HOME
 expect page 5
 turn SELECT -1
 expect page 155
-expect global_page 121
+expect global_page 122
 turn SELECT 1
 expect page 5
 expect global_page 1

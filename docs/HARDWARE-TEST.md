@@ -595,3 +595,10 @@ The [M8.9.22 offline installer](../build/gravitone-m8.9.22-offline.zip) packages
 - [ ] At the six-voice default, play and replace a sustained chord on a previously clean factory patch in both guard modes. Check for xruns and worker failures.
 - [ ] Set the ceiling to eight on a light eight-voice patch. Check the eighth note sounds and a ninth replaces a note cleanly.
 - [ ] Play a String/Comb patch and a unison patch through note releases. Check for clicks or missing tails.
+
+### ARP patterns and Voice octave
+
+- [ ] From ARP, turn SELECT three pages clockwise to ARP PATTERN. Choose a rhythm on K1 and check that the step LEDs follow it.
+- [ ] Return to CUSTOM and verify your edited steps and length still play. Save and reload a patch with a preset rhythm.
+- [ ] On VOICE LIMIT, turn K4 from 0 to +1 while holding a note. Verify the pitch rises an octave and the keybed octave LEDs stay in place.
+- [ ] Play over MIDI and verify the octave shift affects the synth. Check that changing the FM-1's keybed octave only shifts locally played notes.

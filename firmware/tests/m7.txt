@@ -192,6 +192,24 @@ wait 30
 expect arp_notes 0
 key w4 up
 turn SELECT -1
+# Preset Offbeat overrides Custom step 1 (ON) and step 2 (TIE).
+turn SELECT 3
+turn K1 1
+said PATTERN OFFBEAT
+turn SELECT -2
+turn K3 -1
+said CLOCK INTERNAL
+key w4 down
+wait 40
+expect arp_notes 0
+wait 105
+expect arp_notes 1
+expect arp_pitch 60
+key w4 up
+turn SELECT 2
+turn K1 -1
+said PATTERN CUSTOM
+turn SELECT -3
 turn K1 -1
 tap GLO
 turn K2 2

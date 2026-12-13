@@ -211,3 +211,6 @@
 
 - Use the platform's unity-gain USB recording tap so MASTER controls local monitoring. Store independent pitch bend endpoints per patch with a two-semitone default in each direction and a two-octave maximum for wider bends.
 - Size release voice state for eight slots to match the public ceiling and keep the six-voice default. Allow eight worker snapshots for asymmetric groups. Preserve the arpeggiator's independent 32-note MIDI output capacity. Historical diagnostic builds can define PRISM_VOICES=32 consistently for both the app and engine.
+
+- Added eight original 16-step ARP rhythms with an InfeKt-style selector and kept Custom as the default. InfeKt's measured rhythm tables are excluded under the project's content rules. The presets use Gravitone's existing timing, gate, accent and tie logic.
+- Put patch OCTAVE on VOICE LIMIT K4, the available Voice knob, and folded it into synth tuning so held notes, note-off matching, and MIDI output preserve their note numbers. A keybed offset would change input notes before the arpeggiator.
