@@ -25,7 +25,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 18 | MACROS | K2 | MACRO2 | 0 | 100 | 0 | % |  | 1 |
 | 19 | MACROS | K3 | MACRO3 | 0 | 100 | 0 | % |  | 1 |
 | 20 | MACROS | K4 | MACRO4 | 0 | 100 | 0 | % |  | 1 |
-| 21 | OSC 1 | K1 | MODEL | 0 | 7 | 0 |  | SINE, TRI, SAW, PULSE, SAW BLEND, FORMANT, STRING, FM 2OP | 0 |
+| 21 | OSC 1 | K1 | MODEL | 0 | 15 | 0 |  | SINE, TRI, SAW, PULSE, SAW BLEND, FORMANT, STRING, FM 2OP, RECT SINE, OCTAVE COLOR, CHIP STEPS, SKEW TRI, CZ BEND, FEEDBACK SIN, PULSE DIV, GRAIN SWARM | 0 |
 | 22 | OSC 1 | K2 | LEVEL | 0 | 100 | 100 | % |  | 1 |
 | 23 | OSC 1 | K3 | COARSE | -24 | 24 | 0 | st |  | 1 |
 | 24 | OSC 1 | K4 | FINE | -100 | 100 | 0 | ct |  | 1 |
@@ -532,3 +532,19 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 660 | VOICE LIMIT | K4 | OCTAVE | -5 | 5 | 0 | oct |  | 0 |
 | 661 | ARP PATTERN | K1 | PATTERN | 0 | 8 | 0 |  | CUSTOM, OFFBEAT, GALLOP, TRESILLO, BACKBEAT, CLAVE, STUTTER, PUSH PULL, LONG SHORT | 0 |
 | 662 | PERFORMANCE | Model-dependent | ALGORITHM | 0 | 6 | 0 |  | BPM, MACRO 1, MACRO 2, MACRO 3, MACRO 4, MOD WHEEL, FAVORITES | 0 |
+
+**OSC 1 RECT SINE** — P1 -, P2 -, P3 -.
+
+**OSC 1 OCTAVE COLOR** — P1 Amount, P2 Color, P3 -.
+
+**OSC 1 CHIP STEPS** — P1 Wave, P2 -, P3 -.
+
+**OSC 1 SKEW TRI** — P1 Skew, P2 -, P3 -.
+
+**OSC 1 CZ BEND** — P1 Bend, P2 Knee, P3 -.
+
+**OSC 1 FEEDBACK SIN** — P1 Feedback, P2 Movement, P3 -.
+
+**OSC 1 PULSE DIV** — P1 Divide, P2 -, P3 -.
+
+**OSC 1 GRAIN SWARM** — P1 Density, P2 Spread, P3 Mix.

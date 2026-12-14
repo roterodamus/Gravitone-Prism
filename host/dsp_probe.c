@@ -71,7 +71,7 @@ int probe_churn(void)
         c.drift = random_value(101);
         c.age = random_value(101);
         for (unsigned j = 0; j < PRISM_OSCS; j++) {
-            c.osc[j].wave = (enum prism_wave)(1 + random_value(20));
+            c.osc[j].wave = (enum prism_wave)(1 + random_value(28));
             c.osc[j].p1 = random_value(101);
             c.osc[j].p2 = random_value(101);
             c.osc[j].p3 = random_value(101);

@@ -1862,3 +1862,40 @@ The device build uses 515,468 B of app flash and 409,512 B of SRAM, including 32
 ### ALGORITHM assignments and favorites
 
 The device build uses 516,988 B of app flash and 409,644 B of SRAM, including 32,760 B of RAM code, 105,108 B of data and BSS, and 271,768 B of pool. Favorites and the popup run in the panel loop. Mod Wheel reuses the existing CC1 source, and the wider octave range uses the existing tuning coefficient.
+
+## Five-model OSC1 audition
+
+Build 7202FE3C links 526,940 B of app flash and 409,644 B of SRAM, including 32,760 B of RAM code and 271,768 B of pool. SRAM free is 65,492 B, including the 8,192 B reserve.
+
+At one sounding voice with the same driven ladder, envelope and output limiter, native median times were 89.6 ns/frame for FM 2OP, 71.1 for Rect Sine, 70.6 for Octave Color, 72.4 for Chip Steps, 74.2 for Skew Tri and 72.8 for CZ Bend. These are whole-voice host measurements. The five-pitch FFT checks passed at 44.1 and 22.05 kHz. Rect Sine tapers to sine at high normalized pitch to suppress folded harmonics at half rate. The six-note FM-1 comparison is pending.
+
+### Six-note FM-1 comparison
+
+Three repetitions per model and routing at Full 44.1 kHz with USB audio active. The fixture used OSC1, one Moog filter, six notes and Unsafe mode. Incoming XMOD used OSC2 sine at amount 35, with its mixer level at zero. Replacement moved the held notes up an octave. The Shape test stepped P1 and P2 through three settings while all notes sounded. Values below are medians in 24 MHz ticks per audio block.
+
+| Model | Held | Replacement | Shape steps | XMOD held | XMOD replacement | XMOD shape steps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| FM 2OP | 66,948 | 67,538 | 66,600 | 91,877 | 93,678 | 91,854 |
+| Rectified Sine | 59,562 | 61,990 | 59,776 | 89,529 | 89,777 | 89,415 |
+| Octave Color | 63,352 | 63,119 | 63,072 | 92,830 | 92,975 | 92,888 |
+| Chip Steps | 64,346 | 64,862 | 64,756 | 94,411 | 94,640 | 94,461 |
+| Skew Triangle | 64,883 | 65,682 | 65,602 | 95,680 | 95,267 | 95,256 |
+| CZ Bend | 64,667 | 64,334 | 64,368 | 93,923 | 93,907 | 93,812 |
+
+All 36 runs held six notes at each checkpoint with zero xruns and zero worker failures. All five models cost less than FM 2OP without XMOD. Rectified Sine was the only model with lower ticks in all three incoming-XMOD comparisons. The runner restored all live parameters and verified the four stored banks and saved settings byte for byte. [Device log](../build/osc1-audition/hardware.log)
+
+### Feedback Sine, Pulse Divider and Grain Swarm
+
+Audition build 7EEDE4E6 uses 536,236 B of flash, 409,644 B of packed SRAM and 32,760 B of RAM code. The pulse tables are generated in flash. Grain phase and window position fit in the existing model-state union, with per-lane seeds packed into an existing phase word. No additional device SRAM or pool allocation is required.
+
+The native single-voice fixture measured 91.0 ns/frame for FM 2OP, 77.0 for Feedback Sine, 75.4 for Pulse Divider and 85.3 for Grain Swarm at the fixture's control settings. These are host timings. Six-note measurements with incoming XMOD and the worst-case Grain Swarm voice limit are pending on the FM-1.
+
+The FM-1 comparison below uses Full 44.1 kHz, six sounding notes, USB audio, Unsafe mode and one Moog filter. Incoming XMOD used OSC2 sine at amount 35 with zero mixer level. Values are median 24 MHz ticks per audio block across three runs per model and routing. All 18 comparison runs retained six notes at each checkpoint with zero xruns and zero worker failures.
+
+| Model | Held | Replacement | Shape steps | XMOD held | XMOD replacement | XMOD shape steps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| FM 2OP | 67,231 | 67,494 | 67,255 | 91,301 | 91,385 | 91,362 |
+| Feedback Sine | 66,364 | 66,800 | 66,549 | 95,358 | 96,331 | 96,003 |
+| Pulse Divider | 68,227 | 68,574 | 68,151 | 96,641 | 96,933 | 97,012 |
+
+Grain Swarm at maximum Density, Spread and Mix passed eight dry voices and four voices with incoming XMOD, including replacements and held model edits, in three runs each. With XMOD, six notes held and replaced in the initial sweep, then dropped to five after switching away and back. The eight-note XMOD request produced one xrun. Both sessions restored live parameters and verified the four stored banks and saved settings byte for byte. [Initial device log](../build/osc1-audition/extension-hardware.log) · [Repeated Grain Swarm boundary](../build/osc1-audition/extension-repeat.log)

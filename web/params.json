@@ -306,7 +306,7 @@
       "name": "MODEL",
       "group": "OSC 1",
       "min": 0,
-      "max": 7,
+      "max": 15,
       "default": 0,
       "unit": "",
       "enum": [
@@ -317,11 +317,61 @@
         "SAW BLEND",
         "FORMANT",
         "STRING",
-        "FM 2OP"
+        "FM 2OP",
+        "RECT SINE",
+        "OCTAVE COLOR",
+        "CHIP STEPS",
+        "SKEW TRI",
+        "CZ BEND",
+        "FEEDBACK SIN",
+        "PULSE DIV",
+        "GRAIN SWARM"
       ],
       "mod": 0,
       "page": 6,
-      "knob": 1
+      "knob": 1,
+      "shape_labels": {
+        "RECT SINE": [
+          "-",
+          "-",
+          "-"
+        ],
+        "OCTAVE COLOR": [
+          "Amount",
+          "Color",
+          "-"
+        ],
+        "CHIP STEPS": [
+          "Wave",
+          "-",
+          "-"
+        ],
+        "SKEW TRI": [
+          "Skew",
+          "-",
+          "-"
+        ],
+        "CZ BEND": [
+          "Bend",
+          "Knee",
+          "-"
+        ],
+        "FEEDBACK SIN": [
+          "Feedback",
+          "Movement",
+          "-"
+        ],
+        "PULSE DIV": [
+          "Divide",
+          "-",
+          "-"
+        ],
+        "GRAIN SWARM": [
+          "Density",
+          "Spread",
+          "Mix"
+        ]
+      }
     },
     {
       "id": 22,

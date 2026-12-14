@@ -21,6 +21,8 @@ On VOICE, choose polyphonic or mono playing, then set unison, detune and stereo 
 
 The oscillator picker offers Sine, Triangle, Saw, Pulse, Saw Blend, Formant, String, and FM 2OP. Reverb uses Classic.
 
+The OSC1 audition build adds Rect Sine, Octave Color, Chip Steps, Skew Tri and CZ Bend. Octave Color blends in a second or third harmonic with Amount and Color. Chip Steps uses Wave to pick stepped ramp (0–33%), pulse (34–66%) or triangle (67–100%). Skew moves the triangle peak. CZ Bend uses Bend and Knee to warp the sine. Feedback Sine uses Feedback and Movement for a progressively raspy, wandering tone. Pulse Divider uses Divide to select a two-, three- or four-cycle accent pattern at 0–33%, 34–66% or 67–100%. Grain Swarm uses Density for grain rate, Spread for inharmonic pitch movement and Mix for the cloud level. Raise Mix to hear the grains over the root. These model values require the audition firmware.
+
 ### Oscillator shape controls
 
 | Model | P1 | P2 | P3 |

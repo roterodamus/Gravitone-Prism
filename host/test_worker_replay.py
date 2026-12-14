@@ -45,7 +45,31 @@ def main(executable, overlap_trial=False):
                 assert result.returncode == 0, result.stdout + result.stderr
                 wavs.append((folder / "take.wav").read_bytes())
             assert wavs[0] == wavs[1], f"worker replay changed PCM at rate option {rate}"
-    print("Worker rollback and replay match successful String/Comb output at both engine rates")
+        for model in ("RECT SINE", "OCTAVE COLOR", "CHIP STEPS", "SKEW TRI", "CZ BEND",
+                      "FEEDBACK SIN", "PULSE DIV", "GRAIN SWARM"):
+            for rate in range(2):
+                prefix = ["wait 710", *parameters({
+                    "GLOBAL_RATE": rate, "GLOBAL_GUARD": "UNSAFE", "POLY": 6,
+                    "OSC1_MODEL": model, "OSC1_P1": 95, "OSC1_P2": 85, "OSC1_P3": 80,
+                    "F1_MODEL": "COMB",
+                }), "wait 90", "usbwav take.wav"]
+                for note in (0x35, 0x3c, 0x40, 0x43, 0x47, 0x49):
+                    prefix += [f"midi USB 90 {note:02x} 60", "wait 15"]
+                prefix += ["wait 100", "expect voices 6"]
+                wavs = []
+                for fail in (False, True):
+                    script = prefix + (["expect worker_fail_once 1"] if fail else [])
+                    script += ["wait 100", f"expect worker_replays {int(fail)}",
+                               *parameters({"FM_2_1": 35}), "wait 50",
+                               *parameters({"FM_TYPE_2_1": 1, "OSC1_P1": 10}), "wait 50",
+                               *parameters({"OSC1_MODEL": "PULSE"}), "wait 80", "usbwavstop"]
+                    fixture = folder / "audition.txt"
+                    fixture.write_text("\n".join(script) + "\n")
+                    result = subprocess.run([executable, fixture, folder], cwd=folder, capture_output=True, text=True)
+                    assert result.returncode == 0, (model, rate, result.stdout + result.stderr)
+                    wavs.append((folder / "take.wav").read_bytes())
+                assert wavs[0] == wavs[1], (model, rate)
+    print("Worker rollback and replay match successful String/Comb and OSC1 audition output at both engine rates")
 
     dense = {f"OSC{k}_LEVEL": 72 for k in (1, 2, 3)}
     dense.update({f"FM_{i}_{j}": 60 for i in (1, 2, 3) for j in (1, 2, 3) if i != j})

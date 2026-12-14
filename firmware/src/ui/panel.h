@@ -93,16 +93,26 @@ static int pulse_width_amount(unsigned width, int side)
     return clamp(side * (values[width] - 50), 0, 45);
 }
 
+static const char *osc1_shape_name(unsigned index)
+{
+    unsigned shape = index - PARAM_OSC1_P1;
+    return shape < 3u ? osc1_model_shape[values[PARAM_OSC1_MODEL]][shape] : 0;
+}
+
 static const char *panel_param_name(unsigned index)
 {
     int side;
     if (pulse_width_control(index, &side) != PARAM_COUNT && side)
         return side < 0 ? "P1 NARROW" : "P2 WIDE";
-    return param_defs[index].name;
+    const char *shape = osc1_shape_name(index);
+    return shape ? shape : param_defs[index].name;
 }
 
 static int panel_hidden(unsigned index)
 {
+    const char *shape = osc1_shape_name(index);
+    if (shape && shape[0] == '-')
+        return 1;
     int side;
     if (pulse_width_control(index, &side) != PARAM_COUNT && !side)
         return 1;

@@ -217,3 +217,5 @@
 
 - Use Device SAVE for the ALGORITHM assignment and all 16 favorites, with stable parameter IDs for the bookmarked pages. This preserves the list across page reordering and avoids flash writes on every REC gesture.
 - Use the existing patch tempo and macros and the live CC1 modulation source for ALGORITHM. A one-second overlay shows each edit without taking over panel input.
+- OSC1 audition / Append Rect Sine, Octave Color, Chip Steps, Skew Tri and CZ Bend for evaluation. Reuse the native oscillator path and keep generated chip tables in flash. Qualify against FM 2OP before release.
+- OSC1 audition extension / Append Feedback Sine, Pulse Divider and Grain Swarm to the existing audition picker. Reuse the feedback renderer, generate a flash table bank for divided pulses, and allocate only fixed per-voice state for grains. Qualify hardware costs separately from the native host measurements.

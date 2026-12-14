@@ -303,7 +303,9 @@ static void take_midi(void)
 static struct prism_controls read_controls(const int32_t *values)
 {
     static const enum prism_wave models[] = {PRISM_SINE, PRISM_TRI, PRISM_SAW, PRISM_PULSE,
-        PRISM_HYBRID, PRISM_FORMANT, PRISM_KS, PRISM_FM};
+        PRISM_HYBRID, PRISM_FORMANT, PRISM_KS, PRISM_FM, PRISM_RECT_SINE,
+        PRISM_OCTAVE_COLOR, PRISM_CHIP_STEPS, PRISM_SKEW_TRI, PRISM_CZ_BEND,
+        PRISM_FEEDBACK, PRISM_PULSE_DIV, PRISM_GRAIN_SWARM};
     static const uint16_t osc_params[PRISM_OSCS][12] = {
         {PARAM_OSC1_MODEL, PARAM_OSC1_COARSE, PARAM_OSC1_FINE, PARAM_OSC1_LEVEL, PARAM_OSC1_WIDTH,
             PARAM_OSC1_P1, PARAM_OSC1_P2, PARAM_OSC1_P3, PARAM_OSC1_DRIFT,

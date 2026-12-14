@@ -698,9 +698,20 @@ enum {
     PARAM_PAGE_COUNT
 };
 
+static const char *const osc1_model_shape[16][3] = {
+    [8] = {"-", "-", "-"},
+    [9] = {"Amount", "Color", "-"},
+    [10] = {"Wave", "-", "-"},
+    [11] = {"Skew", "-", "-"},
+    [12] = {"Bend", "Knee", "-"},
+    [13] = {"Feedback", "Movement", "-"},
+    [14] = {"Divide", "-", "-"},
+    [15] = {"Density", "Spread", "Mix"},
+};
+
 static const char *const param_filter_mode_labels[] = {"LP24", "BP", "HP", "LP12", "LP6", "NOTCH", "PEAK", "LOW SHELF", "HIGH SHELF"};
 static const char *const param_shape_labels[] = {"SINE", "TRI", "SQ", "SAW UP", "SAW DOWN", "S&H", "S&GLIDE", "SMOOTH"};
-static const char *const param_osc1_model_labels[] = {"SINE", "TRI", "SAW", "PULSE", "SAW BLEND", "FORMANT", "STRING", "FM 2OP"};
+static const char *const param_osc1_model_labels[] = {"SINE", "TRI", "SAW", "PULSE", "SAW BLEND", "FORMANT", "STRING", "FM 2OP", "RECT SINE", "OCTAVE COLOR", "CHIP STEPS", "SKEW TRI", "CZ BEND", "FEEDBACK SIN", "PULSE DIV", "GRAIN SWARM"};
 static const char *const param_osc2_model_labels[] = {"SINE", "TRI", "SAW", "PULSE", "SAW BLEND", "FORMANT", "STRING", "FM 2OP"};
 static const char *const param_osc3_model_labels[] = {"SINE", "TRI", "SAW", "PULSE", "SAW BLEND", "FORMANT", "STRING", "FM 2OP"};
 static const char *const param_sub_model_labels[] = {"SINE", "PULSE"};
@@ -917,7 +928,7 @@ static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_MACRO2] = {18, PLAT_PT_NUMBER, 4, 0, 0, 100, 0, "MACRO2", "%", 0},
     [PARAM_MACRO3] = {19, PLAT_PT_NUMBER, 4, 0, 0, 100, 0, "MACRO3", "%", 0},
     [PARAM_MACRO4] = {20, PLAT_PT_NUMBER, 4, 0, 0, 100, 0, "MACRO4", "%", 0},
-    [PARAM_OSC1_MODEL] = {21, PLAT_PT_ENUM, 5, 0, 0, 7, 0, "MODEL", "", param_osc1_model_labels},
+    [PARAM_OSC1_MODEL] = {21, PLAT_PT_ENUM, 5, 0, 0, 15, 0, "MODEL", "", param_osc1_model_labels},
     [PARAM_OSC1_LEVEL] = {22, PLAT_PT_NUMBER, 5, 0, 0, 100, 100, "LEVEL", "%", 0},
     [PARAM_OSC1_COARSE] = {23, PLAT_PT_NUMBER, 5, 0, -24, 24, 0, "COARSE", "st", 0},
     [PARAM_OSC1_FINE] = {24, PLAT_PT_NUMBER, 5, 0, -100, 100, 0, "FINE", "ct", 0},

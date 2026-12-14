@@ -10,6 +10,14 @@ import {startEmu} from "../third_party/fm1-base/tests/emu_harness.mjs";
 const params = JSON.parse(readFileSync("web/params.json")).parameters;
 const schema = new Map(params.map(x => [x.id, x]));
 assert.deepEqual(normalizePatch({name:"Global",values:{642:3,643:1,644:1,645:1,646:3,647:1,648:1,649:3}}, schema).values, {});
+for (const model of [8, 9, 10, 11, 12, 13, 14, 15]) {
+  const values = {21: model, 51: 83, 52: 19};
+  const source = {name: "OSC1 audition", values};
+  assert.deepEqual(decodePatch(encodePatch(source, schema), schema).values, values);
+  assert.deepEqual(readPatchSysex(patchSysex(source, schema), schema).values, values);
+}
+assert.equal(schema.get(29).max, 7);
+assert.equal(schema.get(37).max, 7);
 const original = {name:"Bell", values:{1:80, 9:100, 999:42}, flags:3};
 const patch = normalizePatch(original, schema);
 const binary = encodePatch(original, schema);
