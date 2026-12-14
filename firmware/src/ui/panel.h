@@ -179,7 +179,7 @@ static const unsigned settings_midi[] = {
     PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_VELOCITY,
 };
 static const unsigned settings_performance[] = {
-    PARAM_GLOBAL_CEILING, PARAM_GLOBAL_RATE, PARAM_GLOBAL_QUALITY, PARAM_GLOBAL_GUARD, PARAM_GLOBAL_FX_PERF,
+    PARAM_GLOBAL_ALGORITHM, PARAM_GLOBAL_CEILING, PARAM_GLOBAL_RATE, PARAM_GLOBAL_QUALITY, PARAM_GLOBAL_GUARD, PARAM_GLOBAL_FX_PERF,
     PARAM_GLOBAL_ADAA, PARAM_GLOBAL_CPU2_FX, PARAM_GLOBAL_PM_PERF, PARAM_GLOBAL_ACCEL, PARAM_GLOBAL_GLOW,
     PARAM_GLOBAL_TUNE,
 };
@@ -478,8 +478,18 @@ static void panel_keys(uint32_t keys)
     prism_ui.keys = keys;
 }
 
+static void cancel_panel_gestures(void)
+{
+    prism_ui.rec_tap = prism_ui.rec_wait = 0;
+    if (prism_ui.algo_popup) {
+        prism_ui.algo_popup = 0;
+        prism_ui.redraw = 1;
+    }
+}
+
 static void open_page(unsigned page)
 {
+    cancel_panel_gestures();
     prism_ui.save_menu = prism_ui.preset_menu = 0;
     prism_ui.ble_page = prism_ui.global_menu = 0;
     btdev_page(0);
@@ -492,6 +502,7 @@ static void open_page(unsigned page)
 
 static void open_global(unsigned at)
 {
+    cancel_panel_gestures();
     prism_ui.save_menu = prism_ui.preset_menu = 0;
     prism_ui.global_menu = 1;
     prism_ui.global_at = (uint8_t)at;
@@ -657,6 +668,102 @@ static unsigned select_page(int32_t turn)
         next -= sections[i].count;
     }
     return prism_ui.page;
+}
+
+static unsigned favorite_slot(unsigned page)
+{
+    unsigned slot = 0;
+    for (; slot < FAVORITE_LIMIT && favorite_ids[slot]; slot++)
+        for (unsigned knob = 0; knob < 4; knob++) {
+            unsigned param = param_knobs[page][knob];
+            if (param < PARAM_COUNT && param_defs[param].id == favorite_ids[slot])
+                return slot;
+        }
+    return FAVORITE_LIMIT;
+}
+
+static unsigned favorite_count(void)
+{
+    unsigned count = 0;
+    while (count < FAVORITE_LIMIT && favorite_ids[count])
+        count++;
+    return count;
+}
+
+static void restore_favorite(unsigned id)
+{
+    unsigned param = find_parameter(id), count = favorite_count();
+    if (param == PARAM_COUNT || count == FAVORITE_LIMIT)
+        return;
+    unsigned page = param_defs[param].group;
+    unsigned knob = 0;
+    while (knob < 4 && param_knobs[page][knob] != param)
+        knob++;
+    if (knob == 4)
+        return;
+    for (unsigned group = 0; group < SECTION_COUNT; group++)
+        for (unsigned pos = 0; pos < page_sections[group].count; pos++)
+            if (page_sections[group].pages[pos] == page && favorite_slot(page) == FAVORITE_LIMIT)
+                favorite_ids[count] = (uint16_t)id;
+}
+
+static void toggle_favorite(void)
+{
+    unsigned position;
+    if (find_section(&position) == SECTION_COUNT)
+        return;
+
+    unsigned slot = favorite_slot(prism_ui.page), count = favorite_count();
+    if (slot < count) {
+        for (; slot + 1 < count; slot++)
+            favorite_ids[slot] = favorite_ids[slot + 1];
+        favorite_ids[slot] = 0;
+        prism_ui.status = "FAVORITE REMOVED";
+    } else if (count < FAVORITE_LIMIT) {
+        for (unsigned knob = 0; knob < 4; knob++) {
+            unsigned param = param_knobs[prism_ui.page][knob];
+            if (param < PARAM_COUNT) {
+                favorite_ids[count] = param_defs[param].id;
+                break;
+            }
+        }
+        prism_ui.status = "FAVORITE ADDED";
+    } else {
+        prism_ui.status = "FAVORITES FULL";
+    }
+    if (slot < FAVORITE_LIMIT || count < FAVORITE_LIMIT)
+        prism_ui.dirty = 1;
+    prism_ui.redraw = 1;
+    app_say(prism_ui.status, param_pages[prism_ui.page]);
+}
+
+static void browse_favorites(int32_t turn)
+{
+    unsigned favorites[FAVORITE_LIMIT], count = 0, before = 0, position;
+    unsigned group = find_section(&position);
+    unsigned current = group == SECTION_COUNT ? global_count() : global_index(group, position);
+    unsigned index = 0;
+    for (unsigned i = 0; i < SECTION_COUNT; i++)
+        for (unsigned k = 0; k < page_sections[i].count; k++, index++) {
+            unsigned page = page_sections[i].pages[k];
+            if (favorite_slot(page) < FAVORITE_LIMIT) {
+                favorites[count++] = page;
+                before += index < current;
+            }
+        }
+
+    if (!count) {
+        prism_ui.status = "NO FAVORITES";
+        prism_ui.redraw = 1;
+        app_say("FAVORITES", "DOUBLE PRESS REC TO ADD");
+        return;
+    }
+    int start = (int)before;
+    if (turn > 0 && favorite_slot(prism_ui.page) == FAVORITE_LIMIT)
+        start--;
+    int next = (start + turn % (int)count + (int)count) % (int)count;
+    if (favorites[next] != prism_ui.page)
+        open_page(favorites[next]);
 }
 
 static void home_button(uint32_t buttons, uint32_t pressed, uint32_t released)
@@ -980,6 +1087,48 @@ static void change_param(unsigned index, int32_t turn, int step)
         app_say(param_defs[index].name, value);
 }
 
+enum { ALGO_BPM, ALGO_MACRO_1, ALGO_MOD_WHEEL = 5, ALGO_FAVORITES,
+       REC_DOUBLE_MS = 350, REC_TAP_MS = 250, ALGO_POPUP_MS = 1000 };
+
+static void turn_algorithm(int32_t turn)
+{
+    unsigned mode = values[PARAM_GLOBAL_ALGORITHM];
+    if (mode == ALGO_FAVORITES) {
+        browse_favorites(turn);
+        return;
+    }
+
+    int before, value;
+    if (mode == ALGO_MOD_WHEEL) {
+        uint32_t lock = plat_lock();
+        before = cc_values[1];
+        value = clamp(before + clamp(turn, -127, 127), 0, 127);
+        cc_values[1] = (uint8_t)value;
+        plat_unlock(lock);
+        if (value != before) {
+            char spoken[16];
+            append_number(spoken, value, 1);
+            app_say("MOD WHEEL", spoken);
+        }
+    } else {
+        unsigned param = mode == ALGO_BPM ? PARAM_MOD_TEMPO : PARAM_MACRO1 + mode - ALGO_MACRO_1;
+        before = values[param];
+        value = app_param_set(param, before + clamp(turn, -270, 270));
+        if (value != before) {
+            char spoken[16];
+            param_text(param, spoken);
+            app_say(param_global_algorithm_labels[mode], spoken);
+        }
+    }
+    if (value != before) {
+        prism_ui.status = 0;
+        prism_ui.algo_popup = (uint8_t)(mode + 1);
+        prism_ui.algo_value = value;
+        prism_ui.algo_at = plat_ms();
+        prism_ui.redraw = 1;
+    }
+}
+
 static void settings_input(uint32_t pressed)
 {
     int32_t select = plat_enc(EN_SELECT);
@@ -1044,6 +1193,10 @@ void app_input_only(void)
     uint32_t pressed = buttons & ~prism_ui.buttons;
     uint32_t released = prism_ui.buttons & ~buttons;
     prism_ui.buttons = buttons;
+    const uint32_t rec = 1u << B_REC;
+    uint32_t now = plat_ms();
+    if ((pressed & ~rec) || prism_ui.save_menu || prism_ui.global_menu || prism_ui.preset_menu)
+        cancel_panel_gestures();
 #ifdef PLAT_HOST
     panel_keys(plat_keys());
 #else
@@ -1091,7 +1244,9 @@ void app_input_only(void)
     }
     if (pressed & (1u << B_ARP))
         next_bookmark(FIRST_ARP_SECTION, SECTION_COUNT - 1);
-    if (pressed & (1u << B_REC)) {
+    if (pressed & rec) {
+        prism_ui.rec_tap = !prism_ui.preset_menu && !(buttons & ~rec);
+        prism_ui.rec_down_at = now;
         uint32_t lock = plat_lock();
         learn_target = last_learned = 0;
         plat_unlock(lock);
@@ -1121,6 +1276,7 @@ void app_input_only(void)
         int32_t turn = plat_enc((int)i);
         if (!turn)
             continue;
+        prism_ui.rec_tap = prism_ui.rec_wait = 0;
         if (i == EN_PRESET) {
             browse_patches(turn);
         } else if (prism_ui.preset_menu) {
@@ -1132,37 +1288,7 @@ void app_input_only(void)
             if (page != prism_ui.page)
                 open_page(page);
         } else if (i == EN_ALGO) {
-            if (chord_page()) {
-                int layout = 2 * values[PARAM_CHORD_LAYOUT] + !values[PARAM_CHORD_LOCK];
-                int next = clamp(layout + clamp(turn, -3, 3), 0, 3);
-                app_param_set(PARAM_CHORD_LAYOUT, next / 2);
-                app_param_set(PARAM_CHORD_LOCK, !(next % 2));
-                app_say(next >= 2 ? "SIDE" : "TOP", next % 2 ? "HELD" : "LATCHED");
-                continue;
-            }
-            unsigned position;
-            unsigned group = find_section(&position);
-            if (group >= FIRST_SEL_SECTION && group < FIRST_SEL_SECTION + PRISM_OSCS) {
-                change_param(param_knobs[page_sections[group].pages[0]][0], turn, 1);
-                continue;
-            }
-            unsigned model = group == FIRST_SEQ_SECTION ? PARAM_F1_MODEL
-                : group == FIRST_SEQ_SECTION + 1 ? PARAM_F2_MODEL
-                : group == LAST_SEQ_SECTION ? PARAM_F3_MODEL
-                : group == LAST_SEQ_SECTION - 1 ? PARAM_DIST_TYPE : PARAM_COUNT;
-            if (model != PARAM_COUNT) {
-                change_param(model, turn, 1);
-                if (prism_ui.page == page_sections[group].pages[0] && model != PARAM_DIST_TYPE)
-                    open_page(page_sections[group].pages[1]);
-                continue;
-            }
-            for (unsigned k = 0; k < 4; k++) {
-                unsigned index = param_knobs[prism_ui.page][k];
-                if (index < PARAM_COUNT && param_defs[index].labels) {
-                    change_param(index, turn, 1);
-                    break;
-                }
-            }
+            turn_algorithm(turn);
         } else if (i >= EN_K1) {
             unsigned index = param_knobs[prism_ui.page][i - EN_K1];
             if (index == PARAM_COUNT || panel_hidden(index))
@@ -1217,6 +1343,20 @@ void app_input_only(void)
             change_param(PARAM_OCTAVE, -1, 1);
         if ((released & (1u << B_OCTUP)) && !prism_ui.oct_fine)
             change_param(PARAM_OCTAVE, 1, 1);
+    }
+    if (released & rec) {
+        if (prism_ui.rec_tap && now - prism_ui.rec_down_at <= REC_TAP_MS) {
+            if (prism_ui.rec_wait && now - prism_ui.rec_up_at <= REC_DOUBLE_MS) {
+                toggle_favorite();
+                prism_ui.rec_wait = 0;
+            } else {
+                prism_ui.rec_wait = 1;
+                prism_ui.rec_up_at = now;
+            }
+        } else {
+            prism_ui.rec_wait = 0;
+        }
+        prism_ui.rec_tap = 0;
     }
     save_button(buttons, pressed, released);
 indicators:;
@@ -1394,6 +1534,7 @@ static void draw_live_parameters(void)
     } else if (group < SECTION_COUNT) {
         count = page_sections[group].count;
         page_counter(page.global, global_index(group, position) + 1u, global_count());
+        page.star = favorite_slot(prism_ui.page) < FAVORITE_LIMIT;
     } else {
         unsigned section = find_page(macro_sections, MACRO_SECTION_COUNT, &position);
         if (section < MACRO_SECTION_COUNT)
@@ -1418,6 +1559,8 @@ static void draw_live_parameters(void)
         append_text(append_text(out, "  "), limit_reason);
     } else if (chord_page())
         chord_label(page.footer, prism_ui.chord_voicing);
+    page.popup = prism_ui.algo_popup;
+    page.popup_value = prism_ui.algo_value;
     render_parameter_page(&page);
 }
 
@@ -1455,6 +1598,10 @@ void app_ui_init(void)
 void app_frame(void)
 {
     app_input_only();
+    if (prism_ui.algo_popup && plat_ms() - prism_ui.algo_at >= ALGO_POPUP_MS) {
+        prism_ui.algo_popup = 0;
+        prism_ui.redraw = 1;
+    }
 #ifdef PRISM_BENCH
     bench_frame();
 #endif
@@ -1637,6 +1784,10 @@ int app_expect(const char *what, int *got)
         *got = prism_ui.global_menu || prism_ui.save_menu || prism_ui.preset_menu || group == SECTION_COUNT ? 0 : (int)global_index(group, position) + 1;
     } else if (!strcmp(what, "page"))
         *got = (int)prism_ui.page + 1;
+    else if (!strcmp(what, "algo_popup"))
+        *got = prism_ui.algo_popup;
+    else if (!strcmp(what, "favorite_count"))
+        *got = (int)favorite_count();
     else if (!strcmp(what, "settings_row"))
         *got = prism_ui.global_menu ? prism_ui.global_row : -1;
     else if (!strcmp(what, "global_menu"))

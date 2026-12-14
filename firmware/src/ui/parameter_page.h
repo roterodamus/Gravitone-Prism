@@ -42,7 +42,8 @@ struct panel_parameter {
 struct parameter_page {
     const char *title;
     char patch[24], global[12], local[12], footer[48];
-    int battery;
+    int battery, popup_value;
+    unsigned star, popup;
     unsigned cpu, low_blink, xrun;
     struct panel_parameter columns[4];
 };
@@ -146,11 +147,19 @@ static void draw_battery(int battery, unsigned low_blink)
                    cell < battery ? PANEL_LIT : BATTERY_GHOST);
 }
 
+static void draw_global_counter(const struct parameter_page *page)
+{
+    panel_text(&tiny16, page->global, HEADER_CENTER, GLOBAL_BASELINE, 110, PANEL_CENTER, 0, PANEL_INK);
+    if (page->star)
+        panel_text(&tiny16, "*", HEADER_CENTER + panel_text_width(&tiny16, page->global) / 2 + 5,
+                   GLOBAL_BASELINE, 14, PANEL_LEFT, 0, PANEL_INK);
+}
+
 static void draw_header(const struct parameter_page *page)
 {
     draw_cpu(page->cpu, page->xrun);
     draw_battery(page->battery, page->low_blink);
-    panel_text(&tiny16, page->global, HEADER_CENTER, GLOBAL_BASELINE, 110, PANEL_CENTER, 0, PANEL_INK);
+    draw_global_counter(page);
     panel_text(&tiny24, page->title, HEADER_CENTER, TITLE_BASELINE, 220, PANEL_CENTER, 0, PANEL_INK);
     panel_text(&tiny16, page->patch, PATCH_X, PATCH_BASELINE, PATCH_LIMIT, PANEL_LEFT, 0, PANEL_INK);
     panel_text(&tiny16, page->local, LOCAL_X, PATCH_BASELINE, 54, PANEL_RIGHT, 0, PANEL_INK);
@@ -254,10 +263,31 @@ static int panel_text_equal(const char *a, const char *b)
     return *a == *b;
 }
 
+static void draw_algorithm_popup(const struct parameter_page *page)
+{
+    unsigned mode = page->popup - 1u;
+    int value = page->popup_value;
+    char text[16];
+    panel_region(48, 93, 144, 54, PANEL_BG);
+    panel_outline(48, 93, 144, 54, PANEL_INK);
+    panel_text(&tiny16, param_global_algorithm_labels[mode], HEADER_CENTER, 110, 132, PANEL_CENTER, 0, PANEL_INK);
+    char *end = append_number(text, value, 1);
+    append_text(end, mode == ALGO_BPM ? " BPM" : mode == ALGO_MOD_WHEEL ? "/127" : "%");
+    panel_text(&tiny16, text, HEADER_CENTER, 128, 132, PANEL_CENTER, 0, PANEL_INK);
+    if (mode != ALGO_BPM) {
+        int max = mode == ALGO_MOD_WHEEL ? 127 : 100;
+        int filled = (100 * value + max / 2) / max;
+        panel_rect(70, 135, 100, 5, BATTERY_GHOST);
+        if (filled)
+            panel_rect(70, 135, filled, 5, PANEL_INK);
+    }
+    panel_flush();
+}
+
 static void render_parameter_page(const struct parameter_page *page)
 {
     const struct parameter_page *old = &panel_previous;
-    if (!parameter_page_visible || !panel_text_equal(page->title, old->title)) {
+    if (!parameter_page_visible || (old->popup && !page->popup) || !panel_text_equal(page->title, old->title)) {
         panel_region(0, 0, PANEL_WIDTH, PANEL_HEIGHT, PANEL_BG);
         draw_header(page);
         for (unsigned i = 0; i < 4; i++) {
@@ -279,9 +309,9 @@ static void render_parameter_page(const struct parameter_page *page)
             draw_battery(page->battery, page->low_blink);
             panel_flush();
         }
-        if (!panel_text_equal(page->global, old->global)) {
+        if (page->star != old->star || !panel_text_equal(page->global, old->global)) {
             panel_region(85, 3, 96, 18, PANEL_BG);
-            panel_text(&tiny16, page->global, HEADER_CENTER, GLOBAL_BASELINE, 110, PANEL_CENTER, 0, PANEL_INK);
+            draw_global_counter(page);
             panel_flush();
         }
         if (!panel_text_equal(page->patch, old->patch)) {
@@ -324,6 +354,8 @@ static void render_parameter_page(const struct parameter_page *page)
             panel_flush();
         }
     }
+    if (page->popup)
+        draw_algorithm_popup(page);
     panel_previous = *page;
     parameter_page_visible = 1;
 }

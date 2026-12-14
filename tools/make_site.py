@@ -201,6 +201,7 @@ def patch_page():
     template = (ROOT / "web/patches.html").read_text(encoding="utf-8")
     schema = json.loads((ROOT / "web/params.json").read_text(encoding="utf-8"))["parameters"]
     performance = [p for p in schema if p["group"] in ("PERFORMANCE", "PERF OPTIONS")]
+    performance.sort(key=lambda p: p["key"] != "GLOBAL_ALGORITHM")
     schema = [p for p in schema if not p["key"].startswith(("GLOBAL_", "CHORD_"))]
     libraries = [
         BASE / "web/fm1ports.js", BASE / "web/companion/companion.js", BASE / "web/companion/zip.js",

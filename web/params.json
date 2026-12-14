@@ -8736,8 +8736,8 @@
       "key": "VOICE_OCTAVE",
       "name": "OCTAVE",
       "group": "VOICE LIMIT",
-      "min": -2,
-      "max": 2,
+      "min": -5,
+      "max": 5,
       "default": 0,
       "unit": "oct",
       "enum": [],
@@ -8768,6 +8768,28 @@
       "mod": 0,
       "page": 160,
       "knob": 1
+    },
+    {
+      "id": 662,
+      "key": "GLOBAL_ALGORITHM",
+      "name": "ALGORITHM",
+      "group": "PERFORMANCE",
+      "min": 0,
+      "max": 6,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "BPM",
+        "MACRO 1",
+        "MACRO 2",
+        "MACRO 3",
+        "MACRO 4",
+        "MOD WHEEL",
+        "FAVORITES"
+      ],
+      "mod": 0,
+      "page": 0,
+      "knob": 0
     }
   ]
 }

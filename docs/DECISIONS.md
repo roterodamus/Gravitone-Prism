@@ -214,3 +214,6 @@
 
 - Added eight original 16-step ARP rhythms with an InfeKt-style selector and kept Custom as the default. InfeKt's measured rhythm tables are excluded under the project's content rules. The presets use Gravitone's existing timing, gate, accent and tie logic.
 - Put patch OCTAVE on VOICE LIMIT K4, the available Voice knob, and folded it into synth tuning so held notes, note-off matching, and MIDI output preserve their note numbers. A keybed offset would change input notes before the arpeggiator.
+
+- Use Device SAVE for the ALGORITHM assignment and all 16 favorites, with stable parameter IDs for the bookmarked pages. This preserves the list across page reordering and avoids flash writes on every REC gesture.
+- Use the existing patch tempo and macros and the live CC1 modulation source for ALGORITHM. A one-second overlay shows each edit without taking over panel input.

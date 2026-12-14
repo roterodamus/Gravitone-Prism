@@ -42,8 +42,12 @@ static struct prism_fx_storage fx_memory PLAT_POOL;
 
 _Static_assert(PARAM_COUNT <= APP_PARAM_MAX, "companion capacity");
 enum { SETTINGS_SLOT_ID = 0x8100, SETTINGS_BUILD_LO = 0x8101, SETTINGS_BUILD_HI = 0x8102,
-       SETTINGS_EXTRA_ENTRIES = 123 };
+       SETTINGS_FAVORITE_BASE = 0x8110, FAVORITE_LIMIT = 16,
+       SETTINGS_EXTRA_ENTRIES = 123 + FAVORITE_LIMIT };
 _Static_assert(4u + (PARAM_COUNT + SETTINGS_EXTRA_ENTRIES) * 4u <= APP_FILE_OBJ_MAX, "settings export capacity");
+
+static uint16_t favorite_ids[FAVORITE_LIMIT];
+static void restore_favorite(unsigned id);
 
 static unsigned voice_ceiling(unsigned index)
 {
@@ -106,6 +110,9 @@ static struct {
     uint32_t strum_at;
     uint8_t strum_key, strum_started, strum_velocity, strum_down;
     uint8_t oct_fine, home_pending;
+    uint8_t rec_tap, rec_wait, algo_popup;
+    uint32_t rec_down_at, rec_up_at, algo_at;
+    int algo_value;
     uint32_t home_started, save_started;
     uint8_t save_pending, save_menu, save_confirm, save_character;
     uint8_t preset_menu, preset_bank;
@@ -1402,6 +1409,10 @@ static void restore_settings(void)
     int same_build = build_words == 3u && build == FM1B_BUILD;
     for (int entry = 0; entry < entries; entry++) {
         unsigned id = saved.params[entry].id;
+        if (id >= SETTINGS_FAVORITE_BASE && id < SETTINGS_FAVORITE_BASE + FAVORITE_LIMIT) {
+            restore_favorite((uint16_t)saved.params[entry].value);
+            continue;
+        }
         if (id == SETTINGS_SLOT_ID) {
             int slot = saved.params[entry].value;
             if (slot >= 0 && slot < NBANKS * PATCH_SLOTS)
@@ -1454,6 +1465,10 @@ static int save_settings(int write_patch)
     saved.params[entries++].value = (int16_t)(uint16_t)FM1B_BUILD;
     saved.params[entries].id = SETTINGS_BUILD_HI;
     saved.params[entries++].value = (int16_t)(uint16_t)(FM1B_BUILD >> 16);
+    for (unsigned i = 0; i < FAVORITE_LIMIT && favorite_ids[i]; i++) {
+        saved.params[entries].id = (uint16_t)(SETTINGS_FAVORITE_BASE + i);
+        saved.params[entries++].value = (int16_t)favorite_ids[i];
+    }
     plat_unlock(lock);
     int status = plat_store_save(OBJ_SETTINGS, &saved, 4u + 4u * entries);
     if (status == 0) {
@@ -1549,6 +1564,7 @@ void app_init(void)
     upload.active = 0;
     patch_title(0);
     values[PARAM_POLY] = 6; /* New INIT. Sparse PRP1 files retain the historical default of four. */
+    memset(favorite_ids, 0, sizeof favorite_ids);
     restore_settings();
     if (selected_slot >= 0) {
         unsigned slot = (unsigned)selected_slot % PATCH_SLOTS;

@@ -1858,3 +1858,7 @@ Twenty host USB audio captures matched the 32-slot reference byte for byte. Each
 ### ARP rhythm presets and patch octave
 
 The device build uses 515,468 B of app flash and 409,512 B of SRAM, including 32,760 B of RAM code, 104,980 B of data and BSS, and 271,764 B of pool. The rhythm presets use the existing ARP step scheduler. The octave offset is folded into the existing tuning coefficient during control preparation and adds no per-sample operations.
+
+### ALGORITHM assignments and favorites
+
+The device build uses 516,988 B of app flash and 409,644 B of SRAM, including 32,760 B of RAM code, 105,108 B of data and BSS, and 271,768 B of pool. Favorites and the popup run in the panel loop. Mod Wheel reuses the existing CC1 source, and the wider octave range uses the existing tuning coefficient.

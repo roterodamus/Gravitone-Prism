@@ -66,7 +66,7 @@ turn SELECT -27
 expect page 6
 expect global_page 3
 said OSC 1 MODEL SINE, LEVEL 100%, COARSE 0st, FINE 0ct
-turn ALGO 2
+turn K1 2
 said MODEL SAW
 press OCT+
 turn K2 -1
@@ -98,6 +98,12 @@ wait 30
 expect voices 0
 turn SELECT 1
 expect page 16
+turn K4 -10
+said OCTAVE -5oct
+turn K4 10
+said OCTAVE 5oct
+turn K4 -5
+said OCTAVE 0oct
 expect effective 6
 turn K1 -2
 expect effective 4
@@ -118,7 +124,7 @@ tap SEL
 expect page 42
 tap SEL
 expect page 6
-turn ALGO 13
+turn K1 13
 said MODEL FM 2OP
 tap SEQ
 expect page 3
@@ -146,7 +152,8 @@ expect global_page 1
 said MACROS MACRO1
 tap SEQ
 expect page 3
-turn ALGO 3
+turn SELECT 1
+turn K1 3
 expect page 22
 said MODEL BIQUAD
 tap SEQ
@@ -157,7 +164,7 @@ turn K1 7
 said ROUTE STEREO
 tap SEQ
 expect page 31
-turn ALGO 4
+turn K1 4
 said TYPE HARD
 tap SEQ
 expect page 27

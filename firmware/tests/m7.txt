@@ -15,8 +15,8 @@ expect global_page 0
 said MIDI CHANNEL 0
 expect dim_ns 1900
 turn SELECT 1
-said DEVICE CEILING
-turn K1 8
+said DEVICE ALGORITHM BPM
+turn K1 9
 said ACCEL OFF
 turn K2 1
 said ACCEL ON
@@ -26,7 +26,7 @@ wait 700
 listen
 tap GLO
 turn SELECT 1
-turn K1 8
+turn K1 9
 said ACCEL ON
 tap HOME
 tap SEQ
@@ -80,9 +80,9 @@ expect global_menu 3
 said USB recovery
 shot settings-about.png
 turn SELECT -1
-said DEVICE CEILING
+said DEVICE ALGORITHM BPM
 shot settings-performance.png
-turn K1 4
+turn K1 5
 turn K2 2
 said FX MODE LITE
 turn K1 1
@@ -255,8 +255,12 @@ wait 50
 expect voices 0
 
 # Side Held uses the left keys for quality and extensions. C remains a root.
-turn ALGO 3
-said SIDE HELD
+turn SELECT 1
+turn K3 1
+said LAYOUT SIDE
+turn K1 -1
+said LOCK HELD
+turn SELECT 1
 turn K1 -1
 key b0 down
 key w0 down
@@ -296,8 +300,10 @@ key b3 up
 turn K1 -1
 
 # Side Lock retains the entire compatible gesture across release.
-turn ALGO -1
-said SIDE LATCHED
+turn SELECT 1
+turn K1 1
+said LOCK LATCHED
+turn SELECT 1
 key b2 down
 key w3 down
 key w3 up
@@ -316,7 +322,7 @@ turn SELECT 1
 said CHORD SETUP LOCK LATCHED, LIGHTS SCALE, LAYOUT SIDE
 
 # Down strum sends the sixth first. A quick release cancels the unsent tones.
-turn ALGO -2
+turn K3 -1
 turn SELECT 1
 turn K4 2
 said STRUM DOWN

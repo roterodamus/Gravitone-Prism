@@ -602,3 +602,11 @@ The [M8.9.22 offline installer](../build/gravitone-m8.9.22-offline.zip) packages
 - [ ] Return to CUSTOM and verify your edited steps and length still play. Save and reload a patch with a preset rhythm.
 - [ ] On VOICE LIMIT, turn K4 from 0 to +1 while holding a note. Verify the pitch rises an octave and the keybed octave LEDs stay in place.
 - [ ] Play over MIDI and verify the octave shift affects the synth. Check that changing the FM-1's keybed octave only shifts locally played notes.
+
+### ALGORITHM assignments and favorites
+
+- [ ] Set VOICE LIMIT K4 to −5 and +5 while holding notes. Verify the keybed octave indicators stay independent.
+- [ ] Check the ALGORITHM row at the top of Device. Try BPM, a macro and Mod Wheel. Confirm the value popup follows turns and clears after one second.
+- [ ] Double-tap REC on two synth pages. Check their stars and use Favorites mode to wrap between them in both directions.
+- [ ] Remove a favorite with REC, save from Device, reboot and confirm the assignment and remaining favorites.
+- [ ] Hold REC and turn a parameter knob, then send a MIDI CC. Verify MIDI learn still works and the favorite star stays in place.

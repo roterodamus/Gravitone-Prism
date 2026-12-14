@@ -530,6 +530,7 @@ enum {
     PARAM_BEND_UP,
     PARAM_VOICE_OCTAVE,
     PARAM_ARP_PATTERN,
+    PARAM_GLOBAL_ALGORITHM,
     PARAM_COUNT
 };
 
@@ -893,6 +894,7 @@ static const char *const param_global_cpu2_fx_labels[] = {"INLINE", "PIPELINE"};
 static const char *const param_global_pm_perf_labels[] = {"STANDARD", "INTEGER", "UNROLLED", "BOTH"};
 static const char *const param_chord_strum_labels[] = {"OFF", "UP", "DOWN", "ALTERNATE", "OUTSIDE IN"};
 static const char *const param_arp_pattern_labels[] = {"CUSTOM", "OFFBEAT", "GALLOP", "TRESILLO", "BACKBEAT", "CLAVE", "STUTTER", "PUSH PULL", "LONG SHORT"};
+static const char *const param_global_algorithm_labels[] = {"BPM", "MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4", "MOD WHEEL", "FAVORITES"};
 
 static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_LEVEL] = {1, PLAT_PT_NUMBER, 0, 0, 0, 100, 25, "LEVEL", "%", 0},
@@ -1419,8 +1421,9 @@ static const plat_param_t param_defs[PARAM_COUNT] = {
     [PARAM_CHORD_STRUM_SPEED] = {657, PLAT_PT_NUMBER, 147, 0, 0, 100, 75, "STRUM SPEED", "%", 0},
     [PARAM_BEND_DOWN] = {658, PLAT_PT_NUMBER, 158, 0, -24, 0, -2, "DOWN", "st", 0},
     [PARAM_BEND_UP] = {659, PLAT_PT_NUMBER, 158, 0, 0, 24, 2, "UP", "st", 0},
-    [PARAM_VOICE_OCTAVE] = {660, PLAT_PT_NUMBER, 15, 0, -2, 2, 0, "OCTAVE", "oct", 0},
+    [PARAM_VOICE_OCTAVE] = {660, PLAT_PT_NUMBER, 15, 0, -5, 5, 0, "OCTAVE", "oct", 0},
     [PARAM_ARP_PATTERN] = {661, PLAT_PT_ENUM, 159, 0, 0, 8, 0, "PATTERN", "", param_arp_pattern_labels},
+    [PARAM_GLOBAL_ALGORITHM] = {662, PLAT_PT_ENUM, 155, 0, 0, 6, 0, "ALGORITHM", "", param_global_algorithm_labels},
 };
 
 static const char *const param_groups[] = {"PLAY", "AMP", "FILTER 1", "LFO", "MACROS", "OSC 1", "OSC 2", "OSC 3", "OSC 1 SHP", "OSC 2 SHP", "OSC 3 SHP", "SUB", "NOISE", "RING", "VOICE", "VOICE LIMIT", "GLIDE", "DRIFT", "OSC 1 KEY", "OSC 2 KEY", "OSC 3 KEY", "F1 SETUP", "F1 FM", "FILTER 2", "F2 SETUP", "F2 FM", "FILTER 3", "F3 SETUP", "F3 FM", "ROUTING", "DISTORTION", "DIST SHAPE", "FILTER ENV", "ENV5", "ENV5 GATE", "FM TO OSC1", "FM1 TYPES", "FM1 AUX", "FM TO OSC2", "FM2 TYPES", "FM2 AUX", "FM TO OSC3", "FM3 TYPES", "FM3 AUX", "RING MOD", "AMP TIME", "AMP CURVE", "AMP RESET", "FENV TIME", "FENV CURVE", "FENV RESET", "ENV3", "ENV3 TIME", "ENV3 CURVE", "ENV3 RESET", "ENV4", "ENV4 TIME", "ENV4 CURVE", "ENV4 RESET", "ENV5 TIME", "ENV5 CURVE", "ENV5 RESET", "LFO1 SHAPE", "LFO1 CLOCK", "LFO1 ENV", "LFO2", "LFO2 SHAPE", "LFO2 CLOCK", "LFO2 ENV", "LFO3", "LFO3 SHAPE", "LFO3 CLOCK", "LFO3 ENV", "LFO4", "LFO4 SHAPE", "LFO4 CLOCK", "LFO5", "LFO5 SHAPE", "LFO5 CLOCK", "LFO6", "LFO6 SHAPE", "LFO6 CLOCK", "MOD 1", "MOD 1 CURVE", "MOD 2", "MOD 2 CURVE", "MOD 3", "MOD 3 CURVE", "MOD 4", "MOD 4 CURVE", "MOD 5", "MOD 5 CURVE", "MOD 6", "MOD 6 CURVE", "MOD 7", "MOD 7 CURVE", "MOD 8", "MOD 8 CURVE", "MOD 9", "MOD 9 CURVE", "MOD 10", "MOD 10 CURVE", "MAC 1 MAP 1", "MAC 1 MAP 2", "MAC 1 MAP 3", "MAC 1 MAP 4", "MAC 1 MAP 5", "MAC 1 MAP 6", "MAC 1 MAP 7", "MAC 1 MAP 8", "MAC 2 MAP 1", "MAC 2 MAP 2", "MAC 2 MAP 3", "MAC 2 MAP 4", "MAC 2 MAP 5", "MAC 2 MAP 6", "MAC 2 MAP 7", "MAC 2 MAP 8", "MAC 3 MAP 1", "MAC 3 MAP 2", "MAC 3 MAP 3", "MAC 3 MAP 4", "MAC 3 MAP 5", "MAC 3 MAP 6", "MAC 3 MAP 7", "MAC 3 MAP 8", "MAC 4 MAP 1", "MAC 4 MAP 2", "MAC 4 MAP 3", "MAC 4 MAP 4", "MAC 4 MAP 5", "MAC 4 MAP 6", "MAC 4 MAP 7", "MAC 4 MAP 8", "MOD CLOCK", "FILTER DRIFT", "CHORUS", "PHASER", "PHASER SETUP", "DELAY", "DELAY CLOCK", "REVERB", "COMPRESSOR", "COMP DYNAMICS", "GLOBAL", "GLOBAL MIDI", "CHORD", "CHORD SETUP", "ARP", "ARP CLOCK", "ARP SETUP", "ARP 1 TO 4", "ARP 5 TO 8", "ARP 9 TO 12", "ARP 13 TO 16", "PERFORMANCE", "PERF OPTIONS", "REVERB DECAY", "PITCH BEND", "ARP PATTERN"};
