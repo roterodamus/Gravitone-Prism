@@ -156,10 +156,6 @@ struct prism_voice {
     enum prism_stage stage;
     struct prism_osc osc[PRISM_OSCS];
 
-#if PRISM_PERF_BANDWIDTH_RATE || PRISM_PERF_QUIET_DETAIL
-    float detail_previous;
-    int detail_active;
-#endif
 
     /* The audio renderer only reads this suffix. MIDI and control own it. */
     int note, source;

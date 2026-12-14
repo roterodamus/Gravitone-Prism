@@ -622,3 +622,9 @@ The [M8.9.22 offline installer](../build/gravitone-m8.9.22-offline.zip) packages
 
 - [ ] Compare Feedback Sine and Pulse Divider with FM 2OP at six sounding notes, Full 44.1 kHz, dry and with OSC2 XMOD at 35. Record ticks, xruns and worker failures.
 - [ ] Sweep Grain Swarm at high Density, Spread and Mix from one through eight requested notes. Test replacements and held model edits and record the clean voice limit.
+
+## Exact-audio performance pass
+
+- [x] Compare D120, D123 and D127 at two sounding notes and cycle through replacements with Full 44.1 kHz, Pipeline and USB audio active.
+- [x] Compare dry and Pulse Divider XMOD at six notes and verify zero xruns and zero worker failures at the matched load.
+- [x] Request a third voice on the heavy fixtures, replace notes and edit OSC1 while holding the chord. Record backoff and xruns.

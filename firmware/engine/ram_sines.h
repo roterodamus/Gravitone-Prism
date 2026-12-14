@@ -62,13 +62,8 @@ static inline __attribute__((always_inline)) int ram_pm_offset(int phase, int li
     return phase < -limit ? -limit : phase > limit ? limit : phase;
 }
 
-#if PRISM_PERF_PM_REGS
-static inline __attribute__((always_inline)) unsigned render_pm_sines(struct prism_voice *restrict v,
-    const struct prism_render_params *restrict p, struct sine_kernel *restrict s, float *left, float *right,
-#else
 static inline __attribute__((always_inline)) unsigned render_pm_sines(struct prism_voice *v,
     const struct prism_render_params *p, struct sine_kernel *s, float *left, float *right,
-#endif
     unsigned frames, int dense, int local)
 {
     int x = ram_q15(s->last[0]), y = ram_q15(s->last[1]), z = ram_q15(s->last[2]);
@@ -78,22 +73,7 @@ static inline __attribute__((always_inline)) unsigned render_pm_sines(struct pri
     const float velocity = local ? v->velocity : 0.0f, gain = local ? v->group_gain : 0.0f;
     const float pan_l = local ? v->pan_l : 0.0f, pan_r = local ? v->pan_r : 0.0f;
     float amplitude = local && steady ? v->env * velocity * gain : 0.0f;
-#if PRISM_PERF_PM_REGS
-    /* Phase words and the final F1 tap are only observed at the block boundary.
-       Keep the two-oscillator kernel on its original storage layout. */
-    const int local_phase = dense;
-    uint32_t phases[3];
-    uint32_t *phase = s->phase;
-    if (local_phase) {
-        for (unsigned k = 0; k < 3; k++)
-            phases[k] = phase[k];
-        phase = phases;
-    }
-    float filter_out = s->filter_out;
-#define PM_PHASE phase
-#else
 #define PM_PHASE s->phase
-#endif
     unsigned i = 0;
     for (; i < frames && v->stage != PRISM_IDLE; i++) {
         int pm0 = ram_pm_offset(y * s->depth[0][1] + (dense ? z * s->depth[0][2] : 0), s->limit[0]);
@@ -109,11 +89,6 @@ static inline __attribute__((always_inline)) unsigned render_pm_sines(struct pri
         float sample = ((float)x * p->levels[0] + (float)y * p->levels[1] + (float)z * p->levels[2])
             * (1.0f / 32767.0f);
         sample = ladder_step(sample, v->filters[0].z, &p->filter[0]);
-#if PRISM_PERF_PM_REGS
-        if (local_phase)
-            filter_out = sample;
-        else
-#endif
             s->filter_out = sample;
         if (local) {
             if (!steady) {
@@ -135,13 +110,6 @@ static inline __attribute__((always_inline)) unsigned render_pm_sines(struct pri
         }
     }
 #undef PM_PHASE
-#if PRISM_PERF_PM_REGS
-    if (local_phase) {
-        for (unsigned k = 0; k < 3; k++)
-            s->phase[k] = phases[k];
-        s->filter_out = filter_out;
-    }
-#endif
     if (local) {
         v->tail = tail;
         v->last = last;

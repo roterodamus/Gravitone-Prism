@@ -885,6 +885,24 @@ static void render_queued_output(uint32_t frames)
         output_pipeline.master, output_pipeline.level, output_pipeline.pan);
 }
 
+/* The queued mix still plays at its original time. Only its front FX job changes cores. */
+static int split_queued_f3(void)
+{
+    const struct prism_render_params *p = &output_pipeline.params;
+    const struct prism_filter *f = &p->filter[2];
+    return p->dist_type && output_pipeline.fx.mask && f->model == PRISM_MOOG &&
+        !f->key && !f->env_amt && !f->fm_src && !f->drift &&
+        synth.global_filter[0].position == f->position;
+}
+
+static void render_queued_split(uint32_t frames)
+{
+    const struct prism_render_params *p = &output_pipeline.params;
+    prism_output_chain(&synth, p, &output_pipeline.fx, output_pipeline.out,
+        mix_a[0], mix_a[1], mix_b[0], mix_b[1], 0, 0, frames,
+        output_pipeline.master, output_pipeline.level, output_pipeline.pan);
+}
+
 static void recover_output_worker(struct prism_contour env)
 {
     /* A dropped worker can leave partial ring writes. Reset fill counts before rendering inline. */
@@ -910,6 +928,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         n == APP_BLOCK && FM1B_CPU2 && plat_cpu2_on();
     struct prism_contour pending_env = {0};
     int output_job = 0;
+    int split_output = play_queued && split_queued_f3();
 #if defined(PRISM_FX_TRIAL) || defined(PRISM_TRIAL)
     /* These comparisons can clear the live FX state while preparing parameters. */
     prepare_patch();
@@ -918,7 +937,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         pending_env = synth.env5;
         output_pipeline.out = lr;
         output_pipeline.master = master_q12;
-        output_job = plat_cpu2_run(render_queued_output, n);
+        if (!split_output)
+            output_job = plat_cpu2_run(render_queued_output, n);
     }
     output_pipeline.pending = 0;
     perf_capture = (++perf_round & 31u) == 0u;
@@ -991,7 +1011,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             recover_output_worker(pending_env);
             play_queued = 0;
         } else if (!output_job) {
-            render_queued_output(n);
+            if (split_output)
+                render_queued_split(n);
+            else
+                render_queued_output(n);
         }
         single_core = !plat_cpu2_on();
     }

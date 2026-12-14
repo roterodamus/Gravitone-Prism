@@ -14,9 +14,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 FLAGS = {"control": None, "o3": "-O3", "unroll": "-funroll-loops",
          "no-errno": "-fno-math-errno", "finite": "-ffinite-math-only", "lto": "-flto"}
-TRIALS = {"bandwidth": "BANDWIDTH_RATE", "detail": "QUIET_DETAIL",
-          "slow-control": "SLOW_MOD", "rings": "SHARED_RINGS",
-          "pm-registers": "PM_REGS", "moog-registers": "MOOG_REGS"}
+TRIALS = {"rings": "SHARED_RINGS", "moog-registers": "MOOG_REGS"}
 SIX = {"six-mixed": ("MIXED", 1), "six-diode": ("DIODE", 1),
        "six-adaa": ("ADAA_CACHE", 1), "six-sends": ("SHARED_SENDS", 1),
        "six-fade": ("FADE_RESUME", 1), "six-reverb": ("REVERB", 1),

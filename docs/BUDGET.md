@@ -1899,3 +1899,22 @@ The FM-1 comparison below uses Full 44.1 kHz, six sounding notes, USB audio, Uns
 | Pulse Divider | 68,227 | 68,574 | 68,151 | 96,641 | 96,933 | 97,012 |
 
 Grain Swarm at maximum Density, Spread and Mix passed eight dry voices and four voices with incoming XMOD, including replacements and held model edits, in three runs each. With XMOD, six notes held and replaced in the initial sweep, then dropped to five after switching away and back. The eight-note XMOD request produced one xrun. Both sessions restored live parameters and verified the four stored banks and saved settings byte for byte. [Initial device log](../build/osc1-audition/extension-hardware.log) · [Repeated Grain Swarm boundary](../build/osc1-audition/extension-repeat.log)
+
+
+## Exact-audio cleanup and output pass
+
+Cleaned out the rejected bandwidth-rate, quiet-release, slow-control and dense-PM register trials. The installed build 1727D2A5 uses 536,268 B of flash, 409,644 B of SRAM and 32,760 B of RAM code. The final output path shares stereo chorus and delay tap indices. When queued FX has settled Moog F3, distortion and a time effect, it uses the existing stereo split on the queued block at the original output time. A separate single-send XMOD trial offered no repeatable whole-block gain worth keeping.
+
+Three hardware repetitions per fixture at 44.1 kHz, Unsafe, with USB audio and Pipeline enabled. Dry and Pulse Divider with XMOD use six sounding voices. The three Bank D fixtures use two. Times are median 24 MHz ticks per audio block.
+
+| Fixture | Held | Replacement | Attack peak | Held change |
+| --- | ---: | ---: | ---: | ---: |
+| dry | 19,107 → 19,172 | 20,017 → 19,233 | 25,978 → 25,540 | +0.3% |
+| D120 | 92,710 → 85,334 | 94,849 → 87,932 | 101,515 → 93,869 | -8.0% |
+| D123 | 99,835 → 92,177 | 101,409 → 94,639 | 107,376 → 100,793 | -7.7% |
+| D127 | 95,639 → 88,890 | 96,621 → 89,932 | 104,052 → 97,205 | -7.1% |
+| divider-xmod | 96,729 → 97,133 | 97,439 → 97,163 | 103,918 → 103,931 | +0.4% |
+
+All 15 matched-load final runs kept the requested notes with zero xruns and zero worker failures. The third-note attempts returned to two sounding notes on all three heavy patches. Those overload attempts registered 5 xruns and zero worker failures. The final build remains installed. Live parameters were restored and all stored files were verified byte for byte.
+
+Host PCM matched in 32 captures per build across both engine rates and FX CPU2 modes, including heavy Bank D, 42 sends, Grain Swarm and Full FX. The forced right-channel output replay also matched its reference PCM. [Baseline log](../build/exact-pass/device-baseline-matched.log) · [Final matched-load log](../build/exact-pass/final/device-compare.log) · [Capacity log](../build/exact-pass/final/capacity.log)

@@ -1500,9 +1500,6 @@ static float phase_only_oscillator(struct prism_voice *v, unsigned k, const stru
 int prism_fade_resume_safe;
 #endif
 
-#if PRISM_PERF_BANDWIDTH_RATE || PRISM_PERF_QUIET_DETAIL
-#include "reduced_voice.h"
-#endif
 #include "general_voice.h"
 
 void prism_render_lane_measured(struct prism_voice *voices, unsigned count, const struct prism_render_params *base_params,
@@ -1622,15 +1619,6 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
             else if (filter_ramp_start(&filter[k], &v->filters[k], &ramp[k], frames))
                 sliding |= 1u << k;
         }
-#if PRISM_PERF_BANDWIDTH_RATE || PRISM_PERF_QUIET_DETAIL
-        if (!dynamic && !sliding && !gliding && !mod && v->stage != PRISM_IDLE &&
-            render_reduced_voice(v, p, f, mix, right, frames)) {
-            if (profile)
-                profile->kernel_blocks++;
-            continue;
-        }
-        v->detail_active = 0;
-#endif
         if (p->fast_sine && !sliding && !gliding && !mod && v->tail == 0.0f &&
             !v->osc[0].fade && v->osc[0].dc == 0.0f && v->osc[0].wave == PRISM_SINE) {
             uint32_t mark = clock ? clock() : 0;

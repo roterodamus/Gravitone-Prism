@@ -41,20 +41,8 @@
 #if PRISM_PERF_FADE_RESUME == 2
 extern int prism_fade_resume_safe;
 #endif
-#ifndef PRISM_PERF_BANDWIDTH_RATE
-#define PRISM_PERF_BANDWIDTH_RATE 0
-#endif
-#ifndef PRISM_PERF_QUIET_DETAIL
-#define PRISM_PERF_QUIET_DETAIL 0
-#endif
-#ifndef PRISM_PERF_SLOW_MOD
-#define PRISM_PERF_SLOW_MOD 0
-#endif
 #ifndef PRISM_PERF_SHARED_RINGS
 #define PRISM_PERF_SHARED_RINGS 0
-#endif
-#ifndef PRISM_PERF_PM_REGS
-#define PRISM_PERF_PM_REGS 0
 #endif
 #ifndef PRISM_PERF_MOOG_REGS
 #define PRISM_PERF_MOOG_REGS 1

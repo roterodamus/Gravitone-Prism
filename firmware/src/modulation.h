@@ -274,11 +274,6 @@ static void refresh_sends(void)
 
 static unsigned prepare_modulation(unsigned frames, int single_core)
 {
-#if PRISM_PERF_SLOW_MOD
-    static int global_cached;
-    int was_global = global_cached;
-    global_cached = 0;
-#endif
     refresh_sends();
     unsigned mask = modulation_mask;
     active_params = render_params;
@@ -326,36 +321,12 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
     unsigned poly = 0;
     struct prism_lfo_config cfg[6];
     uint32_t pulse[6];
-#if PRISM_PERF_SLOW_MOD
-    static float previous[6];
-    static unsigned held_mask;
-    static uint32_t source_serial;
-    if (source_serial != patch_serial || modulation_press != synth.press_age)
-        held_mask = 0;
-    source_serial = patch_serial;
-#endif
     float midi_hz = clock_interval ? 1000000.0f / (float)clock_interval : bpm / 60.0f;
     for (unsigned k = 0; k < 6; k++) {
         if (!(mask & (2u << k)))
             continue;
         cfg[k] = lfo_config(k, bpm, midi_hz, &pulse[k]);
         common[k+1u] = lfo_step(&global_lfo[k], &cfg[k], seconds, note, modulation_press != synth.press_age, pulse[k]);
-#if PRISM_PERF_SLOW_MOD
-        unsigned bit = 1u << k;
-        const struct prism_lfo_config *c = &cfg[k];
-        /* LFO1 has rate/depth/phase feedback. Preserve its original cadence. */
-        int slow = k && c->speed <= 0.4f && c->shape <= 1 && !c->reset &&
-            !c->key && !c->env && !values[lfo_controls[k][8]] &&
-            !values[lfo_controls[k][10]] && global_lfo[k].age >= c->delay + c->fade;
-        if (slow && !(held_mask & bit)) {
-            previous[k] = common[k+1u];
-            held_mask |= bit;
-        } else {
-            if (slow)
-                common[k+1u] = previous[k];
-            held_mask &= ~bit;
-        }
-#endif
         if (values[lfo_controls[k][8]] && active <= 4)
             poly |= 1u << k;
     }
@@ -457,32 +428,10 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
     }
     if (modulation_count && (!local_mask || newest == PRISM_VOICES)) {
         apply_sends(sends, modulation_count, common);
-#if PRISM_PERF_SLOW_MOD
-        static uint32_t controls_serial;
-        static int16_t cached_targets[MOD_MATRIX + MOD_ASSIGNMENTS];
-        int changed = !was_global || controls_serial != patch_serial;
-        for (unsigned k = 0; k < modulation_target_count; k++) {
-            int value = mod_values[modulation_targets[k]];
-            changed |= cached_targets[k] != value;
-            cached_targets[k] = (int16_t)value;
-        }
-        if (changed) {
-            note_controls = read_controls(mod_values);
-            /* With no local routes, reuse the first per-voice prepared slot. */
-            prism_prepare_cached(&note_controls, &local_params[0], &controls, &render_params);
-            modulation_prepared &= ~1u;
-            controls_serial = patch_serial;
-        }
-        global_cached = 1;
-        /* A clocked delay can change with no edits to the patch or sends. */
-        active_params = local_params[0];
-        active_fx = read_fx(mod_values, clock_interval);
-#else
         struct prism_controls mod = read_controls(mod_values);
         prism_prepare_cached(&mod, &active_params, &controls, &render_params);
         active_fx = read_fx(mod_values, clock_interval);
         note_controls = mod;
-#endif
         lfo_feedback[0] = mod_values[PARAM_RATE];
         lfo_feedback[1] = mod_values[PARAM_DEPTH];
         lfo_feedback[2] = mod_values[PARAM_PHASE];
