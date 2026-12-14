@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 wait 700
 listen
+shot algorithm-before.png
 turn ALGO 12
 said BPM 132
 expect algo_popup 1
+shot algorithm-bpm.png
 wait 650
 turn ALGO -2
 said BPM 130
@@ -11,6 +13,7 @@ wait 650
 expect algo_popup 1
 wait 450
 expect algo_popup 0
+shot algorithm-dismissed.png
 tap REC
 expect favorite_count 0
 tap REC
@@ -27,25 +30,56 @@ turn K2 1
 tap HOME
 turn ALGO 20
 said MACRO 1 20
+expect algo_popup 0
+turn SELECT 1
+turn ALGO 1
+said MACRO 1 21
 expect algo_popup 2
+shot algorithm-macro-1.png
+tap HOME
+expect algo_popup 0
 tap GLO
 turn SELECT 1
 turn K2 1
 tap HOME
 turn ALGO 22
 said MACRO 2 22
+expect algo_popup 0
+turn SELECT 1
+turn ALGO 1
+said MACRO 2 23
+expect algo_popup 3
+shot algorithm-macro-2.png
+tap HOME
+expect algo_popup 0
 tap GLO
 turn SELECT 1
 turn K2 1
 tap HOME
 turn ALGO 23
 said MACRO 3 23
+expect algo_popup 0
+turn SELECT 1
+turn ALGO 1
+said MACRO 3 24
+expect algo_popup 4
+shot algorithm-macro-3.png
+tap HOME
+expect algo_popup 0
 tap GLO
 turn SELECT 1
 turn K2 1
 tap HOME
 turn ALGO 24
 said MACRO 4 24
+expect algo_popup 0
+turn SELECT 1
+turn ALGO 1
+said MACRO 4 25
+expect algo_popup 5
+shot algorithm-macro-4.png
+tap HOME
+expect algo_popup 0
 tap GLO
 turn SELECT 1
 turn K2 1
@@ -55,6 +89,19 @@ wait 30
 turn ALGO 12
 said MOD WHEEL 32
 expect algo_popup 6
+shot algorithm-wheel.png
+midi USB B0 01 01
+wait 30
+turn ALGO -1
+shot algorithm-wheel-empty.png
+midi USB B0 01 3F
+wait 30
+turn ALGO 1
+shot algorithm-wheel-half.png
+midi USB B0 01 7E
+wait 30
+turn ALGO 1
+shot algorithm-wheel-full.png
 tap GLO
 turn SELECT 1
 turn K2 1

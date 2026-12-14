@@ -60,8 +60,7 @@ static void draw_save_contents(const struct save_page *page)
 
 static void draw_save_modal(const struct save_page *page)
 {
-    panel_rect(SAVE_MODAL_X, SAVE_MODAL_Y, SAVE_MODAL_WIDTH, SAVE_MODAL_HEIGHT, PANEL_LIT);
-    panel_outline(27, 93, 186, 109, PANEL_BG);
+    draw_panel_modal(SAVE_MODAL_X, SAVE_MODAL_Y, SAVE_MODAL_WIDTH, SAVE_MODAL_HEIGHT, PANEL_LIT, PANEL_BG);
     panel_text(&tiny24, "OVERWRITE?", HEADER_CENTER, 118, 170, PANEL_CENTER, 0, PANEL_BG);
     panel_text(&tiny16, page->rows[1], HEADER_CENTER, 140, 180, PANEL_CENTER, 0, PANEL_BG);
     panel_text(&tiny16, "WITH", HEADER_CENTER, 155, 170, PANEL_CENTER, 0, PANEL_BG);

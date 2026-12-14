@@ -97,7 +97,8 @@ static uint32_t peak_ticks[PRISM_VOICES + 1];
 #include "src/chord/chord.h"
 
 static struct {
-    uint32_t keys, buttons, meter_at, cpu, xruns;
+    uint32_t keys, buttons, meter_at, cpu, xruns, xrun_at;
+    uint8_t xrun_warning;
     int battery;
     uint8_t key_notes[NKEYS][CHORD_TONES], key_count[NKEYS], key_echo[NKEYS];
     uint8_t chord_active, chord_hold, chord_dirty, global_menu, global_at, global_row, glow;

@@ -95,6 +95,11 @@
       "example": "2/2"
     }
   },
+  "envelope": {
+    "graph": [14, 76, 212, 85],
+    "numeric_baselines_y": [196, 220],
+    "enum_baselines_y": [188, 204, 220]
+  },
   "columns": {
     "count": 4,
     "x0": 10,
@@ -102,14 +107,9 @@
     "width": 55,
     "y": 66,
     "height": 164,
-    "key_label": {
-      "dx": 27.5,
-      "baseline_y": 102,
-      "align": "center"
-    },
     "value": {
       "dx": 27.5,
-      "baseline_y": 124,
+      "baseline_y": 94,
       "size": 24,
       "fallback_size": 16,
       "fallback_if_wider_than_px": 51,
@@ -126,7 +126,7 @@
       "segments": 12,
       "seg_w": 14,
       "seg_h": 5,
-      "pitch": 7,
+      "pitch": 9,
       "dx": 7,
       "bottom_seg_y": 217
     },
