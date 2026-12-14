@@ -1653,7 +1653,7 @@ static void draw_live_parameters(void)
         append_text(page.patch, "INIT");
     else {
         page.patch[0] = (char)('A' + (unsigned)selected_slot / PATCH_SLOTS);
-        char *out = append_number(page.patch + 1, (int)((unsigned)selected_slot % PATCH_SLOTS + 1u), 3);
+        char *out = append_number(page.patch + 1, (int)((unsigned)selected_slot % PATCH_SLOTS), 3);
         append_text(append_text(out, ":"), selected_name);
     }
     describe_envelope(&page.envelope, prism_ui.page);

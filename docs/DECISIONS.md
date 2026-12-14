@@ -223,3 +223,5 @@
 - Factory Bank A and OSC1 follow-up / Use the owner's verified 51-preset Bank A export. Select the specialized Feedback Sine XMOD path after bit-identical host audio and a repeatable FM-1 gain. Keep the existing Pulse Divider renderer after the trial increased dry cost and keep the packed Grain Swarm state within the RAM-code budget.
 - Panel / Share the inset overwrite frame with the ALGORITHM popup, reuse the Macro page palette and rotate the continuous-value segments for popup meters. Update the visible Macro columns directly on page 1.
 - Panel / Keep the knob positions mapped to four color columns and reclaim their header space for higher value readouts and waveform icons. Preview the programmed envelope over the full column width on envelope pages. Time the CPU warning independently of the diagnostics counter.
+
+- Patch headers / Display bank slots as 000–127 on parameter pages so the header matches the preset browser and save screen. The previous one-based header showed a different slot number for the same patch.
