@@ -250,7 +250,7 @@ def style_emulator(page, name):
     return replace_once(page, '$("go").addEventListener("click", switchOn);',
         '''$("go").addEventListener("click", switchOn);
 $("load-factory").addEventListener("click", async () => {
-  if (!window.confirm("Replace Bank A in this emulator with the 47 factory presets?")) return;
+  if (!window.confirm("Replace Bank A in this emulator with the factory presets?")) return;
   const button = $("load-factory");
   button.disabled = true;
   showAlert("");
