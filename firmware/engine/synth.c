@@ -1251,7 +1251,19 @@ static inline float xmod_voice_sample(struct prism_voice *v, const struct prism_
     }
 
     enum prism_wave wave = osc->wave;
-    if (!osc->fade && ((wave >= PRISM_RECT_SINE && wave <= PRISM_GRAIN_SWARM) || wave == PRISM_FEEDBACK)) {
+    if (!osc->fade && wave == PRISM_FEEDBACK) {
+        frame->offset = phase;
+        frame->phase = phase == 0.0f ? osc->phase : wrap_turn(osc->phase + phase);
+        struct prism_model_state *state = &osc->state;
+        float high = bounded((0.20f - step) * 9.0f, 0.0f, 1.0f);
+        float out = sine_turn(frame->phase + state->feedback * frame->p1 * high * 0.23f +
+                              state->walk * frame->p2 * 0.12f);
+        state->feedback = fm_flush(out * 0.70f + state->feedback * 0.30f);
+        float next = osc->phase + step;
+        osc->phase = next >= 1.0f ? next - 1.0f : next;
+        return model_remove_dc(osc, out, 1);
+    }
+    if (!osc->fade && (wave >= PRISM_RECT_SINE && wave <= PRISM_GRAIN_SWARM)) {
         float dt = frame->dt, inv = frame->inv;
         frame->dt = step;
         if (wave == PRISM_SKEW_TRI)

@@ -1918,3 +1918,21 @@ Three hardware repetitions per fixture at 44.1 kHz, Unsafe, with USB audio and P
 All 15 matched-load final runs kept the requested notes with zero xruns and zero worker failures. The third-note attempts returned to two sounding notes on all three heavy patches. Those overload attempts registered 5 xruns and zero worker failures. The final build remains installed. Live parameters were restored and all stored files were verified byte for byte.
 
 Host PCM matched in 32 captures per build across both engine rates and FX CPU2 modes, including heavy Bank D, 42 sends, Grain Swarm and Full FX. The forced right-channel output replay also matched its reference PCM. [Baseline log](../build/exact-pass/device-baseline-matched.log) · [Final matched-load log](../build/exact-pass/final/device-compare.log) · [Capacity log](../build/exact-pass/final/capacity.log)
+
+## Factory Bank A and Feedback Sine XMOD
+
+Build B71C850B uses 536,620 B of flash, 409,644 B of SRAM and 32,760 B of RAM code. The baseline and screening candidate each ran 63 trials covering all eight audition models, FM 2OP, the two new-model Bank A presets and D127. The initial Pulse Divider changes improved incoming XMOD but increased dry held ticks by 6.2–6.6%, so they were dropped. The Grain Swarm coefficient cache raised RAM code to 32,792 B in the trial link and was dropped.
+
+The Feedback Sine-only build uses the same phase evaluation, sample feedback and DC tracking without retuning and restoring the generic oscillator frame on each settled XMOD sample. At Full 44.1 kHz with USB audio and Unsafe mode, all 21 final trials retained their requested load with zero xruns and zero worker failures. Values are median 24 MHz ticks per audio block across three repetitions.
+
+| Fixture | Notes | Held | Replacement | Attack peak |
+| --- | ---: | ---: | ---: | ---: |
+| Feedback Sine, XMOD 35 | 6 | 96,197 → 85,227 | 95,756 → 85,011 | 102,856 → 91,852 |
+| A049 Ye Prince`s Land | 4 | 77,723 → 69,190 | 80,862 → 72,624 | 85,107 → 76,565 |
+| Feedback Sine, dry | 6 | 66,196 → 66,268 | 66,766 → 66,098 | 73,289 → 72,858 |
+| Pulse Divider, dry | 6 | 68,248 → 68,027 | 69,960 → 67,887 | 75,595 → 74,807 |
+| Pulse Divider, XMOD 35 | 6 | 97,529 → 97,143 | 97,650 → 96,872 | 103,889 → 104,092 |
+| A050 Bot Leg | 4 | 94,130 → 93,936 | 93,731 → 93,879 | 97,891 → 97,710 |
+| D127 Prism Matrix | 2 | 88,109 → 89,590 | 89,758 → 90,218 | 97,585 → 98,590 |
+
+Thirty focused dry and modulated host PCM comparisons matched the reference, including all eight added OSC1 models and both factory patches. The isolated forced worker replay passed. Device settings and stored banks were verified after the comparison. [Baseline log](../build/osc1-final/baseline.log) · [Final candidate log](../build/osc1-final/feedback.log)

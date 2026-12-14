@@ -628,3 +628,8 @@ The [M8.9.22 offline installer](../build/gravitone-m8.9.22-offline.zip) packages
 - [x] Compare D120, D123 and D127 at two sounding notes and cycle through replacements with Full 44.1 kHz, Pipeline and USB audio active.
 - [x] Compare dry and Pulse Divider XMOD at six notes and verify zero xruns and zero worker failures at the matched load.
 - [x] Request a third voice on the heavy fixtures, replace notes and edit OSC1 while holding the chord. Record backoff and xruns.
+
+## Feedback Sine and updated factory bank
+
+- [x] Measure Feedback Sine with six notes and XMOD 35, and A049 at four notes, at Full 44.1 kHz. Verify zero xruns and worker failures during holds and replacements.
+- [x] Repeat the dry Feedback Sine and Pulse Divider, A050 and D127 controls. Verify saved settings and all banks byte for byte after restoring live parameters.
