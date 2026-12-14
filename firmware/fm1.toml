@@ -20,5 +20,5 @@ cpu2_stack = 4096
 licence = "GPL-3.0-only"
 author = "Roterodamus and Gravitone contributors"
 tagline = "An original synthesizer for the FM-1"
-description = "Gravitone Prism beta with eight oscillator models, six voices by default, chord strum and four patch banks."
+description = "Gravitone Prism OSC1 audition with eight additional oscillator models, six voices by default, chord strum and four patch banks."
 tags = ["synth"]

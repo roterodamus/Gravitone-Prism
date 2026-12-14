@@ -12,7 +12,8 @@ from test_audio import RATE, compile_probe, fft
 MODELS = (
     "Sine", "Triangle", "Saw", "Saw blend", "Square", "Pulse", "FM 2OP", "Phase distortion",
     "Fold", "Hard sync", "White", "Pink", "Pink fast", "Brown", "String", "Supersaw",
-    "Formant", "Evo walker", "Evo table", "Evo feedback",
+    "Formant", "Evo walker", "Evo table", "Evo feedback", "Spectral",
+    "Rectified Sine", "Octave Color", "Chip Steps", "Skew Triangle", "CZ Bend", "Pulse Divider", "Grain Swarm",
 )
 PITCHES = (36, 57, 69, 96, 120)
 
@@ -26,10 +27,10 @@ def model_spectrum(probe, model, sample_count, bin_):
 
 def evaluate(probe):
     n = 4096
-    limits = {4: -17, 7: -20, 8: -18, 9: -10, 10: -13, 16: -16, 17: -65, 18: -20, 19: -32, 20: -13}
+    limits = {4: -17, 7: -20, 8: -18, 9: -10, 10: -13, 16: -16, 17: -65, 18: -20, 19: -32, 20: -13, 22: -17, 23: -45, 24: -34, 25: -17, 26: -17}
     for model, title in enumerate(MODELS, 1):
         metrics = []
-        if model in (1, 2, 3, 5, 6):
+        if model not in limits:
             continue  # Base waves have their tighter stationary checks in test_audio.py.
         if 11 <= model <= 15:
             continue
@@ -45,6 +46,37 @@ def evaluate(probe):
             metrics.append(db)
         print(f"{title:18} " + " / ".join(f"{db:.1f}" for db in metrics) + " dB")
         assert max(metrics) < limits[model], (title, metrics, limits[model])
+
+
+def audition_half_rate(probe):
+    n = 4096
+    for model, limit in zip(range(22, 27), (-17, -45, -34, -17, -17)):
+        results = []
+        for note in PITCHES:
+            hz = 440 * 2 ** ((note - 69) / 12)
+            bin_ = (round(hz * n / (RATE / 2)) // 2) * 2 + 1
+            samples, spectrum = model_spectrum(probe, model, n, bin_)
+            assert abs(sum(samples) / n) < 0.045
+            power = [abs(x) ** 2 for x in spectrum]
+            harmonic = sum(power[bin_::bin_])
+            remainder = sum(x for i, x in enumerate(power) if i % bin_ or not i)
+            results.append(10 * math.log10(max(remainder, 1e-30) / harmonic))
+        assert max(results) < limit, (model, results)
+        print(f"Half-rate {MODELS[model - 1]} residual dB", [round(db, 1) for db in results])
+
+
+def divider_and_grains(probe):
+    n = 4096
+    # The probe uses Divide 3. Bin 123 keeps both carrier and subharmonic coherent.
+    samples, spectrum = model_spectrum(probe, 27, n, 123)
+    assert abs(sum(samples) / n) < 0.01
+    assert 0.05 < abs(spectrum[41]) / abs(spectrum[123]) < 0.50
+    for bin_ in (6, 44, 80, 194, 778):
+        samples, spectrum = model_spectrum(probe, 28, n, bin_)
+        assert abs(sum(samples) / n) < 0.045
+        assert abs(spectrum[bin_]) > n * 0.1
+        again, _ = model_spectrum(probe, 28, n, bin_)
+        assert samples == again
 
 
 def economy_spectra(probe):
@@ -85,7 +117,7 @@ def noise_and_string(probe):
 
 
 def cost(probe):
-    cases = [(4, model, MODELS[model - 1]) for model in range(1, 21)]
+    cases = [(4, model, MODELS[model - 1]) for model in (*range(1, 21), *range(22, 29))]
     cases += [(5, model, MODELS[model - 1] + " at cap") for model in (1, 7, 15, 16, 17)]
     cases += [(6, i, name) for i, name in enumerate(
         ("Stereo baseline", "Sub pulse", "Colored noise", "Ring", "Glide", "Drift", "Unison x3")
@@ -109,6 +141,8 @@ if __name__ == "__main__":
     checkpoint = probe.probe_string_checkpoint()
     assert checkpoint == 0, checkpoint
     evaluate(probe)
+    audition_half_rate(probe)
+    divider_and_grains(probe)
     economy_spectra(probe)
     noise_and_string(probe)
     cost(probe)

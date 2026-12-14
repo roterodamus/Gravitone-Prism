@@ -25,9 +25,15 @@ struct model_frame {
     int pm_depth[PRISM_SOURCES - 1u], pm_limit;
     float pm_scale;
     float vowel_blend;
+    float octave[3], skew[3], cz[3], rect_mix;
+    const int16_t *chip, *divider_table;
+    unsigned divider;
+    float grain_rate, grain_width, grain_inv_width;
 };
 
 #include "economy_tables.h"
+#include "chip_tables.h"
+#include "divider_tables.h"
 
 static inline float economy_lookup(const int16_t *table, uint32_t phase)
 {
@@ -287,6 +293,69 @@ static inline float fold_model_sample(const struct model_frame *f, float source,
     return 1.0f - 4.0f * fm_fabsf(wrap_turn(0.25f * (x + 1.0f)) - 0.5f);
 }
 
+static float divider_sample(struct prism_model_state *osc, const struct model_frame *f)
+{
+    static const float inverse[] = {0.5f, 1.0f / 3.0f, 0.25f};
+    if (!osc->divider_table) {
+        osc->divider_table = f->divider_table;
+        osc->divider = f->divider;
+        osc->divider_phase = wrap_turn(f->phase - f->offset) * inverse[f->divider];
+    }
+    if (!osc->divider_fade && osc->divider_table != f->divider_table) {
+        osc->divider_next = f->divider_table;
+        osc->divider_target = f->divider;
+        osc->divider_next_phase = osc->divider_phase;
+        osc->divider_fade = FADE_FRAMES;
+    }
+    float ratio = inverse[osc->divider];
+    float phase = wrap_turn(osc->divider_phase + f->offset * ratio);
+    float out = economy_lookup(osc->divider_table, phase_word(phase));
+    osc->divider_phase = wrap_turn(osc->divider_phase + f->dt * ratio);
+    if (osc->divider_fade) {
+        float next_ratio = inverse[osc->divider_target];
+        float next = wrap_turn(osc->divider_next_phase + f->offset * next_ratio);
+        float blend = (float)(FADE_FRAMES - osc->divider_fade + 1u) / (float)FADE_FRAMES;
+        out += blend * (economy_lookup(osc->divider_next, phase_word(next)) - out);
+        osc->divider_next_phase = wrap_turn(osc->divider_next_phase + f->dt * next_ratio);
+        if (!--osc->divider_fade) {
+            osc->divider = osc->divider_target;
+            osc->divider_table = osc->divider_next;
+            osc->divider_phase = osc->divider_next_phase;
+        }
+    }
+    return out;
+}
+
+static float grain_swarm_sample(struct prism_model_state *osc, const struct model_frame *f)
+{
+    static const float harmonic[] = {1.5f, 2.0f, 3.0f};
+    static const float detune[] = {-0.21f, 0.27f, 0.46f};
+    float root = wave_sample(PRISM_SINE, f->phase, f->dt, f->inv, f->width);
+    float cloud = 0.0f;
+    for (unsigned i = 0; i < 3; ++i) {
+        float age = osc->grain[i].age + f->grain_rate;
+        unsigned shift = 8u * i;
+        unsigned seed = (osc->table_phase[0] >> shift) & 255u;
+        if (!seed || age >= 1.0f) {
+            age = seed ? age - 1.0f : (float)i / 3.0f;
+            seed = 128u + (int)(126.0f * random_bipolar(&osc->random));
+            osc->table_phase[0] = (osc->table_phase[0] & ~(255u << shift)) | (seed << shift);
+            osc->grain[i].phase = 0.0f;
+        }
+        osc->grain[i].age = age;
+        if (age < f->grain_width) {
+            float position = age * f->grain_inv_width;
+            float spread = detune[i] + ((float)seed - 128.0f) * (0.25f / 126.0f);
+            float step = f->dt * (harmonic[i] + f->p2 * (spread + (position - 0.5f) * 0.6f));
+            float gain = bounded((0.44f - step) * 20.0f, 0.0f, 1.0f);
+            cloud += 4.0f * position * (1.0f - position) * gain *
+                sine_turn(osc->grain[i].phase + f->offset);
+            osc->grain[i].phase = wrap_turn(osc->grain[i].phase + step);
+        }
+    }
+    return root * (1.0f - 0.45f * f->p3) + cloud * (f->p3 * (0.45f / 3.0f));
+}
+
 static float model_sample(struct prism_model_state *osc, enum prism_wave wave, const struct model_frame *f)
 {
     float phase = f->phase, dt = f->dt;
@@ -295,7 +364,8 @@ static float model_sample(struct prism_model_state *osc, enum prism_wave wave, c
     if (wave == PRISM_RECT_SINE) {
         float sample = wave_sample(PRISM_SINE, phase, dt, f->inv, f->width);
         /* Remove the analytic mean of a half-wave rectified sine. */
-        return (sample > 0.0f ? sample : 0.0f) - 0.318309886f;
+        float rect = (sample > 0.0f ? sample : 0.0f) - 0.318309886f;
+        return sample + f->rect_mix * (rect - sample);
     }
     if (wave >= PRISM_WHITE && wave <= PRISM_BROWN) {
         float w = random_bipolar(&osc->random);
@@ -319,6 +389,47 @@ static float model_sample(struct prism_model_state *osc, enum prism_wave wave, c
     /* Suppress nonlinear upper sidebands progressively as the carrier approaches Nyquist. */
     float high = bounded((0.20f - dt) * 9.0f, 0.0f, 1.0f);
     switch (wave) {
+    case PRISM_OCTAVE_COLOR: {
+        float s = wave_sample(PRISM_SINE, phase, dt, f->inv, f->width);
+        return f->octave[1] + s * (f->octave[0] + s * (-2.0f * f->octave[1] + s * f->octave[2]));
+    }
+    case PRISM_CHIP_STEPS: {
+        if (!f->chip)
+            return wave_sample(PRISM_SINE, phase, dt, f->inv, f->width);
+        if (!osc->chip_current)
+            osc->chip_current = f->chip;
+        if (!osc->chip_fade && osc->chip_current != f->chip) {
+            osc->chip_next = f->chip;
+            osc->chip_fade = FADE_FRAMES;
+        }
+        uint32_t word = phase_word(phase);
+        float out = economy_lookup(osc->chip_current, word);
+        if (osc->chip_fade) {
+            float amount = (float)(FADE_FRAMES - osc->chip_fade + 1u) / (float)FADE_FRAMES;
+            out += amount * (economy_lookup(osc->chip_next, word) - out);
+            if (!--osc->chip_fade)
+                osc->chip_current = osc->chip_next;
+        }
+        return out;
+    }
+    case PRISM_SKEW_TRI: {
+        float knee = f->skew[0];
+        float slope_up = f->skew[1], slope_down = f->skew[2];
+        float triangle = phase < knee ? -1.0f + phase * slope_up
+                                     : 1.0f - (phase - knee) * slope_down;
+        return triangle + (slope_up + slope_down) * 0.5f *
+            (blamp(phase, dt, f->inv) - blamp(shifted(phase, knee), dt, f->inv));
+    }
+    case PRISM_PULSE_DIV:
+        return divider_sample(osc, f);
+    case PRISM_GRAIN_SWARM:
+        return grain_swarm_sample(osc, f);
+    case PRISM_CZ_BEND: {
+        float knee = f->cz[0];
+        float warped = phase < knee ? phase * f->cz[1]
+                                    : 0.5f + (phase - knee) * f->cz[2];
+        return wave_sample(PRISM_SINE, warped, dt, f->inv, f->width);
+    }
     case PRISM_HYBRID: {
         float tri = wave_sample(PRISM_TRI, phase, dt, f->inv, f->width);
         float saw = wave_sample(PRISM_SAW, phase, dt, f->inv, f->width);

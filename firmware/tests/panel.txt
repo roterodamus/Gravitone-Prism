@@ -14,3 +14,13 @@ expect panel_fixture.5 1
 shot panel-enum-partial.png
 expect panel_fixture.6 1
 shot panel-enum-full.png
+expect inject_xrun 1
+expect xrun_warning 1
+wait 2300
+expect xrun_warning 1
+expect inject_xrun 1
+wait 2300
+expect xrun_warning 1
+wait 800
+expect xrun_warning 0
+expect xrun_count 2

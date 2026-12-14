@@ -93,16 +93,26 @@ static int pulse_width_amount(unsigned width, int side)
     return clamp(side * (values[width] - 50), 0, 45);
 }
 
+static const char *osc1_shape_name(unsigned index)
+{
+    unsigned shape = index - PARAM_OSC1_P1;
+    return shape < 3u ? osc1_model_shape[values[PARAM_OSC1_MODEL]][shape] : 0;
+}
+
 static const char *panel_param_name(unsigned index)
 {
     int side;
     if (pulse_width_control(index, &side) != PARAM_COUNT && side)
         return side < 0 ? "P1 NARROW" : "P2 WIDE";
-    return param_defs[index].name;
+    const char *shape = osc1_shape_name(index);
+    return shape ? shape : param_defs[index].name;
 }
 
 static int panel_hidden(unsigned index)
 {
+    const char *shape = osc1_shape_name(index);
+    if (shape && shape[0] == '-')
+        return 1;
     int side;
     if (pulse_width_control(index, &side) != PARAM_COUNT && !side)
         return 1;
@@ -1122,9 +1132,13 @@ static void turn_algorithm(int32_t turn)
     }
     if (value != before) {
         prism_ui.status = 0;
-        prism_ui.algo_popup = (uint8_t)(mode + 1);
-        prism_ui.algo_value = value;
-        prism_ui.algo_at = plat_ms();
+        if (prism_ui.page == PAGE_MACROS && mode >= ALGO_MACRO_1 && mode < ALGO_MOD_WHEEL) {
+            prism_ui.algo_popup = 0;
+        } else {
+            prism_ui.algo_popup = (uint8_t)(mode + 1);
+            prism_ui.algo_value = value;
+            prism_ui.algo_at = plat_ms();
+        }
         prism_ui.redraw = 1;
     }
 }
@@ -1434,7 +1448,7 @@ static void draw_save(void)
 {
     struct save_page page = {
         .bank = prism_ui.save_target / PATCH_SLOTS, .index = prism_ui.save_target % PATCH_SLOTS,
-        .cpu = prism_ui.cpu, .battery = clamp(prism_ui.battery, 0, 3), .xrun = prism_ui.xruns != 0,
+        .cpu = prism_ui.cpu, .battery = clamp(prism_ui.battery, 0, 3), .xrun = prism_ui.xrun_warning,
         .low_blink = prism_ui.battery == 0 && (plat_ms() / 500u) % 2u,
         .confirm = prism_ui.save_confirm, .cursor = prism_ui.save_character,
         .in_use = save_slot_in_use(), .status = prism_ui.status,
@@ -1448,7 +1462,7 @@ static void draw_presets(void)
 {
     struct preset_page page = {
         .bank = prism_ui.preset_bank, .index = prism_ui.preset_cursor, .cpu = prism_ui.cpu,
-        .battery = clamp(prism_ui.battery, 0, 3), .xrun = prism_ui.xruns != 0,
+        .battery = clamp(prism_ui.battery, 0, 3), .xrun = prism_ui.xrun_warning,
         .low_blink = prism_ui.battery == 0 && (plat_ms() / 500u) % 2u,
     };
     page.wrap_row = bank_rows(page.rows, PRESET_ROWS, page.bank, page.index);
@@ -1463,6 +1477,99 @@ static void page_counter(char *text, unsigned position, unsigned count)
 
 #include "settings_screen.h"
 
+static unsigned parameter_wave_icon(unsigned index, int value)
+{
+    switch (index) {
+    case PARAM_OSC1_MODEL: case PARAM_OSC2_MODEL: case PARAM_OSC3_MODEL:
+        return (unsigned)value + 1u;
+    case PARAM_SUB_MODEL: return value ? 4u : 1u;
+    case PARAM_SHAPE: case PARAM_LFO2_SHAPE: case PARAM_LFO3_SHAPE:
+    case PARAM_LFO4_SHAPE: case PARAM_LFO5_SHAPE: case PARAM_LFO6_SHAPE: {
+        static const uint8_t icons[] = {1, 2, 17, 3, 18, 19, 20, 21};
+        return icons[value];
+    }
+    default: return 0;
+    }
+}
+
+static void describe_envelope(struct panel_envelope *graph, unsigned page)
+{
+    static const uint16_t amp[] = {PARAM_ATTACK, PARAM_DECAY, PARAM_SUSTAIN, PARAM_RELEASE,
+        PARAM_AMP_DELAY, PARAM_AMP_HOLD, 0, 0, PARAM_AMP_SLOPE_A, PARAM_AMP_SLOPE_D, PARAM_AMP_SLOPE_R, PARAM_AMP_LOOP};
+    static const uint16_t env5[] = {PARAM_ENV5_ATTACK, PARAM_ENV5_DECAY, PARAM_ENV5_SUSTAIN, PARAM_ENV5_RELEASE,
+        PARAM_ENV5_DELAY, PARAM_ENV5_HOLD, 0, 0, PARAM_ENV5_SLOPE_A, PARAM_ENV5_SLOPE_D, PARAM_ENV5_SLOPE_R, PARAM_ENV5_LOOP};
+    const uint16_t *controls;
+    switch (page) {
+    case PAGE_AMP: case PAGE_AMP_TIME: case PAGE_AMP_CURVE: case PAGE_AMP_RESET:
+        controls = amp; break;
+    case PAGE_FILTER_ENV: case PAGE_FENV_TIME: case PAGE_FENV_CURVE: case PAGE_FENV_RESET:
+        controls = aux_envelope[0]; break;
+    case PAGE_ENV3: case PAGE_ENV3_TIME: case PAGE_ENV3_CURVE: case PAGE_ENV3_RESET:
+        controls = aux_envelope[1]; break;
+    case PAGE_ENV4: case PAGE_ENV4_TIME: case PAGE_ENV4_CURVE: case PAGE_ENV4_RESET:
+        controls = aux_envelope[2]; break;
+    case PAGE_ENV5: case PAGE_ENV5_TIME: case PAGE_ENV5_CURVE: case PAGE_ENV5_RESET: case PAGE_ENV5_GATE:
+        controls = env5; break;
+    case PAGE_LFO1_ENV: case PAGE_LFO2_ENV: case PAGE_LFO3_ENV: {
+        const uint16_t *p = lfo_env[page == PAGE_LFO1_ENV ? 0u : page == PAGE_LFO2_ENV ? 1u : 2u];
+        graph->type = 2;
+        graph->sustain = 1.0f - 0.01f * (float)values[p[2]];
+        graph->time[1] = 0.001f + 0.02f * (float)values[p[0]];
+        graph->time[2] = 0.001f + 0.03f * (float)values[p[1]];
+        graph->time[4] = (graph->time[1] + graph->time[2]) * 0.25f;
+        return;
+    }
+    default: return;
+    }
+
+    int adsr[] = {values[controls[0]], values[controls[1]], values[controls[2]], values[controls[3]]};
+    struct prism_envelope_control extra = {
+        .delay = values[controls[4]], .hold = values[controls[5]],
+        .slope = {values[controls[8]], values[controls[9]], values[controls[10]]},
+        .loop = values[controls[11]],
+    };
+    struct prism_adsr rates = prism_contour_rates(adsr, &extra);
+    graph->type = 1;
+    graph->sustain = rates.sustain;
+    graph->loop = rates.loop;
+    graph->time[0] = rates.delay;
+    graph->time[1] = 1.0f / rates.attack;
+    graph->time[2] = rates.hold;
+    graph->time[3] = 1.0f / rates.decay;
+    graph->time[5] = 1.0f / rates.release;
+    graph->time[4] = rates.loop ? 0.0f :
+        (graph->time[1] + graph->time[3] + graph->time[5]) * 0.25f;
+    memcpy(graph->slope, rates.slope, sizeof graph->slope);
+}
+
+static void shorten_envelope_control(struct panel_parameter *column, unsigned index)
+{
+    switch (index) {
+    case PARAM_ATTACK: case PARAM_FENV_ATTACK: case PARAM_ENV3_ATTACK:
+    case PARAM_ENV4_ATTACK: case PARAM_ENV5_ATTACK:
+    case PARAM_LFO1_ATTACK: case PARAM_LFO2_ATTACK: case PARAM_LFO3_ATTACK:
+        column->name = "ATK"; break;
+    case PARAM_DECAY: case PARAM_FENV_DECAY: case PARAM_ENV3_DECAY:
+    case PARAM_ENV4_DECAY: case PARAM_ENV5_DECAY:
+    case PARAM_LFO1_DECAY: case PARAM_LFO2_DECAY: case PARAM_LFO3_DECAY:
+        column->name = "DEC"; break;
+    case PARAM_SUSTAIN: case PARAM_FENV_SUSTAIN: case PARAM_ENV3_SUSTAIN:
+    case PARAM_ENV4_SUSTAIN: case PARAM_ENV5_SUSTAIN:
+        column->name = "SUS"; break;
+    case PARAM_AMP_RETRIG: case PARAM_FENV_RETRIG: case PARAM_ENV3_RETRIG:
+    case PARAM_ENV4_RETRIG: case PARAM_ENV5_RETRIG:
+        column->name = "RETRIG"; break;
+    case PARAM_ENV5_KEY:
+        column->name = "PRIO"; break;
+    case PARAM_ENV5_TRIGGER: {
+        static const char *const labels[] = {"EVERY", "FIRST", "LEGATO"};
+        append_text(column->option, labels[values[index]]);
+        break;
+    }
+    default: break;
+    }
+}
+
 static void describe_parameter(struct panel_parameter *column, unsigned index)
 {
     if (index == PARAM_COUNT)
@@ -1470,6 +1577,7 @@ static void describe_parameter(struct panel_parameter *column, unsigned index)
     const plat_param_t *param = &param_defs[index];
     int value = values[index];
     column->name = panel_param_name(index);
+    column->wave = (uint8_t)parameter_wave_icon(index, value);
     int side;
     unsigned width = pulse_width_control(index, &side);
     if (panel_hidden(index)) {
@@ -1523,7 +1631,7 @@ static void describe_parameter(struct panel_parameter *column, unsigned index)
 static void draw_live_parameters(void)
 {
     struct parameter_page page = {.title = param_pages[prism_ui.page], .cpu = prism_ui.cpu,
-        .battery = clamp(prism_ui.battery, 0, 3), .xrun = prism_ui.xruns != 0,
+        .battery = clamp(prism_ui.battery, 0, 3), .xrun = prism_ui.xrun_warning,
         .low_blink = prism_ui.battery == 0 && (plat_ms() / 500u) % 2u};
     unsigned position;
     unsigned group = find_section(&position);
@@ -1548,8 +1656,13 @@ static void draw_live_parameters(void)
         char *out = append_number(page.patch + 1, (int)((unsigned)selected_slot % PATCH_SLOTS + 1u), 3);
         append_text(append_text(out, ":"), selected_name);
     }
-    for (unsigned i = 0; i < 4; i++)
-        describe_parameter(&page.columns[i], param_knobs[prism_ui.page][i]);
+    describe_envelope(&page.envelope, prism_ui.page);
+    for (unsigned i = 0; i < 4; i++) {
+        unsigned index = param_knobs[prism_ui.page][i];
+        describe_parameter(&page.columns[i], index);
+        if (page.envelope.type)
+            shorten_envelope_control(&page.columns[i], index);
+    }
 
     if (prism_ui.status)
         append_text(page.footer, prism_ui.status);
@@ -1595,9 +1708,34 @@ void app_ui_init(void)
     prism_ui.redraw = 1;
 }
 
+static void update_xrun_warning(uint32_t now, uint32_t count)
+{
+    if (count != prism_ui.xruns) {
+        if (count > prism_ui.xruns) {
+            prism_ui.xrun_at = now;
+            prism_ui.xrun_warning = 1;
+        }
+        prism_ui.xruns = count;
+        prism_ui.redraw = 1;
+    }
+    if (prism_ui.xrun_warning && now - prism_ui.xrun_at >= 3000u) {
+        prism_ui.xrun_warning = 0;
+        prism_ui.redraw = 1;
+    }
+}
+
+#ifdef PLAT_HOST
+static unsigned test_xruns;
+#endif
+
 void app_frame(void)
 {
     app_input_only();
+    unsigned xruns = plat_xruns();
+#ifdef PLAT_HOST
+    xruns += test_xruns;
+#endif
+    update_xrun_warning(plat_ms(), xruns);
     if (prism_ui.algo_popup && plat_ms() - prism_ui.algo_at >= ALGO_POPUP_MS) {
         prism_ui.algo_popup = 0;
         prism_ui.redraw = 1;
@@ -1632,7 +1770,6 @@ void app_frame(void)
     if (plat_ms() - prism_ui.meter_at >= 500u) {
         prism_ui.meter_at = plat_ms();
         prism_ui.cpu = plat_cpu_pct();
-        prism_ui.xruns = plat_xruns();
         prism_ui.battery = plat_battery();
         prism_ui.redraw = 1;
     }
@@ -1706,7 +1843,15 @@ static void draw_panel_fixture(unsigned fixture)
 
 int app_expect(const char *what, int *got)
 {
-    if (!strncmp(what, "panel_fixture.", 14) && what[14] >= '0' && what[14] <= '6' && !what[15]) {
+    if (!strcmp(what, "inject_xrun")) {
+        ++test_xruns;
+        update_xrun_warning(plat_ms(), plat_xruns() + test_xruns);
+        *got = 1;
+    } else if (!strcmp(what, "xrun_warning")) {
+        *got = prism_ui.xrun_warning;
+    } else if (!strcmp(what, "xrun_count")) {
+        *got = (int)prism_ui.xruns;
+    } else if (!strncmp(what, "panel_fixture.", 14) && what[14] >= '0' && what[14] <= '6' && !what[15]) {
         draw_panel_fixture((unsigned)(what[14] - '0'));
         *got = 1;
     } else if (!strcmp(what, "preset_fixture") || !strcmp(what, "preset_fixture_full")) {

@@ -26,9 +26,6 @@ void prism_overlap_voice_begin(struct prism_voice *voices, const struct prism_re
     for (; mask; mask &= mask - 1u) {
         unsigned slot = __builtin_ctz(mask);
         struct prism_voice *v = &voices[slot];
-#if PRISM_PERF_BANDWIDTH_RATE || PRISM_PERF_QUIET_DETAIL
-        v->detail_active = 0;
-#endif
         struct sine_kernel *kernel = &overlap_kernels[slot];
         if (v->stage == PRISM_RELEASE && v->release_step == 0.0f)
             v->release_step = v->env * p->release;

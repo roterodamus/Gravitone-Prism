@@ -40,6 +40,30 @@ static inline __attribute__((always_inline)) float fx_read(const int16_t *ring, 
     return fx_lerp((float)a, (float)b, tap.fraction) * (1.0f / 8192.0f);
 }
 
+static inline __attribute__((always_inline)) struct prism_stereo fx_read_pair(
+    const int16_t *left, const int16_t *right, unsigned size, unsigned head,
+    unsigned fill, struct fx_position tap, unsigned flags)
+{
+    if (fill < tap.delay)
+        return (struct prism_stereo){0.0f, 0.0f};
+    unsigned at = head + size - tap.delay;
+    if (at >= size)
+        at -= size;
+    unsigned previous = at ? at - 1u : size - 1u;
+    int a = left[at], b = right[at];
+    int prior_l = fill == tap.delay ? 0 : left[previous];
+    int prior_r = fill == tap.delay ? 0 : right[previous];
+    if (flags & FX_FIXED) {
+        int f = (int)(tap.fraction * 32768.0f);
+        return (struct prism_stereo){
+            (float)(a * (32768 - f) + prior_l * f) * (1.0f / 268435456.0f),
+            (float)(b * (32768 - f) + prior_r * f) * (1.0f / 268435456.0f)};
+    }
+    return (struct prism_stereo){
+        fx_lerp((float)a, (float)prior_l, tap.fraction) * (1.0f / 8192.0f),
+        fx_lerp((float)b, (float)prior_r, tap.fraction) * (1.0f / 8192.0f)};
+}
+
 #if defined(PRISM_FX_TRIAL)
 static inline __attribute__((always_inline)) struct prism_stereo fx_halfband(struct prism_fx_resample *s, unsigned stage,
                                                struct prism_stereo x)
@@ -102,9 +126,9 @@ static struct prism_stereo chorus_step(struct prism_fx *s, const struct prism_fx
             }
         }
         const int16_t *l = s->memory->chorus[0], *r = s->memory->chorus[1];
-        float l0 = fx_read(l, PRISM_CHORUS_RING, head, fill, taps[0], flags);
+        struct prism_stereo tap0 = fx_read_pair(l, r, PRISM_CHORUS_RING, head, fill, taps[0], flags);
+        float l0 = tap0.l, r0 = tap0.r;
         float l1 = fx_read(l, PRISM_CHORUS_RING, head, fill, taps[1], flags);
-        float r0 = fx_read(r, PRISM_CHORUS_RING, head, fill, taps[0], flags);
         float r2 = fx_read(r, PRISM_CHORUS_RING, head, fill, taps[2], flags);
         s->chorus.rate.wet.l = .43f * l0 + .36f * l1 + .21f * r2;
         s->chorus.rate.wet.r = .43f * r0 + .36f * r2 + .21f * l1;
@@ -186,8 +210,9 @@ static struct prism_stereo delay_step(struct prism_fx *s, const struct prism_fx_
         else
             s->delay.length += bounded((p->delay_time - s->delay.length) * 0.01f, -0.28f, 0.28f);
         struct fx_position tap = fx_position(s->delay.length);
-        float l = fx_read(s->memory->delay[0], PRISM_DELAY_RING, head, fill, tap, flags);
-        float r = fx_read(s->memory->delay[1], PRISM_DELAY_RING, head, fill, tap, flags);
+        struct prism_stereo pair = fx_read_pair(s->memory->delay[0], s->memory->delay[1],
+                                                PRISM_DELAY_RING, head, fill, tap, flags);
+        float l = pair.l, r = pair.r;
         s->delay.rate.wet = (struct prism_stereo){l, r};
         s->delay.feedback.l = fm_flush(fx_lerp(s->delay.feedback.l, l, p->delay_tone));
         s->delay.feedback.r = fm_flush(fx_lerp(s->delay.feedback.r, r, p->delay_tone));

@@ -21,6 +21,8 @@ On VOICE, choose polyphonic or mono playing, then set unison, detune and stereo 
 
 The oscillator picker offers Sine, Triangle, Saw, Pulse, Saw Blend, Formant, String, and FM 2OP. Reverb uses Classic.
 
+The OSC1 audition build adds Rect Sine, Octave Color, Chip Steps, Skew Tri and CZ Bend. Octave Color blends in a second or third harmonic with Amount and Color. Chip Steps uses Wave to pick stepped ramp (0–33%), pulse (34–66%) or triangle (67–100%). Skew moves the triangle peak. CZ Bend uses Bend and Knee to warp the sine. Feedback Sine uses Feedback and Movement for a progressively raspy, wandering tone. Pulse Divider uses Divide to select a two-, three- or four-cycle accent pattern at 0–33%, 34–66% or 67–100%. Grain Swarm uses Density for grain rate, Spread for inharmonic pitch movement and Mix for the cloud level. Raise Mix to hear the grains over the root. These model values require the audition firmware.
+
 ### Oscillator shape controls
 
 | Model | P1 | P2 | P3 |
@@ -73,7 +75,7 @@ Use M-Flasher to back up your FM-1 and install m-bootloader for USB recovery. If
 
 Connect one FM-1 by USB and open the Gravitone installer in Chrome or Edge. It uses the classic USB MIDI app update and preserves the installed bootloader. Keep the USB cable connected through the restart.
 
-Select the factory preset option to install Roterodamus’s 47 presets over Bank A after the firmware starts. The [Bank A file](../patches/factory/bank-A.prb) is also available for Patch Manager.
+Select the factory preset option to install Roterodamus’s factory presets over Bank A after the firmware starts. The [Bank A file](../patches/factory/bank-A.prb) is also available for Patch Manager.
 
 For stock recovery, use M-Flasher and the official FM-1 firmware. A full stock restore can replace m-bootloader with the M-VAVE bootloader.
 
@@ -83,7 +85,7 @@ The installer works directly from the extracted archive. To use the emulator and
 
 ## Emulator factory presets
 
-Switch on the emulator, select **Load factory presets**, and confirm to replace its Bank A with the 47 factory presets. Use PRESETS on the virtual panel to browse them.
+Switch on the emulator, select **Load factory presets**, and confirm to replace its Bank A with the factory presets. Use PRESETS on the virtual panel to browse them.
 
 ## Recording and pitch bend
 

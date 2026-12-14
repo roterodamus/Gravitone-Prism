@@ -158,7 +158,7 @@ static void draw_settings(void)
 {
     struct settings_screen page = {
         .tab = prism_ui.global_at, .connect = prism_ui.ble_page, .selected = -1,
-        .cpu = prism_ui.cpu, .xrun = prism_ui.xruns != 0, .battery = clamp(prism_ui.battery, 0, 3),
+        .cpu = prism_ui.cpu, .xrun = prism_ui.xrun_warning, .battery = clamp(prism_ui.battery, 0, 3),
         .low_blink = prism_ui.battery == 0 && (plat_ms() / 500u) % 2u,
         .footer = "SEL PAGE  HOME EXIT", .hint = "",
     };

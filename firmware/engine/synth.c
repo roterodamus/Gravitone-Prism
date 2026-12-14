@@ -687,7 +687,7 @@ unsigned prism_budget_limit(const struct prism_render_params *p, unsigned points
 void prism_prepare_cached(const struct prism_controls *c, struct prism_render_params *p,
                           const struct prism_controls *base, const struct prism_render_params *prepared)
 {
-    static const uint8_t cost[] = {0, 1, 2, 1, 3, 2, 2, 5, 3, 5, 5, 1, 3, 2, 2, 5, 3, 3, 4, 5, 4, 5, 2};
+    static const uint8_t cost[] = {0, 1, 2, 1, 3, 2, 2, 5, 3, 5, 5, 1, 3, 2, 2, 5, 3, 3, 4, 5, 4, 5, 2, 3, 3, 3, 3, 3, 15};
     static const unsigned pairs[][2] = {{0, 1}, {1, 2}, {0, 2}, {3, 0}};
     float total = 0.0f;
     p->half_rate = c->half_rate;
@@ -968,6 +968,12 @@ static inline float model_remove_dc(struct prism_osc *osc, float sample, int tra
     return sample - osc->dc;
 }
 
+static inline int model_tracks_dc(enum prism_wave wave)
+{
+    return wave >= PRISM_FM &&
+        (wave < PRISM_RECT_SINE || wave == PRISM_CZ_BEND || wave == PRISM_GRAIN_SWARM);
+}
+
 static inline __attribute__((always_inline)) float render_model_sample(
     struct prism_osc *osc, struct model_frame *f, float offset, int transitions)
 {
@@ -984,8 +990,8 @@ static inline __attribute__((always_inline)) float render_model_sample(
     }
     float phase = osc->phase + f->dt;
     osc->phase = phase >= 1.0f ? phase - 1.0f : phase;
-    return model_remove_dc(osc, sample, (osc->wave >= PRISM_FM && osc->wave != PRISM_RECT_SINE) ||
-                           (transitions && osc->fade && osc->next >= PRISM_FM && osc->next != PRISM_RECT_SINE));
+    return model_remove_dc(osc, sample, model_tracks_dc(osc->wave) ||
+                           (transitions && osc->fade && model_tracks_dc(osc->next)));
 }
 
 static inline float model_oscillator(struct prism_osc *osc, struct model_frame *f, float offset)
@@ -1037,6 +1043,51 @@ static void voice_pitch(struct model_frame *f, const struct prism_voice *v, cons
         f->pm_scale = bounded((0.23f - dt) * 5.0f, 0.0f, 1.0f);
     f->inv = 1.0f / dt;
     f->width = bounded(p->widths[k], dt, 1.0f - dt);
+    /* XMOD's bounded cubic can nearly double the instantaneous phase step. */
+    float upper_dt = dt * (p->xmod_osc[k] ? 2.0f : 1.0f);
+    if (uses_model(v, p, k, PRISM_RECT_SINE))
+        f->rect_mix = bounded((0.31f - upper_dt) * 9.0f, 0.0f, 1.0f);
+    if (uses_model(v, p, k, PRISM_OCTAVE_COLOR)) {
+        float even = f->p1 * (1.0f - f->p2) * bounded((0.46f - 2.0f * upper_dt) * 12.5f, 0.0f, 1.0f);
+        float odd = f->p1 * f->p2 * bounded((0.46f - 3.0f * upper_dt) * 12.5f, 0.0f, 1.0f);
+        f->octave[0] = 1.0f - even - odd + 3.0f * odd;
+        f->octave[1] = even;
+        f->octave[2] = -4.0f * odd;
+    }
+    if (uses_model(v, p, k, PRISM_CHIP_STEPS)) {
+        unsigned band = 0;
+        while (band < 4u && upper_dt * (float)(2u << band) <= 0.44f)
+            ++band;
+        unsigned wave = f->p1 < 0.34f ? 0u : f->p1 < 0.67f ? 1u : 2u;
+        f->chip = chip_tables[wave][band];
+    }
+    if (uses_model(v, p, k, PRISM_SKEW_TRI)) {
+        float knee = 0.5f + (f->p1 - 0.5f) * 0.8f * bounded((0.20f - upper_dt) * 8.0f, 0.0f, 1.0f);
+        f->skew[0] = knee;
+        f->skew[1] = 2.0f / knee;
+        f->skew[2] = 2.0f / (1.0f - knee);
+    }
+    if (uses_model(v, p, k, PRISM_PULSE_DIV)) {
+        f->divider = f->p1 < 0.34f ? 0u : f->p1 < 0.67f ? 1u : 2u;
+        float divided = upper_dt / (float)(f->divider + 2u);
+        unsigned band = 0;
+        while (band < 4u && divided * (float)(2u << band) <= 0.44f)
+            ++band;
+        f->divider_table = divider_tables[f->divider][band];
+    }
+    if (uses_model(v, p, k, PRISM_GRAIN_SWARM)) {
+        float cycles = 2.0f + 10.0f * f->p1;
+        f->grain_rate = cycles / (float)(PRISM_RATE >> p->half_rate);
+        f->grain_width = 0.04f * cycles;
+        f->grain_inv_width = 1.0f / f->grain_width;
+    }
+    if (uses_model(v, p, k, PRISM_CZ_BEND)) {
+        float knee = 0.5f + (f->p2 - 0.5f) * 0.8f * f->p1 *
+            bounded((0.17f - upper_dt) * 8.0f, 0.0f, 1.0f);
+        f->cz[0] = knee;
+        f->cz[1] = 0.5f / knee;
+        f->cz[2] = 0.5f / (1.0f - knee);
+    }
     if (uses_model(v, p, k, PRISM_KS))
         tune_string(f);
     if (uses_model(v, p, k, PRISM_FM)) {
@@ -1121,7 +1172,7 @@ static void begin_model(struct prism_osc *osc, enum prism_wave wave)
     } else if (wave >= PRISM_WHITE && wave <= PRISM_BROWN) {
         osc->incoming.noise[0] = osc->incoming.noise[1] = osc->incoming.noise[2] = 0.0f;
     }
-    osc->incoming.table_phase[0] = phase_word(wrap_turn(osc->phase + 0.25f));
+    osc->incoming.table_phase[0] = wave == PRISM_GRAIN_SWARM ? 0u : phase_word(wrap_turn(osc->phase + 0.25f));
     osc->incoming.table_phase[1] = phase_word(wrap_turn(osc->phase + 0.75f));
 }
 
@@ -1200,6 +1251,28 @@ static inline float xmod_voice_sample(struct prism_voice *v, const struct prism_
     }
 
     enum prism_wave wave = osc->wave;
+    if (!osc->fade && wave == PRISM_FEEDBACK) {
+        frame->offset = phase;
+        frame->phase = phase == 0.0f ? osc->phase : wrap_turn(osc->phase + phase);
+        struct prism_model_state *state = &osc->state;
+        float high = bounded((0.20f - step) * 9.0f, 0.0f, 1.0f);
+        float out = sine_turn(frame->phase + state->feedback * frame->p1 * high * 0.23f +
+                              state->walk * frame->p2 * 0.12f);
+        state->feedback = fm_flush(out * 0.70f + state->feedback * 0.30f);
+        float next = osc->phase + step;
+        osc->phase = next >= 1.0f ? next - 1.0f : next;
+        return model_remove_dc(osc, out, 1);
+    }
+    if (!osc->fade && (wave >= PRISM_RECT_SINE && wave <= PRISM_GRAIN_SWARM)) {
+        float dt = frame->dt, inv = frame->inv;
+        frame->dt = step;
+        if (wave == PRISM_SKEW_TRI)
+            frame->inv = 1.0f / step;
+        float result = render_model_sample(osc, frame, phase, 0);
+        frame->dt = dt;
+        frame->inv = inv;
+        return result;
+    }
     int basic = wave == PRISM_TRI || wave == PRISM_PULSE;
     int complex = wave == PRISM_FM || wave == PRISM_PD || wave == PRISM_FOLD;
     if (!osc->fade && (basic || complex)) {
@@ -1439,9 +1512,6 @@ static float phase_only_oscillator(struct prism_voice *v, unsigned k, const stru
 int prism_fade_resume_safe;
 #endif
 
-#if PRISM_PERF_BANDWIDTH_RATE || PRISM_PERF_QUIET_DETAIL
-#include "reduced_voice.h"
-#endif
 #include "general_voice.h"
 
 void prism_render_lane_measured(struct prism_voice *voices, unsigned count, const struct prism_render_params *base_params,
@@ -1561,15 +1631,6 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
             else if (filter_ramp_start(&filter[k], &v->filters[k], &ramp[k], frames))
                 sliding |= 1u << k;
         }
-#if PRISM_PERF_BANDWIDTH_RATE || PRISM_PERF_QUIET_DETAIL
-        if (!dynamic && !sliding && !gliding && !mod && v->stage != PRISM_IDLE &&
-            render_reduced_voice(v, p, f, mix, right, frames)) {
-            if (profile)
-                profile->kernel_blocks++;
-            continue;
-        }
-        v->detail_active = 0;
-#endif
         if (p->fast_sine && !sliding && !gliding && !mod && v->tail == 0.0f &&
             !v->osc[0].fade && v->osc[0].dc == 0.0f && v->osc[0].wave == PRISM_SINE) {
             uint32_t mark = clock ? clock() : 0;

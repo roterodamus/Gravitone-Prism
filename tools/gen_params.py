@@ -19,6 +19,12 @@ def read_params():
         for key in ("id", "min", "max", "default", "mod", "page", "knob"):
             row[key] = int(row[key])
         row["enum"] = row["enum"].split("|") if row["enum"] else []
+        shapes = row.pop("shape_labels", None)
+        if shapes:
+            groups = [group.split(",") for group in shapes.split("|")]
+            if len(groups) > len(row["enum"]) or any(len(group) != 3 for group in groups):
+                raise ValueError(f"invalid shape labels {shapes}")
+            row["shape_labels"] = dict(zip(row["enum"][-len(groups):], groups))
         page, knob = row["page"], row["knob"]
         if (not 1 <= row["id"] <= 65535 or row["id"] in ids
                 or not re.fullmatch(r"[A-Z][A-Z0-9_]*", row["key"]) or row["key"] in keys
@@ -63,6 +69,12 @@ def c_table(rows, pages):
     lines += ["    PARAM_COUNT", "};", "", "enum {"]
     lines += ["    PAGE_" + re.sub(r"[^A-Z0-9]+", "_", page.upper()) + "," for page in pages]
     lines += ["    PARAM_PAGE_COUNT", "};", ""]
+    for row in rows:
+        if "shape_labels" in row:
+            lines += [f'static const char *const {row["key"].lower()}_shape[{len(row["enum"])}][3] = {{']
+            for name, group in row["shape_labels"].items():
+                lines.append(f'    [{row["enum"].index(name)}] = {{' + ", ".join(map(q, group)) + "},")
+            lines += ["};", ""]
     lines += labels + ["", "static const plat_param_t param_defs[PARAM_COUNT] = {", *entries, "};", ""]
     lines += ["static const char *const param_groups[] = {" + ", ".join(map(q, groups)) + "};"]
     lines += ["static const char *const param_pages[] = {" + ", ".join(map(q, pages)) + "};"]
@@ -84,6 +96,9 @@ def parameter_doc(rows):
         knob = f"K{p['knob']}" if p["page"] else "Model-dependent"
         lines.append(f"| {p['id']} | {p['group']} | {knob} | {p['name']} | {p['min']} | "
                      f"{p['max']} | {p['default']} | {p['unit']} | {labels} | {p['mod']} |")
+    for p in rows:
+        for name, shape in p.get("shape_labels", {}).items():
+            lines.append(f"\n**{p['group']} {name}** — P1 {shape[0]}, P2 {shape[1]}, P3 {shape[2]}.")
     return "\n".join(lines) + "\n"
 
 

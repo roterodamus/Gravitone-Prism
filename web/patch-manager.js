@@ -106,7 +106,7 @@
     const box = el("p-" + id), slider = el("r-" + id);
     if (box && document.activeElement !== box) box.value = value;
     if (slider && document.activeElement !== slider) slider.value = value;
-    if (/^OSC[123]_MODEL$/.test(p.key) && el("search").value.trim())
+    if (/^OSC[123]_MODEL$/.test(p.key) && (el("search").value.trim() || el("group").value.endsWith("SHP")))
       renderParameters();
   }
   function setParam(p, raw) {
@@ -130,16 +130,20 @@
     const query = el("search").value.toLowerCase().trim();
     const group = el("group").value, list = document.createDocumentFragment();
     for (const p of prismParameterRows) {
-      if (query ? !`${p.group} ${p.name} ${p.id}`.toLowerCase().includes(query) : p.group !== group) continue;
+      let name = p.name;
       const shape = /^(OSC[123])_(WIDTH|P[123])$/.exec(p.key);
       if (shape) {
         const model = prismParameterRows.find(row => row.key === shape[1] + "_MODEL");
-        const pulse = model.enum[(draft.values[model.id] ?? model.default) - model.min] === "PULSE";
+        const selected = model.enum[(draft.values[model.id] ?? model.default) - model.min];
+        const pulse = selected === "PULSE";
+        name = model.shape_labels?.[selected]?.[Number(shape[2][1]) - 1] ?? name;
+        if (name === "-") continue;
         if (pulse !== (shape[2] === "WIDTH")) continue;
       }
+      if (query ? !`${p.group} ${name} ${p.id}`.toLowerCase().includes(query) : p.group !== group) continue;
       const row = document.createElement("div"), label = document.createElement("label");
       row.className = "param"; label.htmlFor = "p-" + p.id;
-      label.textContent = query ? p.group + " · " + p.name : p.name;
+      label.textContent = query ? p.group + " · " + name : name;
       const value = draft.values[p.id] ?? p.default;
       if (p.enum.length || p.key.endsWith("_DEST")) {
         const input = document.createElement("select");

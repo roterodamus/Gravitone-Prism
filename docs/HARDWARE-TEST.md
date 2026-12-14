@@ -610,3 +610,26 @@ The [M8.9.22 offline installer](../build/gravitone-m8.9.22-offline.zip) packages
 - [ ] Double-tap REC on two synth pages. Check their stars and use Favorites mode to wrap between them in both directions.
 - [ ] Remove a favorite with REC, save from Device, reboot and confirm the assignment and remaining favorites.
 - [ ] Hold REC and turn a parameter knob, then send a MIDI CC. Verify MIDI learn still works and the favorite star stays in place.
+
+## OSC1 audition
+
+- [ ] At 360 MHz and Full 44.1 kHz, compare each new model against FM 2OP on the same six-note OSC1-plus-F1 patch. Record held and swept block ticks, xruns and worker failures.
+- [ ] Repeat through note replacements and with incoming XMOD. Record timing and verify the actual sounding voice count.
+- [ ] While notes sound, switch among the models and sweep Chip Steps across shapes and octave bands. Listen for clicks and excessive upper-note aliasing.
+- [ ] Save and recall the audition patches, then verify model and Shape values in the Patch Manager.
+
+## OSC1 audition extension
+
+- [ ] Compare Feedback Sine and Pulse Divider with FM 2OP at six sounding notes, Full 44.1 kHz, dry and with OSC2 XMOD at 35. Record ticks, xruns and worker failures.
+- [ ] Sweep Grain Swarm at high Density, Spread and Mix from one through eight requested notes. Test replacements and held model edits and record the clean voice limit.
+
+## Exact-audio performance pass
+
+- [x] Compare D120, D123 and D127 at two sounding notes and cycle through replacements with Full 44.1 kHz, Pipeline and USB audio active.
+- [x] Compare dry and Pulse Divider XMOD at six notes and verify zero xruns and zero worker failures at the matched load.
+- [x] Request a third voice on the heavy fixtures, replace notes and edit OSC1 while holding the chord. Record backoff and xruns.
+
+## Feedback Sine and updated factory bank
+
+- [x] Measure Feedback Sine with six notes and XMOD 35, and A049 at four notes, at Full 44.1 kHz. Verify zero xruns and worker failures during holds and replacements.
+- [x] Repeat the dry Feedback Sine and Pulse Divider, A050 and D127 controls. Verify saved settings and all banks byte for byte after restoring live parameters.

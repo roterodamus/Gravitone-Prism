@@ -74,6 +74,7 @@ enum prism_wave {
     PRISM_WHITE, PRISM_PINK, PRISM_PINK_FAST, PRISM_BROWN,
     PRISM_KS, PRISM_SUPERSAW, PRISM_FORMANT,
     PRISM_WALKER, PRISM_MORPH, PRISM_FEEDBACK, PRISM_SPECTRAL, PRISM_RECT_SINE,
+    PRISM_OCTAVE_COLOR, PRISM_CHIP_STEPS, PRISM_SKEW_TRI, PRISM_CZ_BEND, PRISM_PULSE_DIV, PRISM_GRAIN_SWARM,
 };
 
 enum { PRISM_PM_INTEGER = 1u, PRISM_PM_UNROLL = 2u };
@@ -112,6 +113,18 @@ struct prism_model_state {
         float noise[3];
         float saw_phase[6];
         struct {
+            const int16_t *divider_table, *divider_next;
+            float divider_phase, divider_next_phase;
+            uint8_t divider, divider_target, divider_fade;
+        };
+        struct {
+            float phase, age;
+        } grain[3];
+        struct {
+            const int16_t *chip_current, *chip_next;
+            unsigned chip_fade;
+        };
+        struct {
             unsigned string_head, string_fill;
             float string_last, string_ap;
         };
@@ -143,10 +156,6 @@ struct prism_voice {
     enum prism_stage stage;
     struct prism_osc osc[PRISM_OSCS];
 
-#if PRISM_PERF_BANDWIDTH_RATE || PRISM_PERF_QUIET_DETAIL
-    float detail_previous;
-    int detail_active;
-#endif
 
     /* The audio renderer only reads this suffix. MIDI and control own it. */
     int note, source;

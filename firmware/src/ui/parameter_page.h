@@ -3,9 +3,9 @@
 enum {
     PANEL_WIDTH = 240, PANEL_HEIGHT = 240,
     COLUMN_LEFT = 10, COLUMN_WIDTH = 55, COLUMN_TOP = 66, COLUMN_BOTTOM = 230,
-    KEY_BASELINE = 102, COLUMN_CENTER = 27,
-    VALUE_TOP = 109, VALUE_BASELINE = 124, VALUE_LIMIT = 51,
-    INDICATOR_TOP = 134, INDICATOR_WIDTH = 35,
+    COLUMN_CENTER = 27,
+    VALUE_TOP = 72, VALUE_BASELINE = 94, VALUE_LIMIT = 51,
+    INDICATOR_TOP = 105, INDICATOR_WIDTH = 35,
     NAME_X = 43, NAME_BOTTOM = 224, NAME_LIMIT = 90,
     OPTION_X = 19, OPTION_BOTTOM = 222, OPTION_LIMIT = 84,
     BAR_LEFT = 7, BAR_BOTTOM = 217, BAR_SEGMENTS = 12, BAR_PITCH = 7,
@@ -37,7 +37,11 @@ struct panel_parameter {
     const char *name;
     const char *option_group, *option_name;
     char value[16], option[16];
-    uint8_t type, segments;
+    uint8_t type, segments, wave;
+};
+struct panel_envelope {
+    float time[6], sustain, slope[3];
+    unsigned type, loop;
 };
 struct parameter_page {
     const char *title;
@@ -46,6 +50,7 @@ struct parameter_page {
     unsigned star, popup;
     unsigned cpu, low_blink, xrun;
     struct panel_parameter columns[4];
+    struct panel_envelope envelope;
 };
 
 static struct parameter_page panel_previous;
@@ -174,19 +179,13 @@ static void draw_column_frame(unsigned index)
 {
     int x = column_x(index);
     panel_rect(x, COLUMN_TOP, COLUMN_WIDTH, COLUMN_BOTTOM - COLUMN_TOP, column_colors[index]);
-    const struct panel_key *key = &panel_key_sprites[index];
-    int left = x + COLUMN_CENTER + key->x - panel_x;
-    int top = KEY_BASELINE + key->y - panel_y;
-    for (unsigned row = 0; row < key->height; row++)
-        for (unsigned col = 0; col < key->width; col++)
-            cv_pset(left + (int)col, top + (int)row, key->pixels[row * key->width + col]);
 }
 
 static void draw_param_percent(unsigned index, const struct panel_parameter *p)
 {
     int x = column_x(index);
     for (int i = 0; i < BAR_SEGMENTS; i++)
-        panel_rect(x + BAR_LEFT, BAR_BOTTOM - i * BAR_PITCH, BAR_WIDTH, BAR_HEIGHT,
+        panel_rect(x + BAR_LEFT, BAR_BOTTOM - i * 9, BAR_WIDTH, BAR_HEIGHT,
                    i < p->segments ? PANEL_LIT : column_ghosts[index]);
 }
 
@@ -201,8 +200,12 @@ static void draw_destination_line(const char *text, int x)
     panel_text_tracked(&tiny16, text, x, OPTION_BOTTOM, OPTION_LIMIT, PANEL_LEFT, 1, PANEL_INK, tracking);
 }
 
+#include "parameter_graphics.h"
+
 static void draw_param_enum(unsigned index, const struct panel_parameter *p)
 {
+    if (p->wave)
+        draw_wave_icon(column_x(index), p->wave);
     if (p->option_group) {
         int x = column_x(index);
         draw_destination_line(p->option_group, x + 17);
@@ -263,39 +266,77 @@ static int panel_text_equal(const char *a, const char *b)
     return *a == *b;
 }
 
+static void draw_panel_modal(int x, int y, int width, int height, uint16_t paper, uint16_t ink)
+{
+    panel_rect(x, y, width, height, paper);
+    panel_outline(x + 3, y + 3, width - 6, height - 6, ink);
+}
+
 static void draw_algorithm_popup(const struct parameter_page *page)
 {
+    enum { X = 24, Y = 82, WIDTH = 192, HEIGHT = 76,
+           BAR_X = HEADER_CENTER - ((BAR_SEGMENTS - 1) * BAR_PITCH + BAR_HEIGHT) / 2 };
     unsigned mode = page->popup - 1u;
     int value = page->popup_value;
+    int macro = mode >= ALGO_MACRO_1 && mode < ALGO_MOD_WHEEL;
+    unsigned palette = macro ? mode - ALGO_MACRO_1 : 0u;
+    uint16_t paper = macro ? column_colors[palette] : RGB(0, 0, 0);
+    uint16_t ink = macro ? PANEL_INK : RGB(255, 255, 255);
     char text[16];
-    panel_region(48, 93, 144, 54, PANEL_BG);
-    panel_outline(48, 93, 144, 54, PANEL_INK);
-    panel_text(&tiny16, param_global_algorithm_labels[mode], HEADER_CENTER, 110, 132, PANEL_CENTER, 0, PANEL_INK);
+    panel_region(X, Y, WIDTH, HEIGHT, paper);
+    draw_panel_modal(X, Y, WIDTH, HEIGHT, paper, ink);
+    panel_text(&tiny24, param_global_algorithm_labels[mode], HEADER_CENTER,
+               Y + (mode == ALGO_BPM ? 32 : 28), 170, PANEL_CENTER, 0, ink);
     char *end = append_number(text, value, 1);
     append_text(end, mode == ALGO_BPM ? " BPM" : mode == ALGO_MOD_WHEEL ? "/127" : "%");
-    panel_text(&tiny16, text, HEADER_CENTER, 128, 132, PANEL_CENTER, 0, PANEL_INK);
+    panel_text(&tiny16, text, HEADER_CENTER, Y + (mode == ALGO_BPM ? 56 : 49),
+               170, PANEL_CENTER, 0, ink);
     if (mode != ALGO_BPM) {
-        int max = mode == ALGO_MOD_WHEEL ? 127 : 100;
-        int filled = (100 * value + max / 2) / max;
-        panel_rect(70, 135, 100, 5, BATTERY_GHOST);
-        if (filled)
-            panel_rect(70, 135, filled, 5, PANEL_INK);
+        int max = macro ? 100 : 127;
+        int filled = (BAR_SEGMENTS * value + max / 2) / max;
+        uint16_t lit = macro ? PANEL_LIT : ink;
+        uint16_t ghost = macro ? column_ghosts[palette] : RGB(65, 65, 65);
+        for (int i = 0; i < BAR_SEGMENTS; i++)
+            panel_rect(BAR_X + i * BAR_PITCH, Y + 56, BAR_HEIGHT, BAR_WIDTH, i < filled ? lit : ghost);
     }
     panel_flush();
+}
+
+static void draw_envelope_control(unsigned index, const struct panel_parameter *p)
+{
+    if (!p->name)
+        return;
+    int center = column_x(index) + COLUMN_CENTER;
+    int choice = p->type == PANEL_ENUM;
+    panel_text_tracked(&tiny16, p->name, center, choice ? 188 : 196, 51, PANEL_CENTER, 0, PANEL_INK,
+                       panel_text_width(&tiny16, p->name) > 51 ? -2 : 0);
+    panel_text(&tiny16, p->value, center, choice ? 204 : 220, 51, PANEL_CENTER, 0, PANEL_INK);
+    if (choice)
+        panel_text_tracked(&tiny16, p->option, center, 220, 51, PANEL_CENTER, 0, PANEL_INK,
+                           panel_text_width(&tiny16, p->option) > 51 ? -2 : 0);
 }
 
 static void render_parameter_page(const struct parameter_page *page)
 {
     const struct parameter_page *old = &panel_previous;
-    if (!parameter_page_visible || (old->popup && !page->popup) || !panel_text_equal(page->title, old->title)) {
+    int envelope_changed = page->envelope.type &&
+        (memcmp(&page->envelope, &old->envelope, sizeof page->envelope) ||
+         memcmp(page->columns, old->columns, sizeof page->columns));
+    if (!parameter_page_visible || envelope_changed || (old->popup && !page->popup) || !panel_text_equal(page->title, old->title)) {
         panel_region(0, 0, PANEL_WIDTH, PANEL_HEIGHT, PANEL_BG);
         draw_header(page);
         for (unsigned i = 0; i < 4; i++) {
             draw_column_frame(i);
-            draw_param_name(i, &page->columns[i]);
-            draw_param_value(i, &page->columns[i]);
-            draw_param_indicator(i, &page->columns[i]);
+            if (page->envelope.type) {
+                draw_envelope_control(i, &page->columns[i]);
+            } else {
+                draw_param_name(i, &page->columns[i]);
+                draw_param_value(i, &page->columns[i]);
+                draw_param_indicator(i, &page->columns[i]);
+            }
         }
+        if (page->envelope.type)
+            draw_envelope(&page->envelope);
         draw_footer(page);
         panel_flush();
     } else {
@@ -324,7 +365,7 @@ static void render_parameter_page(const struct parameter_page *page)
             panel_text(&tiny16, page->local, LOCAL_X, PATCH_BASELINE, 54, PANEL_RIGHT, 0, PANEL_INK);
             panel_flush();
         }
-        for (unsigned i = 0; i < 4; i++) {
+        for (unsigned i = 0; !page->envelope.type && i < 4; i++) {
             const struct panel_parameter *p = &page->columns[i], *previous = &old->columns[i];
             int x = column_x(i);
             if (p->name != previous->name) {
@@ -341,8 +382,9 @@ static void render_parameter_page(const struct parameter_page *page)
                 panel_flush();
             }
             if (p->option_group != previous->option_group || p->option_name != previous->option_name ||
-                p->segments != previous->segments || p->type != previous->type || !panel_text_equal(p->option, previous->option)) {
-                panel_region(x, INDICATOR_TOP, INDICATOR_WIDTH, COLUMN_BOTTOM - INDICATOR_TOP, column_colors[i]);
+                p->wave != previous->wave || p->segments != previous->segments || p->type != previous->type || !panel_text_equal(p->option, previous->option)) {
+                panel_region(x, INDICATOR_TOP, p->wave || previous->wave ? COLUMN_WIDTH : INDICATOR_WIDTH,
+                             COLUMN_BOTTOM - INDICATOR_TOP, column_colors[i]);
                 draw_param_indicator(i, p);
                 draw_param_name(i, p);
                 panel_flush();
