@@ -670,5 +670,6 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 
 ## Live editor gestures
 
-- [ ] With Live enabled, hold a note and drag cutoff rapidly. Confirm that the FM-1 follows the sweep, settles at the displayed value and returns to the starting value in one Undo.
+- [x] The owner confirmed that live slider auditioning worked on the FM-1.
+- [ ] Hold a note and drag cutoff rapidly. Check that the final device value matches the editor and one Undo restores the starting value.
 - [ ] Turn a hardware knob after the sweep and confirm the editor resumes following device changes.
