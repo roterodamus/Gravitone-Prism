@@ -77,3 +77,37 @@ try {
 }
 console.log("Emulator factory bank upload and exact readback passed");
 console.log("Patch CRC, SysEx, 128 slots, ZIP and self-contained editor scripts passed");
+
+// Exercise the same helpers embedded in the offline editor with a slow transport.
+const {liveEdits, bindRange} = new Script(readFileSync("web/live-edit.js", "utf8") +
+  "\n;({liveEdits, bindRange})").runInNewContext();
+const sent = [], accepted = [], history = [], errors = [];
+const edits = liveEdits(message => errors.push(message));
+let release, value = 0;
+const gate = new Promise(resolve => { release = resolve; });
+const slider = {}, number = {};
+bindRange(slider, number, (v, snapshot) => {
+  if (value === v) return false;
+  if (snapshot) history.push(value);
+  value = v;
+  edits.write(9, async () => { sent.push(v); await gate; return v; }, v => accepted.push(v));
+  return true;
+});
+slider.value = 1; slider.oninput();
+await Promise.resolve();
+for (let i = 2; i <= 100; i++) { slider.value = i; slider.oninput(); }
+slider.onchange();
+assert(edits.owns(9));
+release();
+await edits.flush();
+assert.deepEqual(sent, [1, 100]);
+assert.deepEqual(accepted, [100]);
+assert.deepEqual(history, [0]);
+assert.equal(number.value, 100);
+assert(!edits.owns(9));
+edits.write(1, async () => { throw Error("offline"); }, assert.fail);
+slider.value = 50; slider.onchange();
+await edits.flush();
+assert.deepEqual(errors, ["offline"]);
+assert.deepEqual(history, [0, 100]);
+assert.deepEqual(accepted, [100, 50]);

@@ -12,6 +12,7 @@
   const clone = x => structuredClone(x);
   const command = (id, fn) => el(id).addEventListener("click", () => task(fn));
   const report = text => { el("status").textContent = text; };
+  const edits = liveEdits(report);
   const key = "prism-local-banks-v1";
   let banks = Array.from({length: 4}, empty), bank = 0, slot = 0, dirty = false;
   let draft = init(), undo = [], clipboard = null;
@@ -51,7 +52,7 @@
   async function task(fn) {
     if (busy) return;
     busy = true; disabled();
-    try { await fn(); }
+    try { await edits.flush(); await fn(); }
     catch (error) { report(error.message || String(error)); }
     finally { busy = false; disabled(); }
   }
@@ -125,17 +126,19 @@
     if (/^OSC[123]_MODEL$/.test(p.key) && (el("search").value.trim() || el("group").value.endsWith("SHP")))
       renderParameters();
   }
-  function setParam(p, raw) {
+  function setParam(p, raw, snapshot = true) {
     if (busy || compare || morph) return;
     const v = Math.max(p.min, Math.min(p.max, Math.round(Number(raw) || 0)));
     if (v === (draft.values[p.id] ?? p.default)) return;
-    pushUndo(); assignValue(p, v); dirty = true; changed(p.id, v);
+    if (snapshot) pushUndo();
+    dirty = true; changed(p.id, v);
     if (client && el("live").checked) {
-      const owner = client;
-      owner.set(p.id, v).then(applied => {
-        if (client === owner && !compare && !morph && (draft.values[p.id] ?? p.default) === v) changed(p.id, applied);
-      }).catch(e => report(e.message));
+      const owner = client, target = draft;
+      edits.write(p.id, () => owner.set(p.id, v), applied => {
+        if (client === owner && draft === target && !compare && !morph && (draft.values[p.id] ?? p.default) === v) changed(p.id, applied);
+      });
     }
+    return true;
   }
   function option(value, text) {
     const o = document.createElement("option");
@@ -181,9 +184,9 @@
         for (const node of [slider, number]) {
           node.disabled = Boolean(compare || morph);
           node.min = p.min; node.max = p.max; node.value = value;
-          node.onchange = () => { setParam(p, node.value); number.value = slider.value = draft.values[p.id] ?? p.default; };
         }
-        slider.oninput = () => { number.value = slider.value; };
+        number.onchange = () => { setParam(p, number.value); number.value = slider.value = draft.values[p.id] ?? p.default; };
+        bindRange(slider, number, (value, snapshot) => setParam(p, value, snapshot));
         if (p.unit) number.title = p.unit;
         row.append(label, slider, number);
       }
@@ -361,7 +364,7 @@
             el("performance-" + id).value = v;
             return;
           }
-          if (!compare && !morph) { changed(id, v); dirty = true; }
+          if (!compare && !morph && !edits.owns(id)) { changed(id, v); dirty = true; }
         }
       };
       report("Connected to " + device.name);

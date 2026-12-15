@@ -67,6 +67,8 @@ Turn PRESETS to open the browser and turn again to browse all 128 slots in the b
 
 Hold SAVE to open the editor. K1 changes or appends a character, K2 moves the cursor, and K3 inserts a space clockwise or backspaces counter-clockwise. PRESETS chooses the slot and OCT− or OCT+ changes bank. Tap SAVE to write an empty slot. For an occupied slot, tap SAVE again to confirm or HOME to return to the editor. HOME in the editor cancels. Stop playing before writing a bank.
 
+With Live enabled, drag a slider to audition changes over USB. Undo restores the value before the drag. Offline, the same gesture edits only the local draft.
+
 The Patch Manager can edit a local patch with the FM-1 disconnected. Connect via USB in Chrome or Edge for live editing and bank transfers. Save local slots, exchange JSON or SysEx patches, or download a ZIP backup before replacing device banks.
 
 ## Installation and recovery

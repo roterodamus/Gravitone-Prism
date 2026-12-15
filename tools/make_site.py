@@ -226,7 +226,7 @@ def patch_page():
         "/*PATCH_SCHEMA*/ []": json.dumps(schema, separators=(",", ":")).replace("<", "\\u003c"),
         "/*SCULPT_WASM*/ null": json.dumps(build_sculpt_wasm()),
         "/*SCULPT_SCHEMA*/ []": json.dumps(sculpt_schema),
-        "/*PATCH_APP*/": 'PORT_NAMES.push("gravitone");\n' + (ROOT / "web/patch-manager.js").read_text(encoding="utf-8"),
+        "/*PATCH_APP*/": 'PORT_NAMES.push("gravitone");\n' + (ROOT / "web/live-edit.js").read_text(encoding="utf-8") + (ROOT / "web/patch-manager.js").read_text(encoding="utf-8"),
     }.items():
         template = replace_once(template, key, value)
     return template

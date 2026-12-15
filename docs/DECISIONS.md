@@ -243,3 +243,5 @@
 - Repository layout / Keep current measurements beside the release notes and archive older trials by milestone so historical evidence remains accessible. Use one verification script locally and in CI to prevent test drift.
 
 - Firmware boundaries / Keep MIDI, patch, worker, voice and output implementations in private headers included once in their original order. This retains the device compiler flags and inlining across stages without exporting mutable state.
+
+- Live sliders / Coalesce pending writes by parameter and drain before commands so a slow companion receives the final edit without filling the undo history.
