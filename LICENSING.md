@@ -11,6 +11,6 @@ The OTA adapter in `web/installer-updater.js` remains MPL-2.0. The optional Bank
 
 The stock restore uses a package obtained separately from M-VAVE. The project uses [CoralFlower](https://github.com/FicusFicusov/CoralFlower) and [InfeKt-FM1](https://github.com/j0kerpack/InfeKt-FM1), including the owner's local fork, as design references. See [Copied code](docs/COPIED-CODE.md) for their reuse record.
 
-The parameter panel uses Tiny5 and Bitcount SmallSquares under SIL OFL 1.1. Their text bitmaps and antialiased knob-label sprites carry the same licence. The sources and notices are under `docs/gravitone_ui_assets/fonts/`, and the offline archive includes both notices.
+The parameter panel uses Tiny5 and Bitcount SmallSquares under SIL OFL 1.1. Their text bitmaps and antialiased knob-label sprites carry the same licence. The sources and notices are under `docs/design/gravitone_ui_assets/fonts/`, and the offline archive includes both notices.
 
 The website wordmark uses the unmodified Font Awesome 7 Free Solid webfont (7.3.1) under SIL OFL 1.1. The upstream notice is in `web/fonts/Font-Awesome-LICENSE.txt` and in the offline archive.

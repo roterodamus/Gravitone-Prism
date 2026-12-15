@@ -14,7 +14,7 @@ import wave
 from fm1_companion import INST, PARAMS, PQ_SET
 from profile_m89 import load_patches
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
 out = root / "build/perf-next"
 fields = {p["key"]: p for p in json.loads((root / "web/params.json").read_text())["parameters"]}
 dense = {f"OSC{k}_LEVEL": 72 for k in (1, 2, 3)}

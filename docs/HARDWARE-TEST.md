@@ -20,7 +20,7 @@ Back up the installed firmware's settings with its own tool. Open the extracted 
 
 ## M1
 
-Passed on the owner's `B36014` FM-1. The CPU meter showed 11–44% from one to eight notes. The diagnostic reported core 2 active, zero core failures and zero xruns. See [device measurements](BUDGET.md#m1-device-render-measurements).
+Passed on the owner's `B36014` FM-1. The CPU meter showed 11–44% from one to eight notes. The diagnostic reported core 2 active, zero core failures and zero xruns. See [device measurements](benchmarks/history.md#m1-device-render-measurements).
 
 Flash [the M1 package](../firmware/build/prism-fm1.fwsc) with m-bootloader unchecked. Keep the current bootloader by skipping stock restore. Start with MASTER low when raising resonance or drive. Report the CPU meter and any XRUN warnings.
 
@@ -52,7 +52,7 @@ Use [the M2 offline installer](../build/prism-fm1-m2-offline.zip) with m-bootloa
 
 ## M2.1
 
-The owner confirmed all six checks on the B36014 FM-1. With eight voices requested, triple Supersaw held 4 effective voices at 61% CPU, triple Formant held 5 at 76%, and triple String held 4 at 45%. The diagnostic recorded no crash, core failures or xruns. See [device render measurements](BUDGET.md#m21-device-render-measurements).
+The owner confirmed all six checks on the B36014 FM-1. With eight voices requested, triple Supersaw held 4 effective voices at 61% CPU, triple Formant held 5 at 76%, and triple String held 4 at 45%. The diagnostic recorded no crash, core failures or xruns. See [device render measurements](benchmarks/history.md#m21-device-render-measurements).
 
 Use [the M2.1 offline installer](../build/prism-fm1-m2.1-offline.zip) with m-bootloader unchecked. Set VOICES to 8 for the three audio checks.
 
@@ -65,7 +65,7 @@ Use [the M2.1 offline installer](../build/prism-fm1-m2.1-offline.zip) with m-boo
 
 ## M3
 
-USB smoke test completed on the connected B36014 unit. The device reported six uncoupled voices and two coupled voices with zero xruns and zero core failures. The owner confirmed the panel, sound, and power-cycle checks. [Device timings](BUDGET.md#m3-usb-hardware-smoke-test)
+USB smoke test completed on the connected B36014 unit. The device reported six uncoupled voices and two coupled voices with zero xruns and zero core failures. The owner confirmed the panel, sound, and power-cycle checks. [Device timings](benchmarks/history.md#m3-usb-hardware-smoke-test)
 
 Use [the M3 offline installer](../build/prism-fm1-m3-offline.zip) with **Also install m-bootloader** unchecked. Start with MASTER low when trying new routes and distortion. Send **Report a problem** from the installer after the CPU checks.
 
@@ -81,7 +81,7 @@ Use [the M3 offline installer](../build/prism-fm1-m3-offline.zip) with **Also in
 
 ## M4
 
-The owner confirmed the remaining physical-key and persistence checks. USB MIDI and audio tests verified the M4 build, all 440 live parameters, envelopes, LFOs, matrix curves and VIA, macro assignments, and MIDI aftertouch. The sessions completed with zero xruns or core failures. Live settings were restored and the saved settings file matched its pre-test contents. [Device measurements](BUDGET.md#m4-usb-hardware-smoke-test)
+The owner confirmed the remaining physical-key and persistence checks. USB MIDI and audio tests verified the M4 build, all 440 live parameters, envelopes, LFOs, matrix curves and VIA, macro assignments, and MIDI aftertouch. The sessions completed with zero xruns or core failures. Live settings were restored and the saved settings file matched its pre-test contents. [Device measurements](benchmarks/history.md#m4-usb-hardware-smoke-test)
 
 Use [the M4 offline installer](../build/prism-fm1-m4-offline.zip) with **Also install m-bootloader** unchecked.
 
@@ -99,7 +99,7 @@ Use [the M4 offline installer](../build/prism-fm1-m4-offline.zip) with **Also in
 
 The owner confirmed the remaining M5 checks, including physical SAVE and power-cycle persistence.
 
-USB tests verified the saved M4 patch, FX navigation, effects audio and Spectral switching. The dry polyphony trial logged one xrun as the timing guard reduced the cap to six. With all effects enabled, the cap settled at four with zero additional xruns. Core 2 reported zero failures. All 470 live parameters and the starting page were restored. The saved settings file matched its pre-test contents. [M5 device measurements](BUDGET.md#m5-usb-hardware-test)
+USB tests verified the saved M4 patch, FX navigation, effects audio and Spectral switching. The dry polyphony trial logged one xrun as the timing guard reduced the cap to six. With all effects enabled, the cap settled at four with zero additional xruns. Core 2 reported zero failures. All 470 live parameters and the starting page were restored. The saved settings file matched its pre-test contents. [M5 device measurements](benchmarks/history.md#m5-usb-hardware-test)
 
 Use [the M5 offline installer](../build/prism-fm1-m5-offline.zip) with **Also install m-bootloader** unchecked. Start with MASTER low.
 
@@ -158,7 +158,7 @@ Use [the Gravitone installer](../build/gravitone-m6.1-offline.zip) with **Also i
 
 ## M7 Chords, arpeggiator and global settings
 
-USB follow-up confirmed M7 on the B36014 FM-1. All 511 live parameters and the original preset screen were restored. The saved settings and four banks matched their pre-test bytes. See [device measurements](BUDGET.md#m7-usb-hardware-follow-up).
+USB follow-up confirmed M7 on the B36014 FM-1. All 511 live parameters and the original preset screen were restored. The saved settings and four banks matched their pre-test bytes. See [device measurements](benchmarks/history.md#m7-usb-hardware-follow-up).
 
 Use [the M7 offline installer](../build/gravitone-m7-offline.zip) with **Also install m-bootloader** unchecked.
 
@@ -185,7 +185,7 @@ Use [the M7.1 offline installer](../build/gravitone-m7.1-offline.zip) with **Als
 
 Use [the M8 offline installer](../build/gravitone-m8-offline.zip) with **Also install m-bootloader** unchecked.
 
-USB verified M8 on the B36014 unit. The tests restored all 512 live parameters and the original MACROS page. Saved settings and banks A–D matched their pre-test bytes. See [device measurements](BUDGET.md#m8-usb-hardware-follow-up).
+USB verified M8 on the B36014 unit. The tests restored all 512 live parameters and the original MACROS page. Saved settings and banks A–D matched their pre-test bytes. See [device measurements](benchmarks/history.md#m8-usb-hardware-follow-up).
 
 - [ ] Confirm the splash and Bluetooth keyboard pairing on M8. USB verified the installed build, bank contents, the carried-forward learned CC and all 498 patch parameters recalled from A001 SATCH.
 - [x] Request eight voices on a single sine. The FM-1 held eight voices at 19% CPU with zero xruns. Both render lanes were active.
@@ -235,7 +235,7 @@ Install [M8.4 offline](../build/gravitone-m8.4-offline.zip) with **Also install 
 
 ## M8.5 FM and XMOD
 
-Install [M8.5 offline](../build/gravitone-m8.5-offline.zip) with **Also install m-bootloader** unchecked. The fixture settings and measured capacities are in [BUDGET.md](BUDGET.md#m85-fm-render-profiling-and-capacity).
+Install [M8.5 offline](../build/gravitone-m8.5-offline.zip) with **Also install m-bootloader** unchecked. The fixture settings and measured capacities are in [BUDGET.md](benchmarks/history.md#m85-fm-render-profiling-and-capacity).
 
 - [ ] Install the app-only image and check the Gravitone splash, boot into Unsafe, and bank recall.
 - [x] USB confirmed eight sustained notes with zero new xruns on both six-cell variants.
@@ -245,7 +245,7 @@ Install [M8.5 offline](../build/gravitone-m8.5-offline.zip) with **Also install 
 
 ## M8.6 RAM voice rendering
 
-Install [M8.6 offline](../build/gravitone-m8.6-offline.zip) with **Also install m-bootloader** unchecked. USB verified the following capacities in Unsafe at 44.1 kHz. See the [fixture settings](BUDGET.md#m85-fm-render-profiling-and-capacity).
+Install [M8.6 offline](../build/gravitone-m8.6-offline.zip) with **Also install m-bootloader** unchecked. USB verified the following capacities in Unsafe at 44.1 kHz. See the [fixture settings](benchmarks/history.md#m85-fm-render-profiling-and-capacity).
 
 - [ ] Check the splash and recall a saved patch after installing.
 - [x] Both six-cell patches and the dual-filter FM patch sustained 16 notes with zero xruns on USB.

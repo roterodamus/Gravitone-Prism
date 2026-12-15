@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Gravitone Prism
 
-Gravitone Prism is an original polyphonic synthesizer for the M-VAVE FM-1. The beta includes eight oscillator models, a dual-core voice engine, a ten-slot modulation matrix, chord strum, an arpeggiator, and four patch banks. The offline site includes an installer, editor, patch manager, and emulator. See the [user guide](docs/GUIDE.md) for panel controls and sound design.
+Gravitone Prism is an original polyphonic synthesizer for the M-VAVE FM-1. The beta includes sixteen models on OSC1 and eight each on OSC2 and OSC3, patch sculpting, lower-zone MPE, a dual-core voice engine, a ten-slot modulation matrix, chord strum, an arpeggiator, and four patch banks. The offline site includes an installer, editor, patch manager, and emulator. See the [user guide](docs/GUIDE.md) for panel controls and sound design.
 
 ## Install the beta
 
@@ -16,20 +16,14 @@ From the repository root on Linux x86-64, with Python 3.12+, a C compiler, Pillo
 ```sh
 git submodule update --init --recursive
 sh third_party/fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
-python3 tools/gen_splash.py
-python3 tools/gen_panel_fonts.py
-sh tools/test.sh
-python3 third_party/fm1-base/tools/build.py firmware
-python3 third_party/fm1-base/tools/build.py firmware --web
-node host/test_web.mjs
-python3 tools/make_site.py
+sh tools/verify.sh
 ```
 
 If you already have the reference SDK, use `--only jieli` for setup and set `AC79_SDK` to its checkout before building the device package.
 
 The device package is `firmware/build/gravitone prism.fwsc`. Open `build/site/install/index.html` in Chrome or Edge, or extract `build/gravitone-1.0.0-beta.1-offline.zip` and open the installer inside it. The site also includes the guide, emulator and patch manager. Open the extracted `patches.html` to manage banks offline. See [patch formats](docs/PATCH-FORMAT.md) for interchange and capacity. Serve the site on localhost to run its emulator or companion page.
 
-The host tests also build a standalone WAV renderer. For example, run `firmware/build/host/prism-render chord.wav saw 48 55 60 64`. Use the native renderer for offline WAV captures. The emulator exposes the beta’s eight oscillator models and matches the panel controls.
+The host tests also build a standalone WAV renderer. For example, run `firmware/build/host/prism-render chord.wav saw 48 55 60 64`. Use the native renderer for offline WAV captures. The emulator follows the panel controls. Hold GLO to try Sculpt or open GLO → MIDI to configure expression. See the [documentation index](docs/README.md).
 
 Edit `firmware/engine/params.tsv` and run `python3 tools/gen_params.py` to regenerate the C parameter and knob mapping, website data, and [parameter documentation](docs/PARAMS.md).
 

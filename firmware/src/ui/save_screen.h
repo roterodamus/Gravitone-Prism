@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Geometry follows docs/gravitone_ui_assets/layout.json's Save Patch page. */
+/* Geometry follows docs/design/gravitone_ui_assets/layout.json's Save Patch page. */
 enum {
     SAVE_ROWS = 3, SAVE_TOP = 97, SAVE_DIVIDER_Y = 174, SAVE_SCROLL_SEGMENTS = 15,
     SAVE_NAME_Y = 70, SAVE_NAME_HEIGHT = 22, SAVE_NAME_X = 20, SAVE_NAME_BASELINE = 86,

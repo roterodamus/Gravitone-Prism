@@ -9,7 +9,7 @@ from shutil import copyfile
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "docs/gravitone_ui_assets"
+ASSETS = ROOT / "docs/design/gravitone_ui_assets"
 BUILD = ROOT / "firmware/build"
 
 

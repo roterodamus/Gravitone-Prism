@@ -8,7 +8,7 @@ import sys
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = ROOT / "docs/gravitone_ui_assets/reference"
+REFERENCE = ROOT / "docs/design/gravitone_ui_assets/reference"
 SIZE = 240
 
 

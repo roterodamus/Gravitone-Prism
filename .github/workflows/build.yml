@@ -25,16 +25,8 @@ jobs:
           "$RUNNER_TEMP/prism-emsdk/emsdk" install 6.0.10
           "$RUNNER_TEMP/prism-emsdk/emsdk" activate 6.0.10
           echo "$RUNNER_TEMP/prism-emsdk/upstream/emscripten" >> "$GITHUB_PATH"
-      - name: Test host simulator and companion
-        run: sh tools/test.sh
-      - name: Build the app package and web emulator
-        run: |
-          python3 third_party/fm1-base/tools/build.py firmware
-          python3 third_party/fm1-base/tools/build.py firmware --web
-          node host/test_web.mjs
-          python3 tools/make_site.py
-          node host/test_installer.mjs
-          node host/test_patches.mjs
+      - name: Verify host, firmware and offline site
+        run: sh tools/verify.sh
       - uses: actions/upload-artifact@v4
         with:
           name: gravitone-1.0.0-beta.1

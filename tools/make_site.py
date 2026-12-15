@@ -234,7 +234,7 @@ def patch_page():
 
 def panel_styles():
     css = (ROOT / "web/panel.css").read_text(encoding="utf-8")
-    panel_fonts = ROOT / "docs/gravitone_ui_assets/fonts"
+    panel_fonts = ROOT / "docs/design/gravitone_ui_assets/fonts"
     fonts = (
         (panel_fonts / "Tiny5-Regular.ttf", "font/ttf"),
         (panel_fonts / "Bitcount_SmallSquares.ttf", "font/ttf"),
@@ -308,7 +308,7 @@ def main():
         for name in ("Barlow-OFL.txt", "Terminus-LICENSE.txt"):
             shutil.copy2(BASE / "assets/fonts" / name, site / "licences")
         for name in ("Tiny5_LICENSE.txt", "Bitcount_LICENSE.txt"):
-            shutil.copy2(ROOT / "docs/gravitone_ui_assets/fonts" / name, site / "licences")
+            shutil.copy2(ROOT / "docs/design/gravitone_ui_assets/fonts" / name, site / "licences")
         shutil.copy2(package, site / "firmware/gravitone.fwsc")
         shutil.copy2(FACTORY_BANK, site / "firmware/bank-A.prb")
         (site / "patches/factory").mkdir(parents=True)

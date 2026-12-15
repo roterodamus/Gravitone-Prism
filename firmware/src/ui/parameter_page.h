@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Coordinates and palette follow docs/gravitone_ui_assets/layout.json. */
+/* Coordinates and palette follow docs/design/gravitone_ui_assets/layout.json. */
 enum {
     PANEL_WIDTH = 240, PANEL_HEIGHT = 240,
     COLUMN_LEFT = 10, COLUMN_WIDTH = 55, COLUMN_TOP = 66, COLUMN_BOTTOM = 230,

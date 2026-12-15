@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 from test_audio import fft
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 FLAGS = ("PRISM_M8_TILE_32=1", "PRISM_M8_FILTER_RAMP", "PRISM_M8_PM_2X", "PRISM_M8_HARD_2X")
 
 

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Geometry follows docs/gravitone_ui_assets/layout.json's preset menu. */
+/* Geometry follows docs/design/gravitone_ui_assets/layout.json's preset menu. */
 enum {
     PRESET_ROWS = 5, PRESET_CENTER_ROW = 2,
     PRESET_TOP = 69, PRESET_PITCH = 24, PRESET_TEXT_X = 20, PRESET_TEXT_Y = 16,
