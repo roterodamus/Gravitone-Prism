@@ -69,11 +69,22 @@ static unsigned find_parameter(unsigned id)
     return lo < PARAM_COUNT && param_defs[lo].id == id ? lo : PARAM_COUNT;
 }
 
-static int settings_parameter(unsigned index)
+#include "sculpt.h"
+
+static void patch_decode_values(int32_t *target, const uint8_t *p, unsigned len)
 {
-    return (index >= PARAM_GLOBAL_ACCEL && index <= PARAM_CHORD_LIGHTS) || index == PARAM_CHORD_LAYOUT ||
-        index == PARAM_GLOBAL_ALGORITHM || index == PARAM_CHORD_STRUM || index == PARAM_CHORD_STRUM_SPEED ||
-        (index >= PARAM_GLOBAL_CEILING && index <= PARAM_GLOBAL_PM_PERF);
+    for (unsigned i = 0; i < PARAM_COUNT; i++)
+        if (!settings_parameter(i))
+            target[i] = param_defs[i].def;
+    if (!p)
+        target[PARAM_POLY] = 8;
+    for (unsigned off = PATCH_HEADER; p && off < len - 4u; off += 4) {
+        unsigned param = find_parameter(patch_u16(p + off));
+        int value = (int16_t)patch_u16(p + off + 2);
+        if (param < PARAM_COUNT && !settings_parameter(param) &&
+            (!is_destination(param) || !value || target_index(value) >= 0))
+            target[param] = clamp(value, param_defs[param].min, param_defs[param].max);
+    }
 }
 
 static void patch_apply(int index, const uint8_t *p, unsigned len)
@@ -82,19 +93,7 @@ static void patch_apply(int index, const uint8_t *p, unsigned len)
         p = 0;
     uint32_t lock = plat_lock();
     int octave_before = values[PARAM_OCTAVE];
-    for (unsigned i = 0; i < PARAM_COUNT; i++)
-        if (!settings_parameter(i))
-            values[i] = param_defs[i].def;
-    if (!p)
-        values[PARAM_POLY] = 8;
-    if (p) {
-        for (unsigned off = PATCH_HEADER; off < len - 4u; off += 4) {
-            unsigned param = find_parameter(patch_u16(p + off));
-            int value = (int16_t)patch_u16(p + off + 2);
-            if (param < PARAM_COUNT && !settings_parameter(param) && (!is_destination(param) || !value || target_index(value) >= 0))
-                values[param] = clamp(value, param_defs[param].min, param_defs[param].max);
-        }
-    }
+    patch_decode_values(values, p, len);
     patch_dirty = 1;
     load_cap = PRISM_VOICES;
     for (unsigned lane = 0; lane < 2; lane++)

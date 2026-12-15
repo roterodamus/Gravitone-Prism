@@ -29,7 +29,7 @@ void prism_overlap_voice_begin(struct prism_voice *voices, const struct prism_re
         struct sine_kernel *kernel = &overlap_kernels[slot];
         if (v->stage == PRISM_RELEASE && v->release_step == 0.0f)
             v->release_step = v->env * p->release;
-        float tuning = p->tune * pitch_ratio(v->cents / 1200.0f);
+        float tuning = voice_tuning(v, p);
         float note = glide_pitch(v, p, 0);
         float pitch = tuning * pitch_ratio((note - 69.0f) / 12.0f);
         filter_reset(&v->filters[0], &p->filter[0]);

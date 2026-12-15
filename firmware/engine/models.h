@@ -57,7 +57,12 @@ static inline uint32_t phase_word(float phase)
 
 static int8_t morph_tables[2][8][128];
 enum { FORMANT_SINE_SIZE = 1024 };
+#if PRISM_TRIAL_FORMANT_FLOAT
+/* The table keeps integer-valued samples so interpolation rounds as before. */
+static float formant_sine[FORMANT_SINE_SIZE];
+#else
 static int16_t formant_sine[FORMANT_SINE_SIZE];
+#endif
 
 static inline float wrap_turn(float phase)
 {

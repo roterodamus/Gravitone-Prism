@@ -28,6 +28,24 @@ def main(executable, overlap_trial=False):
 
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
+        for voices in (7, 8):
+            prefix = ["wait 710", *parameters({"POLY": 8, "GLOBAL_GUARD": "UNSAFE"}), "wait 90",
+                      "usbwav take.wav"]
+            for note in range(48, 48 + voices):
+                prefix += [f"midi USB 90 {note:02x} 64", "wait 12"]
+            reference = None
+            for fail in (False, True):
+                script = prefix + (["expect worker_fail_once 1"] if fail else [])
+                script += ["wait 100", f"expect worker_replays {int(fail)}",
+                           f"expect voices {voices}", "expect deadline_misses 0", "usbwavstop"]
+                fixture = folder / "dry-replay.txt"
+                fixture.write_text("\n".join(script) + "\n")
+                result = subprocess.run([executable, fixture, folder], cwd=folder, capture_output=True, text=True)
+                assert result.returncode == 0, result.stdout + result.stderr
+                pcm = (folder / "take.wav").read_bytes()
+                if fail:
+                    assert pcm == reference, voices
+                reference = pcm
         for rate in range(2):
             settings = {"GLOBAL_RATE": rate, "GLOBAL_GUARD": "UNSAFE", "POLY": 8,
                         "OSC1_MODEL": "STRING", "OSC1_P1": 60, "F1_MODEL": "COMB", "CUTOFF": 52}

@@ -182,11 +182,13 @@ void app_say(const char *title, const char *value)
 static void say_presets(void);
 static void say_save(void);
 
-enum { SETTINGS_MIDI, SETTINGS_PERFORMANCE, SETTINGS_ABOUT, SETTINGS_DIAGNOSTICS, SETTINGS_COUNT };
-static const char *const settings_titles[] = {"MIDI", "DEVICE", "ABOUT", "DIAGNOSTICS"};
+#include "sculpt_screen.h"
+
+enum { SETTINGS_MIDI, SETTINGS_PERFORMANCE, SETTINGS_ABOUT, SETTINGS_DIAGNOSTICS, SETTINGS_SCULPT, SETTINGS_COUNT };
+static const char *const settings_titles[] = {"MIDI", "DEVICE", "ABOUT", "DIAGNOSTICS", "SCULPT"};
 
 static const unsigned settings_midi[] = {
-    PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_VELOCITY,
+    PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_VELOCITY, PARAM_GLOBAL_MPE, PARAM_GLOBAL_MPE_RANGE,
 };
 static const unsigned settings_performance[] = {
     PARAM_GLOBAL_ALGORITHM, PARAM_GLOBAL_CEILING, PARAM_GLOBAL_RATE, PARAM_GLOBAL_QUALITY, PARAM_GLOBAL_GUARD, PARAM_GLOBAL_FX_PERF,
@@ -208,6 +210,10 @@ static unsigned settings_rows(const unsigned **rows)
 static void say_settings(void)
 {
     char text[64];
+    if (prism_ui.global_at == SETTINGS_SCULPT) {
+        sculpt_announce();
+        return;
+    }
     if (prism_ui.ble_page) {
         char name[21];
         if (prism_ui.ble_code >= 0)
@@ -1148,12 +1154,14 @@ static void settings_input(uint32_t pressed)
     int32_t select = plat_enc(EN_SELECT);
     int32_t position = plat_enc(EN_K1);
     int32_t edit = plat_enc(EN_K2);
+    int32_t target = plat_enc(EN_K3);
     /* Settings owns the encoders so unused turns cannot spill into patch edits. */
     for (unsigned i = 0; i < NE; i++)
-        if (i != EN_SELECT && i != EN_K1 && i != EN_K2)
+        if (i != EN_SELECT && i != EN_K1 && i != EN_K2 && i != EN_K3)
             plat_enc((int)i);
 
     if (pressed & ((1u << B_HOME) | (1u << B_GLO))) {
+        sculpt_cancel();
         prism_ui.home_pending = prism_ui.save_pending = 0;
         if (prism_ui.ble_page)
             settings_bluetooth(0);
@@ -1175,8 +1183,14 @@ static void settings_input(uint32_t pressed)
         }
         return;
     }
-    if (select)
+    if (select) {
+        sculpt_cancel();
         open_global((unsigned)((prism_ui.global_at + select % SETTINGS_COUNT + SETTINGS_COUNT) % SETTINGS_COUNT));
+    }
+    if (prism_ui.global_at == SETTINGS_SCULPT) {
+        sculpt_input(position, edit, target, pressed);
+        return;
+    }
 
     const unsigned *rows;
     unsigned count = settings_rows(&rows);
@@ -1874,6 +1888,11 @@ int app_expect(const char *what, int *got)
         *got = prism_ui.save_menu && prism_ui.save_confirm;
     } else if (!strcmp(what, "save_target")) {
         *got = prism_ui.save_menu ? (int)prism_ui.save_target : -1;
+    } else if (!strcmp(what, "deadline_misses")) {
+        *got = (int)test_deadline_misses;
+    } else if (!strcmp(what, "late_at_seven") || !strcmp(what, "late_at_eight")) {
+        test_late_copies = !strcmp(what, "late_at_seven") ? 7u : 8u;
+        *got = 1;
     } else if (!strcmp(what, "worker_fail_once")) {
         fail_worker_once = 1;
         *got = 1;

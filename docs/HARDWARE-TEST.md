@@ -633,3 +633,37 @@ The [M8.9.22 offline installer](../build/gravitone-m8.9.22-offline.zip) packages
 
 - [x] Measure Feedback Sine with six notes and XMOD 35, and A049 at four notes, at Full 44.1 kHz. Verify zero xruns and worker failures during holds and replacements.
 - [x] Repeat the dry Feedback Sine and Pulse Divider, A050 and D127 controls. Verify saved settings and all banks byte for byte after restoring live parameters.
+
+## Triple FM 2OP, Formant and String A/B
+
+Use the [baseline app package](<../build/heavy-unison/baseline/firmware/build/gravitone prism.fwsc>) and the [trial offline installer](../build/heavy-unison/gravitone-heavy-unison-trial-offline.zip). Leave the optional bootloader and factory preset actions unchecked.
+
+- [ ] Use Full 44.1 kHz, Unsafe, six requested voices, ceiling six, and USB audio. Use Inline FX first, then repeat with Pipeline.
+- [ ] Start from INIT. Set all three oscillators to FM 2OP, with level 45 and P1/P2 at 58/72. Use dry single Moog, cutoff 83, resonance 75, drive 25, attack 0 and sustain 100.
+- [ ] Hold MIDI notes 48, 59, 52, 55, 62 and 65, then replace them with the same notes one octave up. Repeat at 3× unison using the first two notes, detune 18, spread 60 and phase 100.
+- [ ] Repeat the two loads with all three oscillators set to Formant, then all three set to String. Keep the remaining patch values matched.
+- [ ] For each model and load, record baseline and trial EFFECTIVE VOICES, sounding notes and copies, CPU meter, held and replacement ticks, xruns, and worker failures. Run three paired repetitions. If six copies drop, record the highest clean lower count separately.
+
+The brief Inline smoke test below used two notes at 3× unison. CPU load is calculated from held ticks over the 139,320-tick audio deadline. The panel meter is a separate reading for the checklist.
+
+| Triple model | Effective voice slots after replacement, baseline → trial | Sounding notes/copies after replacement | Held deadline load |
+| --- | ---: | ---: | ---: |
+| FM 2OP | 5 → 6 | 2/5 → 2/6 | 81% → 47% |
+| Formant | 6 → 6 | 2/6 → 2/6 | 61% → 60% |
+| String | 6 → 6 | 2/6 → 2/6 | 41% → 41% |
+
+All six smoke fixtures recorded zero new xruns and zero worker failures on both builds. See [the full held and replacement timings](BUDGET.md#brief-fm-1-comparison).
+
+## M8 dry deadline and renderer trials
+
+- [x] At Full 44.1 kHz with Pipeline and USB audio active, ramp INIT and a dry Saw/Tri/Pulse patch to seven and eight notes. Play a second eight-note burst and check the diagnostic for all sounding notes, zero new xruns, and zero worker failures.
+- [x] Compare the 16- and 32-frame oscillator tiles on six held triple-Formant notes with Inline output. Three paired windows were clean. The third pair cost more with 32 frames, so the 16-frame tile remains selected.
+- [ ] Use `PYTHONPATH=host:third_party/fm1-base/tools python3 host/test_device_deadline.py` to repeat the brief dry regression after future changes. [Results and fixture settings](BUDGET.md#m8-oscillator-tiles-cutoff-ramps-and-2-trials)
+
+## Patch sculpting and lower-zone MPE
+
+- [ ] Randomize at zero and high depth in the browser and on the panel. Confirm zero is unchanged and the estimated voice budget holds at high depth.
+- [ ] Mutate both ways and listen for small changes while oscillator models and routing stay as selected.
+- [ ] Edit without saving, compare A/B in each editor, and return to the original unsaved edit. Verify the stored slot still contains B.
+- [ ] Morph between two named patches in each editor. Check both endpoints and the enum change at 50%, then save and recall the applied blend.
+- [ ] Play two independently expressive notes from a lower-zone controller. Check member bend, pressure, and slide, then master sustain, channel reuse, and MPE Off.

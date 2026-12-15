@@ -92,3 +92,18 @@ Switch on the emulator, select **Load factory presets**, and confirm to replace 
 MASTER sets the speaker and headphone level. USB recordings use the synth output at unity gain, so you can turn down the FM-1 while recording. Patch LEVEL and the effects still shape the recorded signal.
 
 On the PITCH BEND page in the Voice section, K1 sets the downward range and K2 sets the upward range in semitones. Each direction covers up to two octaves. Set either to zero to disable bending in that direction. SAVE stores both with the patch. Existing patches start at −2 and +2 semitones. BEND remains available separately as a modulation source.
+
+## Sculpt a patch
+
+Use the Patch Manager's sculpt controls or turn SELECT to **Sculpt** under GLO on the FM-1. On the device, K1 chooses the tool and PLAY runs it. K2 sets Randomize depth or the active Morph amount.
+
+- **Randomize** changes the current sound within a curated range. At 70% depth and above it may change one enabled oscillator model. Zero depth leaves the patch as it was.
+- **Mutate** makes small changes to the current models. Both tools keep the starting patch's estimated voice budget. Heavy or restricted patches may yield fewer available edits. The runtime load guard still applies.
+- **Compare A/B** switches between the unsaved edit and the saved slot. Toggle back to recover the edit exactly. In the Patch Manager, turn on Live edit before comparing if you want to hear both sides through the FM-1.
+- **Morph** blends from the current edit to a selected bank slot. On the FM-1, K3 selects the slot, OCT−/OCT+ choose the bank, and PLAY starts the preview. At 50%, enums and discrete choices switch to the target together. Continuous knobs interpolate over the entire range. Press PLAY again on the device or Apply blend in the Patch Manager to keep the result as an edit. HOME on the device and Cancel in the browser discard the preview. Store or SAVE writes the resulting sound as an ordinary patch.
+
+## Play with MPE
+
+Under GLO → MIDI, set **MPE** to **Lower**. Configure the controller for a fixed lower zone with channel 1 as master and channels 2–16 as members. **MPE Bend** sets the symmetric member bend range and starts at 48 semitones. SAVE under GLO keeps both settings. The master wheel continues to use the patch's pitch-bend ranges.
+
+Use **NOTE BEND**, **NOTE PRESS**, or **NOTE SLIDE** as matrix Source or Via. Member Channel Pressure drives NOTE PRESS and member CC74 drives NOTE SLIDE. Master sustain and panic act on the zone. Arpeggiated notes follow master expression. Choose **Off** to return to the ordinary MIDI channel setting. Configure the zone and bend range on the controller and FM-1 directly.

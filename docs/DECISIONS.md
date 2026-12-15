@@ -225,3 +225,15 @@
 - Panel / Keep the knob positions mapped to four color columns and reclaim their header space for higher value readouts and waveform icons. Preview the programmed envelope over the full column width on envelope pages. Time the CPU warning independently of the diagnostics counter.
 
 - Patch headers / Display bank slots as 000–127 on parameter pages so the header matches the preset browser and save screen. The previous one-based header showed a different slot number for the same patch.
+
+- Heavy oscillator trials / Keep the triple FM 2OP loop, integer-valued float Formant table, triple String dispatch and unison preparation in diagnostic builds. Their combined host render matches USB PCM and costs less at six copies. Keep release selection off until the matched FM-1 gate passes.
+- Heavy oscillator trials / Reject storing the detune ratio in a conditionally compiled voice field. The app and synth were compiled with different defines and read different voice layouts, dropping the simulator load from six copies to two. Reuse the existing field with a consistent layout instead.
+- Heavy oscillator trials / Reject replacing detuned or randomized unison phases with offsets from a single accumulator. An equal-increment, fixed-offset probe differed at 423,397 of 441,000 phase samples, with a −105.6 dBFS peak sine residual. Independent float rounding and wrap also affect detuned feedback. The equal-state zero-detune prototype remains open.
+
+- M8 backlog / Keep 16-frame oscillator tiles. The 32-frame trial nulled exactly and reduced native cycles, but one of the three matched FM-1 pairs was slower.
+- M8 backlog / Keep the existing dynamic filter cadence. The envelope coefficient ramp cost about 15% more total host cycles and exceeded the default null threshold.
+- M8 backlog / Keep phase FM and Hard distortion 2× as diagnostic trials. Each missed the 3 dB spectral improvement at one test pitch, and both added work in their own measured stage. No public setting or default changes until a quality and device-budget gate passes.
+- M8 backlog / Preserve the six-voice default, eight-voice public ceiling and block guard. Current dry hardware bursts held eight cleanly, and the historical data only establishes a deadline miss followed by backoff. Avoid changing admission or voice initialization without a repeatable current failure.
+
+- Sculpting / Use one native and browser core for seeded edits, interpolation, and the estimated voice budget. Keep previews in RAM and save the applied sound in the existing patch format.
+- MIDI expression / Add a manually configured fixed lower zone with three appended matrix sources. Reuse the per-voice modulation pass and keep legacy global expression when MPE is Off.

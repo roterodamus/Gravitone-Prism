@@ -14,7 +14,9 @@
   const report = text => { el("status").textContent = text; };
   const key = "prism-local-banks-v1";
   let banks = Array.from({length: 4}, empty), bank = 0, slot = 0, dirty = false;
-  let draft = init(), compare = init(), undo = [], clipboard = null;
+  let draft = init(), undo = [], clipboard = null;
+  let compare = null, morph = null, sculptModule = null;
+  const devicePerformance = new Map();
   let client = null, candidates = [], epoch = 0, busy = false, waitingFile, updating = false;
   try {
     const saved = JSON.parse(localStorage.getItem(key) || "null");
@@ -33,7 +35,18 @@
     el("connect").disabled = busy;
     el("device").disabled = busy;
     el("live").disabled = !client || busy;
-    ["import", "store", "copy", "paste", "clear"].forEach(id => { el(id).disabled = busy; });
+    const preview = Boolean(compare || morph);
+    ["import", "store", "copy", "paste", "clear", "init", "randomize", "mutate", "undo"].forEach(id => {
+      el(id).disabled = busy || preview;
+    });
+    for (const id of ["name", "tags", "rating", "published", "audition", "current", "send-slot"])
+      el(id).disabled ||= preview;
+    for (const id of ["name", "tags", "rating", "published"]) el(id).disabled = busy || preview;
+    el("morph").disabled = busy || preview;
+    el("compare").disabled = busy || Boolean(morph);
+    el("live").disabled ||= preview;
+    el("connect").disabled ||= preview;
+    el("device").disabled ||= preview;
   }
   async function task(fn) {
     if (busy) return;
@@ -43,6 +56,7 @@
     finally { busy = false; disabled(); }
   }
   function acceptDiscard() {
+    if (compare || morph) return false;
     return !dirty || confirm("Discard unsaved changes to the current edit?");
   }
   function pushUndo() {
@@ -92,7 +106,9 @@
   function select(b, i) {
     bank = b; slot = i;
     draft = clone(banks[b][i] || init());
-    compare = clone(draft); undo = []; dirty = false;
+    compare = null; morph = null; undo = []; dirty = false;
+    el("compare").setAttribute("aria-pressed", "false");
+    el("morph-controls").hidden = true;
     renderBanks(); renderEditor();
   }
   function assignValue(p, v) {
@@ -110,14 +126,14 @@
       renderParameters();
   }
   function setParam(p, raw) {
-    if (busy) return;
+    if (busy || compare || morph) return;
     const v = Math.max(p.min, Math.min(p.max, Math.round(Number(raw) || 0)));
     if (v === (draft.values[p.id] ?? p.default)) return;
     pushUndo(); assignValue(p, v); dirty = true; changed(p.id, v);
     if (client && el("live").checked) {
       const owner = client;
       owner.set(p.id, v).then(applied => {
-        if (client === owner && (draft.values[p.id] ?? p.default) === v) changed(p.id, applied);
+        if (client === owner && !compare && !morph && (draft.values[p.id] ?? p.default) === v) changed(p.id, applied);
       }).catch(e => report(e.message));
     }
   }
@@ -127,6 +143,7 @@
     return o;
   }
   function renderParameters() {
+    const shown = compare || morph?.blend || draft;
     const query = el("search").value.toLowerCase().trim();
     const group = el("group").value, list = document.createDocumentFragment();
     for (const p of prismParameterRows) {
@@ -134,7 +151,7 @@
       const shape = /^(OSC[123])_(WIDTH|P[123])$/.exec(p.key);
       if (shape) {
         const model = prismParameterRows.find(row => row.key === shape[1] + "_MODEL");
-        const selected = model.enum[(draft.values[model.id] ?? model.default) - model.min];
+        const selected = model.enum[(shown.values[model.id] ?? model.default) - model.min];
         const pulse = selected === "PULSE";
         name = model.shape_labels?.[selected]?.[Number(shape[2][1]) - 1] ?? name;
         if (name === "-") continue;
@@ -144,10 +161,11 @@
       const row = document.createElement("div"), label = document.createElement("label");
       row.className = "param"; label.htmlFor = "p-" + p.id;
       label.textContent = query ? p.group + " · " + name : name;
-      const value = draft.values[p.id] ?? p.default;
+      const value = shown.values[p.id] ?? p.default;
       if (p.enum.length || p.key.endsWith("_DEST")) {
         const input = document.createElement("select");
         input.id = label.htmlFor;
+        input.disabled = Boolean(compare || morph);
         if (p.enum.length) p.enum.forEach((item, i) => input.append(option(i + p.min, item)));
         else {
           input.append(option(0, "OFF"));
@@ -161,6 +179,7 @@
         number.type = "number"; number.id = label.htmlFor;
         slider.setAttribute("aria-label", `${p.group} ${p.name}`);
         for (const node of [slider, number]) {
+          node.disabled = Boolean(compare || morph);
           node.min = p.min; node.max = p.max; node.value = value;
           node.onchange = () => { setParam(p, node.value); number.value = slider.value = draft.values[p.id] ?? p.default; };
         }
@@ -174,10 +193,11 @@
   }
   function renderEditor() {
     el("edit-title").textContent = "Patch editor · " + slotName();
-    el("name").value = draft.name;
-    el("tags").value = draft.tags.join(", ");
-    el("rating").value = draft.rating;
-    el("published").checked = draft.published;
+    const shown = compare || morph?.blend || draft;
+    el("name").value = shown.name;
+    el("tags").value = shown.tags.join(", ");
+    el("rating").value = shown.rating;
+    el("published").checked = shown.published;
     renderParameters();
   }
   function draftFrom(p) {
@@ -186,13 +206,16 @@
     dirty = true;
     renderEditor();
   }
-  async function audition() {
+  async function audition(patch = draft) {
     if (!client) return;
-    const wanted = new Map(prismParameterRows.map(p => [p.id, draft.values[p.id] ?? p.default]));
+    const wanted = new Map(prismParameterRows.map(p => [p.id, patch.values[p.id] ?? p.default]));
     const live = await client.get(patchIds);
     updating = true;
     try {
-      for (const [id, value] of wanted) if (live.get(id) !== value) assignValue(schema.get(id), await client.set(id, value));
+      for (const [id, value] of wanted) if (live.get(id) !== value) {
+        const applied = await client.set(id, value);
+        if (patch === draft) assignValue(schema.get(id), applied);
+      }
     } finally { updating = false; }
     renderParameters();
     report("Live sound updated");
@@ -320,22 +343,25 @@
           try {
             const applied = await link.set(p.id, Number(input.value));
             perf.set(p.id, applied);
+            devicePerformance.set(p.id, applied);
           } finally { input.value = perf.get(p.id); }
         });
         controls.append(label);
       }
       el("performance").hidden = !perf.size;
+      devicePerformance.clear();
+      for (const [id, value] of perf) devicePerformance.set(id, value);
       client = link;
       const generation = ++epoch;
       link.onchange = (id, v) => {
         if (client === link && generation === epoch && el("live").checked && !updating) {
           if (perf.has(id)) {
             perf.set(id, v);
+            devicePerformance.set(id, v);
             el("performance-" + id).value = v;
             return;
           }
-          changed(id, v);
-          dirty = true;
+          if (!compare && !morph) { changed(id, v); dirty = true; }
         }
       };
       report("Connected to " + device.name);
@@ -357,17 +383,35 @@
     const read = await client.read(file.index);
     if (read.length !== bytes.length || read.some((x, i) => x !== bytes[i])) throw new Error("Bank readback differs");
   }
-  function mutate(full) {
-    const p = clone(draft);
-    const candidates = prismParameterRows.filter(x => x.mod && x.enum.length === 0 && !x.key.endsWith("_DEST"));
-    for (const x of candidates) {
-      if (Math.random() >= (full ? .24 : .12)) continue;
-      const base = p.values[x.id] ?? x.default;
-      const v = full ? Math.round(x.min + Math.random() * (x.max - x.min))
-        : Math.round(base + (Math.random() - .5) * .20 * (x.max - x.min));
-      p.values[x.id] = Math.max(x.min, Math.min(x.max, v));
+  async function sculptPatch(operation, depth, a, b = a) {
+    if (!sculptModule) {
+      const bytes = Uint8Array.from(atob(sculptWasm), ch => ch.charCodeAt(0));
+      sculptModule = (await WebAssembly.instantiate(bytes, {})).instance.exports;
+      sculptModule._initialize();
     }
-    draftFrom(p);
+    const { memory, sculpt_buffer, sculpt_run } = sculptModule;
+    const buffer = index => new Int32Array(memory.buffer, sculpt_buffer(index), sculptSchema.length);
+    for (const [index, endpoint] of [a, b].entries()) {
+      buffer(index).set(sculptSchema.map(([id, fallback]) =>
+        devicePerformance.get(id) ?? endpoint.values[id] ?? fallback));
+    }
+    const seed = Math.floor(Math.random() * 0x100000000);
+    if (!sculpt_run(operation, depth, seed)) throw new Error("No edit retained the starting voice budget");
+    const result = {};
+    const values = buffer(2);
+    sculptSchema.forEach(([id, fallback], i) => {
+      if (schema.has(id) && patchIds.includes(id) && values[i] !== fallback) result[id] = values[i];
+    });
+    return {...clone(a), values: result};
+  }
+  async function morphPreview() {
+    if (!morph) return;
+    const target = Number(el("morph-target").value);
+    const b = banks[Math.floor(target / patchSlots)][target % patchSlots] || init();
+    morph.blend = await sculptPatch(2, Number(el("morph-amount").value), morph.a, b);
+    if (el("live").checked) await audition(morph.blend);
+    renderEditor();
+    report(`Morph ${el("morph-amount").value}% · ${b.name}`);
   }
   for (const g of groups) el("group").append(option(g, g));
   el("group").value = "OSC 1";
@@ -406,10 +450,44 @@
     banks[bank][slot] = null; saveLocal(); select(bank, slot); report("Cleared " + slotName());
   });
   command("init", async () => { draftFrom(init()); if (el("live").checked) await audition(); });
-  command("randomize", async () => { mutate(true); if (el("live").checked) await audition(); });
-  command("mutate", async () => { mutate(false); if (el("live").checked) await audition(); });
+  for (const [operation, id] of ["randomize", "mutate"].entries()) command(id, async () => {
+    const next = await sculptPatch(operation, Number(el("random-depth").value), draft);
+    if (JSON.stringify(next.values) !== JSON.stringify(draft.values)) draftFrom(next);
+    if (el("live").checked) await audition();
+  });
   command("undo", async () => { if (undo.length) {draft = undo.pop(); dirty = true; renderEditor(); if (el("live").checked) await audition();} });
-  command("compare", async () => { [draft, compare] = [compare, draft]; dirty = true; renderEditor(); if (el("live").checked) await audition(); });
+  command("compare", async () => {
+    compare = compare ? null : clone(banks[bank][slot] || init());
+    el("compare").setAttribute("aria-pressed", Boolean(compare));
+    if (el("live").checked) await audition(compare || draft);
+    renderEditor();
+    report(compare ? "B · Stored sound. Toggle to return to the edit." : "A · Current edit");
+  });
+  command("morph", async () => {
+    const choices = [];
+    banks.forEach((slots, b) => slots.forEach((p, i) => {
+      if (p) choices.push(option(b * patchSlots + i, `${slotName(b, i)} ${p.name}`));
+    }));
+    if (!choices.length) choices.push(option(bank * patchSlots + slot, "INIT"));
+    el("morph-target").replaceChildren(...choices);
+    el("morph-amount").value = 0;
+    morph = {a: clone(draft), blend: clone(draft)};
+    el("morph-controls").hidden = false;
+    await morphPreview();
+  });
+  for (const id of ["morph-target", "morph-amount"])
+    el(id).onchange = () => task(morphPreview);
+  command("morph-apply", async () => {
+    await morphPreview();
+    draftFrom(morph.blend);
+    morph = null; el("morph-controls").hidden = true;
+    renderEditor();
+  });
+  command("morph-cancel", async () => {
+    morph = null; el("morph-controls").hidden = true;
+    renderEditor();
+    if (el("live").checked) await audition();
+  });
   command("current", async () => {
     const vals = await client.get(patchIds);
     draftFrom({...draft, values: Object.fromEntries(vals)});

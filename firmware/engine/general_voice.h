@@ -28,6 +28,12 @@ enum prism_block_path prism_block_path(const struct prism_render_params *p, cons
                 (v->osc[k].wave && v->osc[k].wave != p->waves[k])))
                 return PRISM_BLOCK_GENERAL;
     }
+#if PRISM_TRIAL_TRIPLE_FM
+    if (v && !p->coupled && p->route == PRISM_SINGLE && p->enabled == 7u &&
+        !p->noise_level && !p->ring_level &&
+        v->osc[0].wave == PRISM_FM && v->osc[1].wave == PRISM_FM && v->osc[2].wave == PRISM_FM)
+        return PRISM_BLOCK_TRIPLE_FM;
+#endif
     if (!p->coupled && p->route == PRISM_STEREO) {
         /* Basic stereo voices already have a dedicated RAM kernel. */
         if (p->noise_level || p->filter[0].model >= PRISM_VOWEL || p->filter[1].model >= PRISM_VOWEL ||
@@ -120,6 +126,12 @@ static inline __attribute__((always_inline)) unsigned render_general(
         for (unsigned k = 0; k < PRISM_OSCS; k++)
             if (p->enabled & (1u << k))
                 oscillators[oscillator_count++] = (unsigned char)k;
+#if PRISM_TRIAL_TRIPLE_FM
+    float fm_high[PRISM_OSCS];
+    if (path == PRISM_BLOCK_TRIPLE_FM)
+        for (unsigned k = 0; k < PRISM_OSCS; k++)
+            fm_high[k] = bounded((0.20f - f[k].dt) * 9.0f, 0.0f, 1.0f);
+#endif
     unsigned osc_end = !path || path == PRISM_BLOCK_MIXED ? PRISM_OSCS : oscillator_count;
     int general_route = !path || path == PRISM_BLOCK_MIXED;
     int route = path == PRISM_BLOCK_DELAY ? PRISM_SINGLE
@@ -139,6 +151,9 @@ static inline __attribute__((always_inline)) unsigned render_general(
         steady = v->amp_env.value == p->amp_adsr.sustain && v->amp_env.output == output && v->env == output;
     }
     float amplitude = v->env * v->velocity * v->group_gain;
+#if PRISM_TRIAL_LOCAL_PAN
+    const float pan_l = v->pan_l, pan_r = v->pan_r;
+#endif
     int noise_on = p->noise_level > 0.0f || (p->source_mask & (1u << PRISM_SRC_NOISE));
     int ring_on = p->ring_level > 0.0f || (p->source_mask & (1u << PRISM_SRC_RING));
     if (p->filter_env)
@@ -157,6 +172,12 @@ static inline __attribute__((always_inline)) unsigned render_general(
     int single_sends = path == PRISM_BLOCK_MIXED && !p->pm_options &&
         p->mod_osc[0] == 1u && p->mod_osc[1] == 1u && p->mod_osc[2] == 1u;
 #endif
+#ifdef PRISM_M8_FILTER_RAMP
+    struct filter_ramp env_ramp = {0};
+    int smooth_env = route == PRISM_SINGLE && (dynamic & 1u) &&
+        filter[0].env_amt != 0.0f && !filter[0].fm_src && !filter[0].drift &&
+        (filter[0].model == PRISM_MOOG || filter[0].model == PRISM_BIQUAD);
+#endif
     unsigned i = 0;
     for (; i < frames; i++) {
         if (v->stage == PRISM_IDLE && tail == 0.0f)
@@ -172,6 +193,18 @@ static inline __attribute__((always_inline)) unsigned render_general(
                     if (p->enabled & (1u << k))
                         voice_pitch(&f[k], v, p, k, pitch);
             }
+#if PRISM_TRIAL_TRIPLE_FM
+            if (path == PRISM_BLOCK_TRIPLE_FM) {
+                for (unsigned k = 0; k < PRISM_OSCS; k++) {
+                    struct prism_osc *osc = &v->osc[k];
+                    float phase = osc->phase;
+                    float y = fm_model_sample(&osc->state, &f[k], phase, fm_high[k], f[k].fm_step);
+                    phase += f[k].dt;
+                    osc->phase = phase >= 1.0f ? phase - 1.0f : phase;
+                    signal += p->levels[k] * model_remove_dc(osc, y, 1);
+                }
+            } else
+#endif
             for (unsigned osc = 0; osc < osc_end; osc++) {
                 unsigned k = path && path != PRISM_BLOCK_MIXED ? oscillators[osc] : osc;
                 if (path || (p->enabled & (1u << k))) {
@@ -235,11 +268,28 @@ static inline __attribute__((always_inline)) unsigned render_general(
                     if (dynamic & (1u << k)) {
                         int measure_fm = clock && base->fm_src && !(i & 31u);
                         uint32_t fm_start = measure_fm ? clock() : 0;
+#ifdef PRISM_M8_FILTER_RAMP
+                        struct prism_filter before;
+                        if (smooth_env)
+                            before = filter[k];
+#endif
                         filter_update(&filter[k], &v->filters[k], base, v->pitch_note,
                             p->filter_env_source[k] >= 2 ? v->extra_env[p->filter_env_source[k] - 2]
                             : p->filter_env_source[k] ? v->env
                             : p->filter_adsr.extended ? v->filter_env.output : v->filter_env.value,
                             v->previous[base->fm_src], p->drift * v->drift[k]);
+#ifdef PRISM_M8_FILTER_RAMP
+                        if (smooth_env) {
+                            unsigned length = frames - i < 16u ? frames - i : 16u;
+                            float step = 1.0f / (float)length;
+                            env_ramp.g[0] = (filter[k].g[0] - before.g[0]) * step;
+                            env_ramp.pole = (filter[k].pole - before.pole) * step;
+                            env_ramp.feedback_gain = (filter[k].feedback_gain - before.feedback_gain) * step;
+                            filter[k].g[0] = before.g[0];
+                            filter[k].pole = before.pole;
+                            filter[k].feedback_gain = before.feedback_gain;
+                        }
+#endif
 #if PRISM_PERF_DIODE
                         if (diode_pair && k == 0)
                             diode_retune(&diode, &filter[0]);
@@ -251,6 +301,13 @@ static inline __attribute__((always_inline)) unsigned render_general(
                     }
                 }
             }
+#ifdef PRISM_M8_FILTER_RAMP
+            if (smooth_env) {
+                filter[0].g[0] += env_ramp.g[0];
+                filter[0].pole += env_ramp.pole;
+                filter[0].feedback_gain += env_ramp.feedback_gain;
+            }
+#endif
             if (sliding)
                 for (unsigned k = 0; k < filter_count; k++)
                     if (sliding & (1u << k))
@@ -319,9 +376,15 @@ static inline __attribute__((always_inline)) unsigned render_general(
             }
         }
         v->last = 0.5f * (signal + signal_r) + tail;
+#if PRISM_TRIAL_LOCAL_PAN
+        mix[i] += right ? (signal + tail) * pan_l : v->last;
+        if (right)
+            right[i] += (signal_r + tail) * pan_r;
+#else
         mix[i] += right ? (signal + tail) * v->pan_l : v->last;
         if (right)
             right[i] += (signal_r + tail) * v->pan_r;
+#endif
         if (tail != 0.0f) {
             tail *= 0.99f;
             if (fm_fabsf(tail) < 1.0e-5f)
@@ -387,11 +450,35 @@ static __attribute__((noinline)) unsigned render_parallel_pm(
 }
 
 
+#if PRISM_TRIAL_TRIPLE_FM
+static __attribute__((noinline)) unsigned render_triple_fm(
+    struct prism_voice *v, const struct prism_render_params *p, struct model_frame *f,
+    struct prism_filter *filter, struct filter_ramp *ramp, unsigned dynamic, unsigned sliding,
+    float pitch, float *left, float *right, unsigned frames, struct prism_profile *profile)
+{
+    return render_general(v, p, f, filter, ramp, dynamic, sliding, pitch, 0.0f, 0.0f, 0,
+                          left, right, 0, frames, profile, PRISM_BLOCK_TRIPLE_FM, 0
+#ifdef PRISM_M84_TRIAL
+                          , 0, 0
+#endif
+    );
+}
+#endif
+
 static __attribute__((noinline)) unsigned render_delay_single(
     struct prism_voice *v, const struct prism_render_params *p, struct model_frame *f,
     struct prism_filter *filter, struct filter_ramp *ramp, unsigned dynamic, unsigned sliding,
     float pitch, float *mix, float *right, unsigned frames, struct prism_profile *profile, unsigned paths)
 {
+#if PRISM_TRIAL_TRIPLE_STRING
+    if (paths == 7u && p->enabled == 7u && !p->noise_level && !p->ring_level)
+        return render_general(v, p, f, filter, ramp, dynamic, sliding, pitch, 0.0f, 0.0f, 0,
+                              mix, right, 0, frames, profile, PRISM_BLOCK_DELAY, 7u
+#ifdef PRISM_M84_TRIAL
+                              , 0, 0
+#endif
+        );
+#endif
     return render_general(v, p, f, filter, ramp, dynamic, sliding, pitch, 0.0f, 0.0f, 0,
                           mix, right, 0, frames, profile, PRISM_BLOCK_DELAY, paths
 #ifdef PRISM_M84_TRIAL

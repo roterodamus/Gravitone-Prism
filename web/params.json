@@ -4549,7 +4549,7 @@
       "name": "SOURCE",
       "group": "MOD 1",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -4577,7 +4577,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 83,
@@ -4617,7 +4620,7 @@
       "name": "VIA",
       "group": "MOD 1",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -4645,7 +4648,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 83,
@@ -4675,7 +4681,7 @@
       "name": "SOURCE",
       "group": "MOD 2",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -4703,7 +4709,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 85,
@@ -4743,7 +4752,7 @@
       "name": "VIA",
       "group": "MOD 2",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -4771,7 +4780,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 85,
@@ -4801,7 +4813,7 @@
       "name": "SOURCE",
       "group": "MOD 3",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -4829,7 +4841,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 87,
@@ -4869,7 +4884,7 @@
       "name": "VIA",
       "group": "MOD 3",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -4897,7 +4912,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 87,
@@ -4927,7 +4945,7 @@
       "name": "SOURCE",
       "group": "MOD 4",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -4955,7 +4973,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 89,
@@ -4995,7 +5016,7 @@
       "name": "VIA",
       "group": "MOD 4",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5023,7 +5044,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 89,
@@ -5053,7 +5077,7 @@
       "name": "SOURCE",
       "group": "MOD 5",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5081,7 +5105,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 91,
@@ -5121,7 +5148,7 @@
       "name": "VIA",
       "group": "MOD 5",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5149,7 +5176,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 91,
@@ -5179,7 +5209,7 @@
       "name": "SOURCE",
       "group": "MOD 6",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5207,7 +5237,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 93,
@@ -5247,7 +5280,7 @@
       "name": "VIA",
       "group": "MOD 6",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5275,7 +5308,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 93,
@@ -5305,7 +5341,7 @@
       "name": "SOURCE",
       "group": "MOD 7",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5333,7 +5369,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 95,
@@ -5373,7 +5412,7 @@
       "name": "VIA",
       "group": "MOD 7",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5401,7 +5440,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 95,
@@ -5431,7 +5473,7 @@
       "name": "SOURCE",
       "group": "MOD 8",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5459,7 +5501,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 97,
@@ -5499,7 +5544,7 @@
       "name": "VIA",
       "group": "MOD 8",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5527,7 +5572,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 97,
@@ -5557,7 +5605,7 @@
       "name": "SOURCE",
       "group": "MOD 9",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5585,7 +5633,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 99,
@@ -5625,7 +5676,7 @@
       "name": "VIA",
       "group": "MOD 9",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5653,7 +5704,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 99,
@@ -5683,7 +5737,7 @@
       "name": "SOURCE",
       "group": "MOD 10",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5711,7 +5765,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 101,
@@ -5751,7 +5808,7 @@
       "name": "VIA",
       "group": "MOD 10",
       "min": 0,
-      "max": 24,
+      "max": 27,
       "default": 0,
       "unit": "",
       "enum": [
@@ -5779,7 +5836,10 @@
         "MACRO4",
         "CC A",
         "CC B",
-        "CONSTANT"
+        "CONSTANT",
+        "NOTE BEND",
+        "NOTE PRESS",
+        "NOTE SLIDE"
       ],
       "mod": 0,
       "page": 101,
@@ -8837,6 +8897,37 @@
         "MOD WHEEL",
         "FAVORITES"
       ],
+      "mod": 0,
+      "page": 0,
+      "knob": 0
+    },
+    {
+      "id": 663,
+      "key": "GLOBAL_MPE",
+      "name": "MPE",
+      "group": "GLOBAL MIDI",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "OFF",
+        "LOWER"
+      ],
+      "mod": 0,
+      "page": 0,
+      "knob": 0
+    },
+    {
+      "id": 664,
+      "key": "GLOBAL_MPE_RANGE",
+      "name": "MPE BEND",
+      "group": "GLOBAL MIDI",
+      "min": 0,
+      "max": 96,
+      "default": 48,
+      "unit": "st",
+      "enum": [],
       "mod": 0,
       "page": 0,
       "knob": 0

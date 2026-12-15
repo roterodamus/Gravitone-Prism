@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import sys
+import subprocess
 import tempfile
 import re
 import tomllib
@@ -197,9 +198,21 @@ def install_page(package, factory, config):
     return template
 
 
+def build_sculpt_wasm():
+    with tempfile.TemporaryDirectory(prefix="prism-sculpt-") as directory:
+        out = Path(directory) / "patch-sculpt.wasm"
+        subprocess.run(["emcc", "-O2", "-ffp-contract=off", "--no-entry",
+                        "-sSTANDALONE_WASM", "-sEXPORTED_FUNCTIONS=_sculpt_buffer,_sculpt_run,_sculpt_estimate",
+                        "-I", str(FIRMWARE), "-I", str(BASE / "include"),
+                        str(ROOT / "tools/sculpt_wasm.c"), str(FIRMWARE / "engine/synth.c"),
+                        "-o", str(out)], check=True)
+        return base64.b64encode(out.read_bytes()).decode("ascii")
+
+
 def patch_page():
     template = (ROOT / "web/patches.html").read_text(encoding="utf-8")
     schema = json.loads((ROOT / "web/params.json").read_text(encoding="utf-8"))["parameters"]
+    sculpt_schema = [[p["id"], p["default"]] for p in schema]
     performance = [p for p in schema if p["group"] in ("PERFORMANCE", "PERF OPTIONS")]
     performance.sort(key=lambda p: p["key"] != "GLOBAL_ALGORITHM")
     schema = [p for p in schema if not p["key"].startswith(("GLOBAL_", "CHORD_"))]
@@ -211,6 +224,8 @@ def patch_page():
         "/*PATCH_LIBS*/": "\n".join(strip_module(path.read_text(encoding="utf-8")) for path in libraries),
         "/*PERFORMANCE_SCHEMA*/ []": json.dumps(performance),
         "/*PATCH_SCHEMA*/ []": json.dumps(schema, separators=(",", ":")).replace("<", "\\u003c"),
+        "/*SCULPT_WASM*/ null": json.dumps(build_sculpt_wasm()),
+        "/*SCULPT_SCHEMA*/ []": json.dumps(sculpt_schema),
         "/*PATCH_APP*/": 'PORT_NAMES.push("gravitone");\n' + (ROOT / "web/patch-manager.js").read_text(encoding="utf-8"),
     }.items():
         template = replace_once(template, key, value)

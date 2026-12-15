@@ -1936,3 +1936,91 @@ The Feedback Sine-only build uses the same phase evaluation, sample feedback and
 | D127 Prism Matrix | 2 | 88,109 → 89,590 | 89,758 → 90,218 | 97,585 → 98,590 |
 
 Thirty focused dry and modulated host PCM comparisons matched the reference, including all eight added OSC1 models and both factory patches. The isolated forced worker replay passed. Device settings and stored banks were verified after the comparison. [Baseline log](../build/osc1-final/baseline.log) · [Final candidate log](../build/osc1-final/feedback.log)
+
+## Six-copy heavy oscillator trials
+
+The Full 44.1 kHz fixtures use three identical oscillator models at level 45 and P1/P2 at 58/72, one Moog filter with cutoff 83, resonance 75 and drive 25, and dry stereo output. Six single notes and two notes at 3× unison both occupy six voice slots. The 3× case uses detune 18, spread 60 and unison phase 100.
+
+Callgrind on the native reference attributes the following exclusive x86 instructions per copy per sample. The dispatch row includes residual render-loop and mixing bookkeeping. Math helpers include inlined denormal, absolute-value, and square-root operations.
+
+| Per-copy stage | FM 2OP | Formant | String |
+| --- | ---: | ---: | ---: |
+| Oscillator DSP | 339 | 521 | 186 |
+| Voice filter | 137 | 118 | 139 |
+| Dispatch and bookkeeping | 103 | 40 | 131 |
+| Math helpers | 111 | 48 | 98 |
+| Amp, pan and stereo accumulation | 34 | 28 | 26 |
+
+The dry output pass took about 51 instructions per stereo frame, shared across all six copies. Native instruction counts rank work on the host. The FM-1 uses different instructions and schedules the two voice lanes concurrently.
+
+Seven simulator runs per fixture put the combined trial at the following median 24 MHz host timer ticks per 256-frame block. Inline dry output took 28–29 ticks per block. The simulator held the requested load in each row.
+
+| Triple model | Six single notes, baseline → trial | Two notes at 3×, baseline → trial |
+| --- | ---: | ---: |
+| FM 2OP | 4,987 → 4,328 | 5,074 → 4,431 |
+| Formant | 4,422 → 4,147 | 4,472 → 4,168 |
+| String | 3,599 → 3,533 | 3,624 → 3,552 |
+
+The isolated FM 2OP, float Formant table, triple String, and detune/pan trials matched the reference USB PCM. The combined trial matched through held notes, P1, pitch and model edits, phase modulation, replacement and release at both rates. Forced String worker replay also matched. The simulator does not model hardware xruns. [Profile logs](../build/heavy-unison)
+
+The app-only baseline and combined trial link at 533,772 B and 537,612 B of app flash. RAM code is 32,760 B on the baseline and 32,792 B on the trial. Packed SRAM is 409,708 B and 411,788 B respectively, with 8,192 B reserved in both. The candidate is a diagnostic package pending the matched six-copy hardware gate.
+
+### Brief FM-1 comparison
+
+One USB run per row on the B36014 device with Inline output, Full 44.1 kHz, Unsafe and USB audio open. The numbers are elapsed 24 MHz ticks per 256-frame block from the held and replacement diagnostic reports. Both builds had zero new xruns and zero worker failures.
+
+| Triple model | Requested notes × copies | Held ticks, baseline → trial | Replacement ticks, baseline → trial | Replacement active copies |
+| --- | ---: | ---: | ---: | ---: |
+| FM 2OP | 6 × 1 | 85,570 → 65,579 | 99,228 → 65,266 | 6 → 6 |
+| FM 2OP | 2 × 3 | 112,657 → 65,659 | 112,343 → 65,626 | 5 → 6 |
+| Formant | 6 × 1 | 86,068 → 77,230 | 85,957 → 79,892 | 6 → 6 |
+| Formant | 2 × 3 | 85,565 → 83,745 | 86,576 → 83,472 | 6 → 6 |
+| String | 6 × 1 | 57,352 → 56,789 | 63,587 → 62,687 | 6 → 6 |
+| String | 2 × 3 | 57,405 → 57,369 | 65,112 → 64,845 | 6 → 6 |
+
+The FM 2OP 3× replacement timing compares different loads. Its held window matched six copies and consumed about 81% → 47% of the block deadline. Inline dry output occupied 1,810–2,138 ticks across the held and replacement windows. Panel CPU remains for the owner checklist. The one-pass Inline results are preliminary. [Baseline log](../build/heavy-unison/baseline-hardware.log) · [Trial log](../build/heavy-unison/combined-hardware.log)
+
+The native 24-bit output capture and final String ring samples matched byte for byte at both engine rates through pitch changes, model fades, replacement and release. The host suite and the packaged candidate's emulator, installer and Patch Manager checks passed.
+
+To reproduce the diagnostic package, append `-DPRISM_TRIAL_TRIPLE_FM=1`, `-DPRISM_TRIAL_FORMANT_FLOAT=1`, `-DPRISM_TRIAL_TRIPLE_STRING=1`, `-DPRISM_TRIAL_DETUNE=1` and `-DPRISM_TRIAL_LOCAL_PAN=1` to `o2_cflags` in a separate firmware build directory. Use `host/profile_heavy.py BASELINE_HOST CANDIDATE_HOST` with `PYTHONPATH=host:third_party/fm1-base/tools` for the host comparison.
+
+After the smoke test, the baseline app was reinstalled. Readback verified the original selected slot A032, all 527 live parameters, the four stored banks, and the settings file.
+
+## M8 oscillator tiles, cutoff ramps and 2× trials
+
+Each trial used six active voices at Full 44.1 kHz, with reference and candidate rendered independently in 256-frame blocks. Values are median x86 TSC cycles per sample from three paired runs. The voice column divides the six-voice lane time by six. The output column includes the global output path once. Run `PYTHONPATH=host:third_party/fm1-base/tools python3 host/profile_m8_trials.py` to reproduce.
+
+| Isolated change | Voice cycles/copy/sample, before → after | Output cycles/sample, before → after | Total cycles/sample, before → after |
+| --- | ---: | ---: | ---: |
+| 32-frame oscillator-major Formant tile | 402.52 → 397.35 | 15.65 → 15.58 | 2,430.63 → 2,399.68 |
+| 16-sample envelope cutoff coefficient ramp | 235.21 → 270.54 | 14.99 → 15.04 | 1,426.21 → 1,638.30 |
+| Feed-forward sine phase FM at 2× | 177.07 → 296.32 | 14.99 → 15.13 | 1,077.42 → 1,793.20 |
+| Hard clip at 2× | 224.42 → 223.46 | 78.32 → 80.40 | 1,424.84 → 1,420.60 |
+
+The tile matched the 24-bit reference exactly. The envelope ramp measured −33.3 dBFS peak and −62.1 dBFS RMS residual, above the −80/−90 dBFS default gate. The Hard clip's global stage cost two additional host cycles per sample. Its total difference was smaller than the variation between runs.
+
+The three coherent spectral frequencies were approximately 1.86, 2.77 and 3.87 kHz. Energy outside harmonic bins is relative to total non-DC energy and includes folded energy. Phase FM improved by 1.94, 7.97 and 16.65 dB. Hard clip improved by 3.14, 3.37 and 2.47 dB. Each prototype missed the 3 dB improvement at one pitch. The measurements qualify neither as a public option. Phase FM also incurred the cost of leaving the existing fused renderer. [Host measurements](../build/m8-backlog/host-final.txt)
+
+### FM-1 dry ramp and tile diagnostic
+
+On the B36014 FM-1, USB audio open and Pipeline selected, INIT peaked at 24,632 ticks at seven notes, 26,767 at eight, and 32,695 during the eight-note burst. The dry three-oscillator fixture peaked at 74,538, 75,271 and 81,119 respectively. Every checkpoint held all requested notes with zero new xruns and zero worker failures.
+
+Both historical M5 incidents missed the 139,320-tick DMA deadline on their seven-voice block. The guard could reduce the following load only after that block rendered. The historical records contain aggregate peaks and no stage trace, so they cannot assign the spike to cold voice/filter state or the worker hand-off. Current dry stress passes on both paths at eight, so there is no evidence for a new cap or initialization change here. The host regression injects the recorded late-block timings and checks the ensuing backoff. The USB regression reads the actual platform xrun counter and fails on a miss or on a voice-count drop.
+
+The same-image tile A/B used six sounding Formant notes at 44.1 kHz with Inline output and USB capture. Pairs below are 16 → 32-frame tile total ticks per block. All six windows had zero new xruns and zero worker failures.
+
+| Pair | Total ticks |
+| --- | ---: |
+| 1 | 80,974 → 73,496 |
+| 2 | 88,637 → 70,179 |
+| 3 | 80,573 → 81,237 |
+
+The third pair regressed, so the 16-frame renderer remains selected. The diagnostic image used 533,996 B app flash, 32,728 B RAM code, and 409,680 B packed SRAM. [Device tile log](../build/m8-backlog/tile-device.log)
+
+## Patch sculpting and lower-zone MPE
+
+Sculpting keeps its endpoint and candidate buffers in static RAM and prepares candidate costs in the panel loop. It adds no sample-loop work. The native firmware and offline sculpt module share the same parameter arithmetic, synth preparation, and FX cost model. That estimate reserves modulation headroom and checks both lane budgets. Actual FM-1 deadline admission remains with the existing block guard.
+
+MPE keeps bounded member state by MIDI input source and computes member tuning before each render block. Note expression matrix work uses the existing per-voice control cadence. The host checks exercise isolated bend, pressure, and slide on two concurrent voices. FM-1 load and listening checks remain pending.
+
+Build A/B verification for the final feature image used 544,796 B of app flash and 416,788 B of packed SRAM, including 32,728 B of RAM code and 271,776 B of pool. The linker reports 58,348 B free including the 8,192 B reserve. The sculpt module matched the native result on 24 seeded Randomize, Mutate, and Morph vectors. The MPE-off comparison also matched the earlier USB PCM for heavy held notes, edits, replacement, release, and String worker replay.

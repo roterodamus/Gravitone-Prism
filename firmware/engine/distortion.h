@@ -44,7 +44,25 @@ static inline float distortion_sample(struct prism_dist_state *s, const struct p
         wet = y * (1.5f - 0.5f * y * y);
         break;
     }
-    case PRISM_HARD: wet = aa_clip_mode(s, x, p->fast_clip); break;
+    case PRISM_HARD:
+#ifdef PRISM_M8_HARD_2X
+        if (!p->half_rate) {
+            if (!s->oversample.initialized)
+                s->held = s->low = input;
+            float last = s->oversample.initialized ? s->previous : x;
+            float delayed_input = s->oversample.initialized ? 0.5f * (s->held + s->low) : input;
+            wet = halfband_pair(&s->oversample,
+                bounded(0.5f * (last + x), -1.0f, 1.0f), bounded(x, -1.0f, 1.0f));
+            s->previous = x;
+            s->low = s->held;
+            s->held = input;
+            input = delayed_input;
+            break;
+        }
+        s->oversample.initialized = 0;
+#endif
+        wet = aa_clip_mode(s, x, p->fast_clip);
+        break;
     case PRISM_DIGITAL: {
         float y = aa_clip_mode(s, x, p->fast_clip);
         float steps = 256.0f - 240.0f * p->dist_amount;

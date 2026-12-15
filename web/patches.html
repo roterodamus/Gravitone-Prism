@@ -46,8 +46,13 @@
       </div>
       <div class="bar"><button class="primary" id="store">Store in local slot</button><button id="current" data-device>Read live sound</button>
         <button id="audition" data-device>Send to live sound</button></div>
-      <div class="bar"><button id="init">Init</button><button id="randomize">Randomize</button><button id="mutate">Mutate</button>
-        <button id="undo">Undo</button><button id="compare">Compare A/B</button></div>
+      <div class="bar"><button id="init">Init</button><label>Depth <input id="random-depth" type="range" min="0" max="100" value="50"></label><button id="randomize">Randomize</button><button id="mutate">Mutate</button>
+        <button id="undo">Undo</button><button id="compare" aria-pressed="false">Compare A/B</button><button id="morph">Morph</button></div>
+      <div class="bar" id="morph-controls" hidden>
+        <label>Target <select id="morph-target"></select></label>
+        <label>Morph <input id="morph-amount" type="range" min="0" max="100" value="0"></label>
+        <button id="morph-apply">Apply blend</button><button id="morph-cancel">Cancel</button>
+      </div>
       <div class="bar"><select id="group" aria-label="Parameter page"></select><input id="search" type="search" placeholder="Search parameters" aria-label="Search parameters"></div>
       <div id="params"></div>
     </section>
@@ -58,6 +63,8 @@
 /*PATCH_LIBS*/
 const performanceRows = /*PERFORMANCE_SCHEMA*/ [];
 const prismParameterRows = /*PATCH_SCHEMA*/ [];
+const sculptWasm = /*SCULPT_WASM*/ null;
+const sculptSchema = /*SCULPT_SCHEMA*/ [];
 /*PATCH_APP*/
 </script>
 </body>

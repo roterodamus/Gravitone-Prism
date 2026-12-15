@@ -230,9 +230,36 @@ def check_core_balancing(exe, folder):
     print("Core splits at the eight-voice ceiling and live eligibility changes passed")
 
 
+def check_dry_deadline(exe, folder):
+    settings = ((645, 1), (648, 1), (642, 1), (45, 8))
+    def parameter(key, value):
+        packet = INST.frame(PARAMS, struct.pack("<BHi", PQ_SET, key, value))
+        return "sysex " + bytes(packet).hex()
+
+    for voices in (7, 8):
+        prefix = ["wait 710", *(parameter(*item) for item in settings), "wait 90"]
+        chord = [f"midi USB 90 {note:02x} 64" for note in range(48, 48 + voices)]
+        for fault in (False, True):
+            script = prefix + [line for note in chord[:-1] for line in (note, "wait 12")]
+            if fault:
+                script.append("expect late_at_seven 1" if voices == 7 else "expect late_at_eight 1")
+            script += [chord[-1], "wait 90", f"expect deadline_misses {int(fault)}"]
+            if fault:
+                script.append(f"expect effective {voices - 1}")
+            else:
+                script += [f"expect voices {voices}", "midi USB B0 78 00", "wait 25",
+                           *chord, "wait 120", f"expect voices {voices}", "expect deadline_misses 0"]
+            fixture = folder / "dry-deadline.txt"
+            fixture.write_text("\n".join(script) + "\n")
+            result = subprocess.run([exe, fixture, folder], cwd=folder, text=True, capture_output=True)
+            assert result.returncode == 0, result.stdout + result.stderr
+    print("Dry seven/eight voice ramp, burst and injected deadline backoff passed")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         exe = Path(sys.argv[1]).resolve()
         run(exe, Path(folder))
         check_pipeline(exe, Path(folder))
         check_core_balancing(exe, Path(folder))
+        check_dry_deadline(exe, Path(folder))

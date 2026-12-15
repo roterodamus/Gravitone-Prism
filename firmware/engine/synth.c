@@ -23,6 +23,25 @@ static inline __attribute__((always_inline)) void *prism_far(void *p)
 
 #define FADE_FRAMES ((PRISM_RATE + 250u) / 500u)
 
+#if defined(PRISM_M8_HARD_2X) || defined(PRISM_M8_PM_2X)
+static inline float halfband_pair(struct prism_halfband *s, float midpoint, float endpoint)
+{
+    if (!s->initialized) {
+        s->endpoint[0] = s->endpoint[1] = s->endpoint[2] = endpoint;
+        s->midpoint = endpoint;
+        s->initialized = 1;
+    }
+    /* Seven half-band taps, scaled by 32: -1, 0, 9, 16, 9, 0, -1. */
+    float out = (9.0f * (s->endpoint[0] + s->endpoint[1]) - (endpoint + s->endpoint[2])) * (1.0f / 32.0f)
+        + 0.5f * s->midpoint;
+    s->endpoint[2] = s->endpoint[1];
+    s->endpoint[1] = s->endpoint[0];
+    s->endpoint[0] = endpoint;
+    s->midpoint = midpoint;
+    return out;
+}
+#endif
+
 static inline float bounded(float value, float low, float high)
 {
     return value < low ? low : value > high ? high : value;
@@ -34,6 +53,21 @@ static inline float pitch_ratio(float octaves)
         return dsp_pitch_ratio(octaves);
     /* Keep the platform exp2 implementation on its nonnegative exponent path. */
     return octaves < 0.0f ? 1.0f / fm_exp2f(-octaves) : fm_exp2f(octaves);
+}
+
+static inline float voice_detune(const struct prism_voice *v)
+{
+#if PRISM_TRIAL_DETUNE && !defined(PRISM_TRIAL)
+    return v->detune != 0.0f ? v->detune : 1.0f;
+#else
+    return pitch_ratio(v->detune / 1200.0f);
+#endif
+}
+
+static inline float voice_tuning(const struct prism_voice *v, const struct prism_render_params *p)
+{
+    float tuning = p->tune * voice_detune(v);
+    return v->member_cents ? tuning * pitch_ratio((float)v->member_cents / 1200.0f) : tuning;
 }
 
 static inline float random_bipolar(uint32_t *state)
@@ -256,14 +290,24 @@ static void start_group(struct prism_synth *s, const struct prism_controls *c, u
     /* Reserve room so a very quiet new unison member cannot steal another member. */
     if (copies > 1)
         prism_trim(s, limit - copies, c->steal);
+#if PRISM_TRIAL_DETUNE
+    float group_gain = 1.0f / fm_sqrtf((float)copies);
+#endif
     for (unsigned i = 0; i < copies; i++) {
         struct prism_voice *v = allocate_voice(s, source, note, velocity, limit, 0, c->steal);
         float position = copies == 1 ? 0.0f : 2.0f * (float)i / (float)(copies - 1u) - 1.0f;
         float pan = position * (float)c->spread * 0.01f;
-        v->cents = position * (float)c->detune * 0.45f;
+        v->detune = position * (float)c->detune * 0.45f;
         v->pan_l = pan > 0.0f ? 1.0f - pan : 1.0f;
         v->pan_r = pan < 0.0f ? 1.0f + pan : 1.0f;
+#if PRISM_TRIAL_DETUNE
+#if !defined(PRISM_TRIAL)
+        v->detune = pitch_ratio(v->detune / 1200.0f);
+#endif
+        v->group_gain = group_gain;
+#else
         v->group_gain = 1.0f / fm_sqrtf((float)copies);
+#endif
         for (unsigned j = 0; j < PRISM_OSCS; j++) {
             if (c->osc[j].reset != 2) {
                 float phase = (float)c->osc[j].phase * (1.0f / 360.0f);
@@ -1327,6 +1371,17 @@ static inline float xmod_voice_sample(struct prism_voice *v, const struct prism_
     return result;
 }
 
+#ifdef PRISM_M8_PM_2X
+static int m8_pm_target(const struct prism_render_params *p, unsigned k)
+{
+    return !p->half_rate && !p->pm_options && p->mod_osc[k] == 1 && !p->xmod_osc[k] &&
+        p->send[k][0].source >= PRISM_SRC_OSC1 && p->send[k][0].source <= PRISM_SRC_OSC3 &&
+        p->send[k][0].source != k + PRISM_SRC_OSC1 &&
+        !p->mod_osc[p->send[k][0].source - PRISM_SRC_OSC1] &&
+        fm_fabsf(p->send[k][0].phase) >= 0.25f && p->waves[k] == PRISM_SINE;
+}
+#endif
+
 static float coupled_oscillator(struct prism_voice *v, const struct prism_render_params *p,
                                 unsigned k, struct model_frame *frame, unsigned sample,
                                 struct prism_profile *profile)
@@ -1350,6 +1405,20 @@ static float coupled_oscillator(struct prism_voice *v, const struct prism_render
             cell->count++;
         }
     }
+#ifdef PRISM_M8_PM_2X
+    struct prism_osc *osc = &v->osc[k];
+    if (m8_pm_target(p, k) && frame->pm_step) {
+        float offset = bounded(phase, -0.5f, 0.5f) * frame->pm_scale;
+        float previous = osc->oversample.initialized ? osc->last_pm : offset;
+        float mid = 0.5f * (previous + offset);
+        uint32_t mid_offset = mid < 0.0f ? 0u - phase_word(-mid) : phase_word(mid);
+        float midpoint = pm_sine(frame->pm_phase - (frame->pm_step >> 1) + mid_offset);
+        float endpoint = phase_carrier(osc, frame, phase, 1);
+        osc->last_pm = offset;
+        return halfband_pair(&osc->oversample, midpoint, endpoint);
+    }
+    osc->oversample.initialized = 0;
+#endif
     if (!p->xmod_osc[k])
         return phase_carrier(&v->osc[k], frame, phase, 1);
     phase = bounded(phase, -0.5f, 0.5f) * frame->pm_scale;
@@ -1445,7 +1514,7 @@ static unsigned render_shared_ladder(struct prism_voice *voices, unsigned mask, 
     for (unsigned members = mask; members; members &= members - 1u) {
         struct prism_voice *v = &voices[__builtin_ctz(members)];
         struct model_frame settings = {0};
-        float pitch = p->tune * pitch_ratio(v->cents / 1200.0f) * pitch_ratio((v->pitch_note - 69.0f) / 12.0f);
+        float pitch = voice_tuning(v, p) * pitch_ratio((v->pitch_note - 69.0f) / 12.0f);
         voice_pitch(&settings, v, p, 0, pitch);
         phase[used] = v->osc[0].phase;
         step[used++] = settings.dt;
@@ -1562,7 +1631,7 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
         }
         if (v->stage == PRISM_RELEASE && v->release_step == 0.0f)
             v->release_step = v->env * p->release;
-        float tuning = p->tune * pitch_ratio(v->cents / 1200.0f);
+        float tuning = voice_tuning(v, p);
         int gliding = v->glide_elapsed < v->glide_total;
         float note = glide_pitch(v, p, gliding ? 16u : 0u);
         float pitch = tuning * pitch_ratio((note - 69.0f) / 12.0f);
@@ -1647,7 +1716,16 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
             }
             continue;
         }
-        if (!mod && !sliding && !gliding &&
+        int oversampled_pm = 0;
+#ifdef PRISM_M8_PM_2X
+        for (unsigned k = 0; k < PRISM_OSCS; k++) {
+            int eligible = m8_pm_target(p, k) && f[k].pm_step;
+            oversampled_pm |= eligible;
+            if (!eligible)
+                v->osc[k].oversample.initialized = 0;
+        }
+#endif
+        if (!oversampled_pm && !mod && !sliding && !gliding &&
             !p->amp_adsr.extended && !p->filter_env &&
             v->stage != PRISM_IDLE && render_ram_sines(v, p, f, filter, dynamic, mix, right, frames, profile))
             continue;
@@ -1658,14 +1736,20 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                     (p->enabled & 8u) ? 1.0f / sub : 0.0f, bounded(p->sub_width, sub, 1.0f - sub)};
                 if (p->filter_env)
                     prism_contour_gate(&v->filter_env, 0, v->stage != PRISM_RELEASE);
-                if (try_voice_block(v, p, &block, mix, right, frames, profile)) {
+                if (
+#ifdef PRISM_M8_FILTER_RAMP
+                    !(p->route == PRISM_SINGLE && p->filter[0].env_amt != 0.0f &&
+                      !p->filter[0].drift && (p->filter[0].model == PRISM_MOOG || p->filter[0].model == PRISM_BIQUAD)) &&
+#endif
+                    try_voice_block(v, p, &block, mix, right, frames, profile)) {
                     if (measure_block) {
                         profile->uncoupled.ticks += clock() - block_start;
                         profile->uncoupled.count++;
                     }
                     continue;
                 }
-            } else if (!sliding && !v->tail && try_sparse_pm(v, p, f, filter, mix, right, frames, pitch, profile)) {
+            }
+            else if (!oversampled_pm && !sliding && !v->tail && try_sparse_pm(v, p, f, filter, mix, right, frames, pitch, profile)) {
                 continue;
             }
         }
@@ -1677,6 +1761,8 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
 #else
         enum prism_block_path path = !mod ? prism_block_path(p, v) : PRISM_BLOCK_GENERAL;
 #endif
+        if (oversampled_pm)
+            path = PRISM_BLOCK_GENERAL;
         if (delay_paths)
             path = PRISM_BLOCK_DELAY;
         int tail_only = FX_PM_LOCAL && v->stage == PRISM_IDLE && p->coupled && !p->filter_env;
@@ -1692,6 +1778,10 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
         if (path == PRISM_BLOCK_DELAY)
             rendered = render_delay_single(v, p, f, filter, ramp, dynamic, sliding, pitch, mix, right, frames,
                                            profile, delay_paths);
+#if PRISM_TRIAL_TRIPLE_FM
+        else if (path == PRISM_BLOCK_TRIPLE_FM)
+            rendered = render_triple_fm(v, p, f, filter, ramp, dynamic, sliding, pitch, mix, right, frames, profile);
+#endif
         else if (path == PRISM_BLOCK_SERIAL_PM)
             rendered = render_serial_pm(v, p, f, filter, ramp, dynamic, sliding, pitch, mix, right, frames, profile);
         else if (path == PRISM_BLOCK_PAIR)

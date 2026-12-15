@@ -57,7 +57,17 @@ struct prism_filter_state {
     int16_t *delay;
 };
 
+#if defined(PRISM_M8_HARD_2X) || defined(PRISM_M8_PM_2X)
+struct prism_halfband {
+    float endpoint[3], midpoint;
+    unsigned initialized;
+};
+#endif
+
 struct prism_dist_state {
+#ifdef PRISM_M8_HARD_2X
+    struct prism_halfband oversample;
+#endif
     float previous, low, dc, held;
     unsigned count;
 #if PRISM_PERF_ADAA_CACHE
@@ -132,6 +142,10 @@ struct prism_model_state {
 };
 
 struct prism_osc {
+#ifdef PRISM_M8_PM_2X
+    struct prism_halfband oversample;
+    float last_pm;
+#endif
     float phase, dc;
     enum prism_wave wave, next;
     unsigned fade;
@@ -162,7 +176,9 @@ struct prism_voice {
     uint32_t age;
     float velocity, extra_env[2], glide_start;
     unsigned glide_total;
-    float cents, pan_l, pan_r, group_gain;
+    float detune, pan_l, pan_r, group_gain;
+    int16_t member_bend, member_cents;
+    uint8_t member_pressure, member_slide;
 };
 
 struct prism_synth {
@@ -217,7 +233,7 @@ struct prism_render_params {
 
 int prism_sparse_pm_supported(const struct prism_render_params *p, const struct prism_voice *v);
 
-enum prism_block_path { PRISM_BLOCK_GENERAL, PRISM_BLOCK_SERIAL_PM, PRISM_BLOCK_PAIR, PRISM_BLOCK_PARALLEL_PM, PRISM_BLOCK_DELAY, PRISM_BLOCK_MIXED };
+enum prism_block_path { PRISM_BLOCK_GENERAL, PRISM_BLOCK_SERIAL_PM, PRISM_BLOCK_PAIR, PRISM_BLOCK_PARALLEL_PM, PRISM_BLOCK_DELAY, PRISM_BLOCK_MIXED, PRISM_BLOCK_TRIPLE_FM };
 enum prism_block_path prism_block_path(const struct prism_render_params *p, const struct prism_voice *v);
 
 enum { M89_VOICES = 1u, M89_OUTPUT = 2u, M89_BALANCE = 4u, M89_SAFE_COST = 8u };

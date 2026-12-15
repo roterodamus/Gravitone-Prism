@@ -57,7 +57,7 @@ static void render_settings(const struct settings_screen *page)
     unsigned palette = page->connect ? 1 : page->tab == SETTINGS_PERFORMANCE ? 2 : page->tab == SETTINGS_ABOUT ? 3 : 0;
     uint16_t paper = diagnostics ? PANEL_INK : column_colors[palette];
     uint16_t ink = diagnostics ? PANEL_BG : PANEL_INK;
-    int editable = page->connect || page->tab <= SETTINGS_PERFORMANCE;
+    int editable = page->connect || (page->tab <= SETTINGS_PERFORMANCE || page->tab == SETTINGS_SCULPT);
     unsigned rows = page->tab == SETTINGS_ABOUT ? SETTINGS_ABOUT_ROWS : SETTINGS_VISIBLE_ROWS;
     int full = !settings_visible || page->tab != old->tab || page->connect != old->connect;
     if (full) {
@@ -184,6 +184,22 @@ static void draw_settings(void)
                 param_text(index, line->value);
             }
         }
+    } else if (page.tab == SETTINGS_SCULPT) {
+        page.count = SCULPT_COUNT;
+        page.position = page.selected = (int)sculpt.row;
+        for (unsigned k = 0; k < SCULPT_COUNT; k++)
+            append_text(page.rows[k].label, sculpt_names[k]);
+        append_text(append_number(page.rows[SCULPT_RANDOM].value, (int)sculpt.depth, 1), "%");
+        append_text(page.rows[SCULPT_COMPARE].value, sculpt.preview && sculpt.row == SCULPT_COMPARE ? "B" : "A");
+        if (sculpt.preview && sculpt.row == SCULPT_MORPH)
+            append_text(append_number(page.rows[SCULPT_MORPH].value, (int)sculpt.amount, 1), "%");
+        else {
+            char *value = page.rows[SCULPT_MORPH].value;
+            *value++ = (char)('A' + sculpt.target / PATCH_SLOTS);
+            append_number(value, (int)(sculpt.target % PATCH_SLOTS), 3);
+        }
+        page.footer = "K1 TOOL  K2 AMOUNT  K3 SLOT";
+        page.hint = prism_ui.status ? prism_ui.status : "PLAY APPLY  HOME EXIT";
     } else if (page.tab == SETTINGS_ABOUT) {
         static const char *const labels[] = {APP_NAME, "VERSION", "MADE BY"};
         for (unsigned i = 0; i < SETTINGS_ABOUT_ROWS; i++)

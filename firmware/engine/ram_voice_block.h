@@ -111,15 +111,16 @@ RAM_INLINE unsigned block_render(struct prism_voice *v, const struct prism_rende
     float tail = v->tail;
     float velocity = v->velocity, group = v->group_gain;
     int steady = v->stage == PRISM_SUSTAIN && v->env == p->sustain;
-    float tile[16];
+    float tile[tiled == 32u ? 32 : 16];
     unsigned i = 0;
     for (; i < frames && v->stage != PRISM_IDLE; i++) {
         float source[4] = {0};
         float input = 0.0f;
         if (PRISM_PERF_OSC_TILES && tiled) {
-            unsigned offset = i & 15u;
+            unsigned tile_frames = tiled;
+            unsigned offset = i & (tile_frames - 1u);
             if (!offset) {
-                unsigned length = frames - i < 16u ? frames - i : 16u;
+                unsigned length = frames - i < tile_frames ? frames - i : tile_frames;
                 for (unsigned j = 0; j < length; j++)
                     tile[j] = 0.0f;
                 for (unsigned k = 0; k < count; k++) {
@@ -219,7 +220,11 @@ static __attribute__((noinline)) unsigned block_tiled_stack(
     struct prism_voice *v, const struct prism_render_params *p, struct block_voice *block,
     float *left, float *right, unsigned frames)
 {
-    return block_render(v, p, block, left, right, frames, 0, 3, 0, 0, 1, 1);
+#ifdef PRISM_M8_TILE_DEVICE
+    if (prism_m8_tile_32)
+        return block_render(v, p, block, left, right, frames, 0, 3, 0, 0, 1, 32);
+#endif
+    return block_render(v, p, block, left, right, frames, 0, 3, 0, 0, 1, PRISM_M8_TILE_32 ? 32 : 16);
 }
 #endif
 

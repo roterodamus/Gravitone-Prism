@@ -1,6 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
 
+#ifdef PRISM_M8_TILE_DEVICE
+extern unsigned prism_m8_tile_32;
+#endif
+
+#ifndef PRISM_M8_TILE_32
+#define PRISM_M8_TILE_32 0
+#endif
+
 /* Set one flag per diagnostic build so the hardware deltas are attributable. */
 #ifndef PRISM_PERF_MIXED
 #define PRISM_PERF_MIXED 1

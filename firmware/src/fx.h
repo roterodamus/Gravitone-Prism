@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 
-static struct prism_fx_config active_fx;
-
-static struct prism_fx_config read_fx(const int32_t *v, uint32_t midi_clock)
+static struct prism_fx_config decode_fx(const int32_t *v, const int32_t *values, uint32_t midi_clock)
 {
     static const unsigned options[] = {0, PRISM_FX_BLOCK_LFO, PRISM_FX_LITE,
         PRISM_FX_LITE | PRISM_FX_MERGE_COMP, PRISM_FX_MERGE_COMP};
@@ -30,7 +28,9 @@ static struct prism_fx_config read_fx(const int32_t *v, uint32_t midi_clock)
         float ms = mode ? beat_ms * beats[v[PARAM_DELAY_DIV]] : (float)v[PARAM_DELAY_TIME];
         p.mask |= PRISM_FX_DELAY;
         p.delay_mix = (float)v[PARAM_DELAY_MIX] * 0.01f;
-        p.delay_time = (float)clamp((int)(ms * 11.025f + 0.5f), 8, (int)(550.0f * 11.025f));
+        int samples = (int)(ms * 11.025f + 0.5f);
+        const int longest = (int)(550.0f * 11.025f);
+        p.delay_time = (float)(samples < 8 ? 8 : samples > longest ? longest : samples);
         p.delay_feedback = (float)v[PARAM_DELAY_FEEDBACK] * 0.01f;
         p.delay_spread = (float)v[PARAM_DELAY_SPREAD] * 0.01f;
         p.delay_tone = 0.04f + (float)v[PARAM_DELAY_FILTER] * 0.0094f;

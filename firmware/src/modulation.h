@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "../engine/modulation.h"
 
-enum { MOD_SOURCES = 25, MOD_CLOCK_SOURCES = 6, MOD_MATRIX = 10, MOD_ASSIGNMENTS = 32 };
+enum { MOD_SOURCES = 28, MOD_CLOCK_SOURCES = 6, MOD_MATRIX = 10, MOD_ASSIGNMENTS = 32 };
 static struct prism_render_params active_params, local_params[PRISM_VOICES];
 static const struct prism_render_params *voice_params[PRISM_VOICES];
 static struct prism_lfo global_lfo[6], voice_lfo[PRISM_VOICES][6];
@@ -331,7 +331,7 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
             poly |= 1u << k;
     }
     modulation_press = synth.press_age;
-    unsigned local_mask = (mask & ((15u << 7) | (1u << 12) | (3u << 16))) | poly;
+    unsigned local_mask = (mask & ((15u << 7) | (1u << 12) | (3u << 16) | (7u << 25))) | poly;
     unsigned env_mask = (mask >> 8) & 7u;
     if (controls.filter[0].env_source >= 2)
         env_mask |= 1u << (controls.filter[0].env_source - 1);
@@ -350,10 +350,10 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
     if (modulation_count)
         memcpy(mod_values, values, sizeof mod_values);
 #if PRISM_PERF_SHARED_SENDS
-    struct prepared_sends plan;
+    struct prepared_sends plan = {0};
     if (local_mask && modulation_count && active)
         prepare_shared_sends(&plan, sends, modulation_count,
-            ((15u << 7) | (1u << 12) | (3u << 16)) | (poly << 1), common);
+            ((15u << 7) | (1u << 12) | (3u << 16) | (7u << 25)) | (poly << 1), common);
 #endif
     unsigned limit = PRISM_VOICES;
     for (unsigned i = 0; i < PRISM_VOICES; i++) {
@@ -389,6 +389,11 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
         source[7] = v->env;
         source[12] = v->velocity;
         source[16] = (float)v->note / 127.0f;
+        if (mpe_member(v->source)) {
+            source[25] = (float)v->member_bend / (v->member_bend < 0 ? 8192.0f : 8191.0f);
+            source[26] = (float)v->member_pressure / 127.0f;
+            source[27] = (float)v->member_slide / 127.0f;
+        }
         source[17] = (float)((v->age * 747796405u) >> 24) / 127.5f - 1.0f;
 #if PRISM_PERF_SHARED_SENDS
         apply_local_sends(&plan, sends, source);
