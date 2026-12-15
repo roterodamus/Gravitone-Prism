@@ -60,6 +60,15 @@ static void sculpt_announce(void)
     app_say(sculpt_names[sculpt.row], text);
 }
 
+static void sculpt_target_label(char out[24])
+{
+    unsigned bank = sculpt.target / PATCH_SLOTS;
+    unsigned slot = sculpt.target % PATCH_SLOTS;
+    preset_label(out, bank, slot, bank_data(bank));
+    if (!out[4])
+        append_text(out + 4, " INIT");
+}
+
 static void sculpt_input(int position, int edit, int target, uint32_t pressed)
 {
     if (position) {
@@ -68,18 +77,24 @@ static void sculpt_input(int position, int edit, int target, uint32_t pressed)
     }
     if (sculpt.row == SCULPT_RANDOM && edit)
         sculpt.depth = (unsigned)clamp((int)sculpt.depth + clamp(edit, -100, 100), 0, 100);
-    if (sculpt.row == SCULPT_MORPH) {
-        if (!sculpt.preview) {
-            int bank = (int)(sculpt.target / PATCH_SLOTS);
-            int slot = (int)(sculpt.target % PATCH_SLOTS);
-            bank += !!(pressed & (1u << B_OCTUP)) - !!(pressed & (1u << B_OCTDN));
-            sculpt.target = (unsigned)clamp(bank, 0, NBANKS - 1) * PATCH_SLOTS +
-                (unsigned)clamp(slot + clamp(target, -128, 128), 0, PATCH_SLOTS - 1);
-        } else if (edit) {
-            sculpt.amount = (unsigned)clamp((int)sculpt.amount + clamp(edit, -100, 100), 0, 100);
-            sculpt_morph(sculpt.work, sculpt.a, sculpt.b, sculpt.amount);
-            sculpt_apply(sculpt.work, 1);
-        }
+    int bank = (int)(sculpt.target / PATCH_SLOTS);
+    int slot = (int)(sculpt.target % PATCH_SLOTS);
+    bank += !!(pressed & (1u << B_OCTUP)) - !!(pressed & (1u << B_OCTDN));
+    slot = (slot + target % PATCH_SLOTS + PATCH_SLOTS) % PATCH_SLOTS;
+    unsigned next = (unsigned)clamp(bank, 0, NBANKS - 1) * PATCH_SLOTS + (unsigned)slot;
+    int retarget = next != sculpt.target;
+    sculpt.target = next;
+    if (sculpt.row == SCULPT_MORPH && sculpt.preview && (retarget || edit)) {
+        if (retarget)
+            sculpt_read_slot((int)sculpt.target);
+        sculpt.amount = (unsigned)clamp((int)sculpt.amount + clamp(edit, -100, 100), 0, 100);
+        sculpt_morph(sculpt.work, sculpt.a, sculpt.b, sculpt.amount);
+        sculpt_apply(sculpt.work, 1);
+    }
+    if (retarget) {
+        char label[24] = {0};
+        sculpt_target_label(label);
+        app_say("MORPH TARGET", label);
     }
     if (pressed & (1u << B_PLAY)) {
         if (sculpt.row == SCULPT_COMPARE || sculpt.row == SCULPT_MORPH) {

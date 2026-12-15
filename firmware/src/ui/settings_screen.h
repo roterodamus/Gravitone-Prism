@@ -11,6 +11,8 @@ struct settings_line {
 struct settings_screen {
     struct settings_line rows[SETTINGS_VISIBLE_ROWS];
     const char *footer, *hint;
+    char patch[24], destination[24];
+    unsigned bank;
     int tab, connect, selected, position, count;
     unsigned cpu, xrun, low_blink;
     int battery;
@@ -54,21 +56,27 @@ static void render_settings(const struct settings_screen *page)
 {
     const struct settings_screen *old = &settings_previous;
     int diagnostics = page->tab == SETTINGS_DIAGNOSTICS;
-    unsigned palette = page->connect ? 1 : page->tab == SETTINGS_PERFORMANCE ? 2 : page->tab == SETTINGS_ABOUT ? 3 : 0;
+    int sculpt_page = page->tab == SETTINGS_SCULPT;
+    unsigned palette = sculpt_page ? page->bank : page->connect ? 1 : page->tab == SETTINGS_PERFORMANCE ? 2 : page->tab == SETTINGS_ABOUT ? 3 : 0;
     uint16_t paper = diagnostics ? PANEL_INK : column_colors[palette];
     uint16_t ink = diagnostics ? PANEL_BG : PANEL_INK;
     int editable = page->connect || (page->tab <= SETTINGS_PERFORMANCE || page->tab == SETTINGS_SCULPT);
+    const char *footer = sculpt_page ? page->destination : page->footer;
     unsigned rows = page->tab == SETTINGS_ABOUT ? SETTINGS_ABOUT_ROWS : SETTINGS_VISIBLE_ROWS;
-    int full = !settings_visible || page->tab != old->tab || page->connect != old->connect;
+    int full = !settings_visible || page->tab != old->tab || page->connect != old->connect ||
+        (sculpt_page && (page->bank != old->bank || memcmp(page->patch, old->patch, sizeof page->patch) ||
+                         memcmp(page->destination, old->destination, sizeof page->destination)));
     if (full) {
-        char counter[8];
-        page_counter(counter, (unsigned)page->tab + 1u, SETTINGS_COUNT);
         panel_region(0, 0, PANEL_WIDTH, PANEL_HEIGHT, PANEL_BG);
         draw_cpu(page->cpu, page->xrun);
         draw_battery(page->battery, page->low_blink);
-        panel_text(&tiny16, counter, HEADER_CENTER, GLOBAL_BASELINE, 70, PANEL_CENTER, 0, PANEL_INK);
-        panel_text(&tiny24, "SETTINGS", HEADER_CENTER, TITLE_BASELINE, 220, PANEL_CENTER, 0, PANEL_INK);
-        panel_text(&tiny16, page->connect ? "BT-MIDI CONNECT" : settings_titles[page->tab],
+        if (!sculpt_page) {
+            char counter[8];
+            page_counter(counter, (unsigned)page->tab + 1u, SETTINGS_COUNT);
+            panel_text(&tiny16, counter, HEADER_CENTER, GLOBAL_BASELINE, 70, PANEL_CENTER, 0, PANEL_INK);
+        }
+        panel_text(&tiny24, sculpt_page ? "SCULPT" : "SETTINGS", HEADER_CENTER, TITLE_BASELINE, 220, PANEL_CENTER, 0, PANEL_INK);
+        panel_text(&tiny16, sculpt_page ? page->patch : page->connect ? "BT-MIDI CONNECT" : settings_titles[page->tab],
                    PATCH_X, PATCH_BASELINE, 220, PANEL_LEFT, 0, PANEL_INK);
         draw_bank_panel(paper);
         for (unsigned row = 0; row < rows; row++)
@@ -76,7 +84,7 @@ static void render_settings(const struct settings_screen *page)
         if (editable)
             settings_scroll(page, column_ghosts[palette]);
         panel_rect(PRESET_LIST_X, SETTINGS_DIVIDER, SCROLL_X + SCROLL_WIDTH - PRESET_LIST_X, 1, ink);
-        panel_text(&tiny16, page->footer, SETTINGS_FOOTER_X, 206, 211, PANEL_LEFT, 0, ink);
+        panel_text(&tiny16, footer, SETTINGS_FOOTER_X, 206, 211, PANEL_LEFT, 0, ink);
         panel_text(&tiny16, page->hint, SETTINGS_FOOTER_X, 222, 211, PANEL_LEFT, 0, ink);
         panel_flush();
     } else {
@@ -97,7 +105,7 @@ static void render_settings(const struct settings_screen *page)
         if (page->footer != old->footer || page->hint != old->hint) {
             panel_region(PRESET_LIST_X, SETTINGS_DIVIDER + 1, SCROLL_X + SCROLL_WIDTH - PRESET_LIST_X,
                          COLUMN_BOTTOM - SETTINGS_DIVIDER - 1, paper);
-            panel_text(&tiny16, page->footer, SETTINGS_FOOTER_X, 206, 211, PANEL_LEFT, 0, ink);
+            panel_text(&tiny16, footer, SETTINGS_FOOTER_X, 206, 211, PANEL_LEFT, 0, ink);
             panel_text(&tiny16, page->hint, SETTINGS_FOOTER_X, 222, 211, PANEL_LEFT, 0, ink);
             panel_flush();
         }
@@ -185,6 +193,17 @@ static void draw_settings(void)
             }
         }
     } else if (page.tab == SETTINGS_SCULPT) {
+        page.bank = sculpt.target / PATCH_SLOTS;
+        sculpt_target_label(page.destination);
+        if (selected_slot < 0) {
+            append_text(page.patch, "INIT");
+        } else {
+            unsigned index = (unsigned)selected_slot;
+            char *label = page.patch;
+            *label++ = (char)('A' + index / PATCH_SLOTS);
+            label = append_number(label, (int)(index % PATCH_SLOTS), 3);
+            append_text(append_text(label, " "), selected_name);
+        }
         page.count = SCULPT_COUNT;
         page.position = page.selected = (int)sculpt.row;
         for (unsigned k = 0; k < SCULPT_COUNT; k++)
@@ -198,7 +217,6 @@ static void draw_settings(void)
             *value++ = (char)('A' + sculpt.target / PATCH_SLOTS);
             append_number(value, (int)(sculpt.target % PATCH_SLOTS), 3);
         }
-        page.footer = "K1 TOOL  K2 AMOUNT  K3 SLOT";
         page.hint = prism_ui.status ? prism_ui.status : "PLAY APPLY  HOME EXIT";
     } else if (page.tab == SETTINGS_ABOUT) {
         static const char *const labels[] = {APP_NAME, "VERSION", "MADE BY"};

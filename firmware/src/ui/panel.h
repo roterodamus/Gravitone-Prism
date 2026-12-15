@@ -182,10 +182,11 @@ void app_say(const char *title, const char *value)
 static void say_presets(void);
 static void say_save(void);
 
+static void preset_label(char *out, unsigned bank, unsigned slot, const uint8_t *header);
 #include "sculpt_screen.h"
 
-enum { SETTINGS_MIDI, SETTINGS_PERFORMANCE, SETTINGS_ABOUT, SETTINGS_DIAGNOSTICS, SETTINGS_SCULPT, SETTINGS_COUNT };
-static const char *const settings_titles[] = {"MIDI", "DEVICE", "ABOUT", "DIAGNOSTICS", "SCULPT"};
+enum { SETTINGS_MIDI, SETTINGS_PERFORMANCE, SETTINGS_ABOUT, SETTINGS_DIAGNOSTICS, SETTINGS_COUNT, SETTINGS_SCULPT = SETTINGS_COUNT };
+static const char *const settings_titles[] = {"MIDI", "DEVICE", "ABOUT", "DIAGNOSTICS"};
 
 static const unsigned settings_midi[] = {
     PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_VELOCITY, PARAM_GLOBAL_MPE, PARAM_GLOBAL_MPE_RANGE,
@@ -1154,10 +1155,10 @@ static void settings_input(uint32_t pressed)
     int32_t select = plat_enc(EN_SELECT);
     int32_t position = plat_enc(EN_K1);
     int32_t edit = plat_enc(EN_K2);
-    int32_t target = plat_enc(EN_K3);
+    int32_t target = plat_enc(EN_PRESET);
     /* Settings owns the encoders so unused turns cannot spill into patch edits. */
     for (unsigned i = 0; i < NE; i++)
-        if (i != EN_SELECT && i != EN_K1 && i != EN_K2 && i != EN_K3)
+        if (i != EN_SELECT && i != EN_K1 && i != EN_K2 && i != EN_PRESET)
             plat_enc((int)i);
 
     if (pressed & ((1u << B_HOME) | (1u << B_GLO))) {
@@ -1183,14 +1184,12 @@ static void settings_input(uint32_t pressed)
         }
         return;
     }
-    if (select) {
-        sculpt_cancel();
-        open_global((unsigned)((prism_ui.global_at + select % SETTINGS_COUNT + SETTINGS_COUNT) % SETTINGS_COUNT));
-    }
     if (prism_ui.global_at == SETTINGS_SCULPT) {
         sculpt_input(position, edit, target, pressed);
         return;
     }
+    if (select)
+        open_global((unsigned)((prism_ui.global_at + select % SETTINGS_COUNT + SETTINGS_COUNT) % SETTINGS_COUNT));
 
     const unsigned *rows;
     unsigned count = settings_rows(&rows);
@@ -1215,6 +1214,9 @@ static void settings_input(uint32_t pressed)
         save_settings(0);
 }
 
+static uint32_t glo_started;
+static int glo_pending;
+
 void app_input_only(void)
 {
     uint32_t buttons = plat_buttons();
@@ -1238,17 +1240,31 @@ void app_input_only(void)
     }
     panel_pressure = max_pressure;
 #endif
+    const uint32_t glo = 1u << B_GLO;
+    if (pressed & glo) {
+        glo_started = now;
+        glo_pending = 1;
+    }
+    if (glo_pending) {
+        if (now - glo_started >= 450u) {
+            glo_pending = 0;
+            sculpt_cancel();
+            open_global(SETTINGS_SCULPT);
+        } else if (released & glo) {
+            glo_pending = 0;
+            if (prism_ui.global_menu)
+                settings_input(glo);
+            else
+                open_global(SETTINGS_MIDI);
+        }
+        goto indicators;
+    }
     if (prism_ui.save_menu) {
         save_editor_input(buttons, pressed, released);
         goto indicators;
     }
     if (prism_ui.global_menu) {
         settings_input(pressed);
-        goto indicators;
-    }
-    if (pressed & (1u << B_GLO)) {
-        prism_ui.home_pending = prism_ui.save_pending = 0;
-        open_global(SETTINGS_MIDI);
         goto indicators;
     }
     home_button(buttons, pressed, released);
@@ -1716,6 +1732,7 @@ static void draw_page(void)
 
 void app_ui_init(void)
 {
+    glo_pending = 0;
     parameter_page_visible = preset_page_visible = save_page_visible = settings_visible = 0;
     prism_ui.page = PAGE_MACROS;
     prism_ui.battery = -1;

@@ -72,9 +72,6 @@ expect ble_dev 0
 expect global_menu 1
 expect settings_row 3
 turn SELECT -1
-expect global_menu 5
-said RANDOMIZE DEPTH 50
-turn SELECT -1
 expect global_menu 4
 said DIAGNOSTICS
 shot settings-diagnostics.png

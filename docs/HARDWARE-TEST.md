@@ -665,5 +665,5 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [ ] Randomize at zero and high depth in the browser and on the panel. Confirm zero is unchanged and the estimated voice budget holds at high depth.
 - [ ] Mutate both ways and listen for small changes while oscillator models and routing stay as selected.
 - [ ] Edit without saving, compare A/B in each editor, and return to the original unsaved edit. Verify the stored slot still contains B.
-- [ ] Morph between two named patches in each editor. Check both endpoints and the enum change at 50%, then save and recall the applied blend.
+- [ ] Morph between two named patches in each editor. Hold GLO to open Sculpt. Change the destination with PRESETS and OCT± from another row, verify its name and bank color, then check the endpoints and save the blend.
 - [ ] Play two independently expressive notes from a lower-zone controller. Check member bend, pressure, and slide, then master sustain, channel reuse, and MPE Off.

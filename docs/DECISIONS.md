@@ -237,3 +237,5 @@
 
 - Sculpting / Use one native and browser core for seeded edits, interpolation, and the estimated voice budget. Keep previews in RAM and save the applied sound in the existing patch format.
 - MIDI expression / Add a manually configured fixed lower zone with three appended matrix sources. Reuse the per-voice modulation pass and keep legacy global expression when MPE is Off.
+
+- Sculpt panel / Open Sculpt with a GLO hold and keep the short press for settings. Match the destination bank color and use PRESETS and OCT± for the destination without changing the source slot.

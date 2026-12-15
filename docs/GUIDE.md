@@ -95,12 +95,12 @@ On the PITCH BEND page in the Voice section, K1 sets the downward range and K2 s
 
 ## Sculpt a patch
 
-Use the Patch Manager's sculpt controls or turn SELECT to **Sculpt** under GLO on the FM-1. On the device, K1 chooses the tool and PLAY runs it. K2 sets Randomize depth or the active Morph amount.
+Use the Patch Manager's sculpt controls or hold GLO to open **Sculpt** on the FM-1. On the device, K1 chooses the tool and PLAY runs it. K2 sets Randomize depth or the active Morph amount.
 
 - **Randomize** changes the current sound within a curated range. At 70% depth and above it may change one enabled oscillator model. Zero depth leaves the patch as it was.
 - **Mutate** makes small changes to the current models. Both tools keep the starting patch's estimated voice budget. Heavy or restricted patches may yield fewer available edits. The runtime load guard still applies.
 - **Compare A/B** switches between the unsaved edit and the saved slot. Toggle back to recover the edit exactly. In the Patch Manager, turn on Live edit before comparing if you want to hear both sides through the FM-1.
-- **Morph** blends from the current edit to a selected bank slot. On the FM-1, K3 selects the slot, OCT−/OCT+ choose the bank, and PLAY starts the preview. At 50%, enums and discrete choices switch to the target together. Continuous knobs interpolate over the entire range. Press PLAY again on the device or Apply blend in the Patch Manager to keep the result as an edit. HOME on the device and Cancel in the browser discard the preview. Store or SAVE writes the resulting sound as an ordinary patch.
+- **Morph** blends from the current edit to a selected bank slot. On the FM-1, PRESETS selects the slot and OCT−/OCT+ choose the destination bank from any Sculpt row. The page shows the current patch at the top and the destination below the tools, with the destination bank’s color. PLAY starts the preview. At 50%, enums and discrete choices switch to the target together. Continuous knobs interpolate over the entire range. Press PLAY again on the device or Apply blend in the Patch Manager to keep the result as an edit. HOME on the device and Cancel in the browser discard the preview. Store or SAVE writes the resulting sound as an ordinary patch.
 
 ## Play with MPE
 
