@@ -247,3 +247,6 @@
 - Live sliders / Coalesce pending writes by parameter and drain before commands so a slow companion receives the final edit without filling the undo history.
 
 - Control interpolation / Retain the current block cadence. Four host substeps cost more on all three fixtures with less than 0.1% change in boundary RMS. Keep this experiment outside release builds.
+
+- OCT bend / Store speed as global ID 665 with OFF as default. Reuse the patch bend ranges and scale prepared tuning once per audio block to preserve MIDI, MPE and cached parameters without rebuilding patches.
+- OCT gestures / Use physical panel keys at button-down to qualify a bend. Reserve up to 50 ms for overlapping buttons before a single press changes banks or octave. Latch panic until both buttons lift and ignore held keys until replayed to prevent retriggering.

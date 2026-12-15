@@ -534,6 +534,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 662 | PERFORMANCE | Model-dependent | ALGORITHM | 0 | 6 | 0 |  | BPM, MACRO 1, MACRO 2, MACRO 3, MACRO 4, MOD WHEEL, FAVORITES | 0 |
 | 663 | GLOBAL MIDI | Model-dependent | MPE | 0 | 1 | 0 |  | OFF, LOWER | 0 |
 | 664 | GLOBAL MIDI | Model-dependent | MPE BEND | 0 | 96 | 48 | st |  | 0 |
+| 665 | GLOBAL | Model-dependent | OCT BEND | 0 | 7 | 0 |  | OFF, INSTANT, VERY FAST, FAST, MEDIUM, SLOW, VERY SLOW, GLIDE | 0 |
 
 **OSC 1 RECT SINE** — P1 -, P2 -, P3 -.
 

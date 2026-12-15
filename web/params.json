@@ -8931,6 +8931,29 @@
       "mod": 0,
       "page": 0,
       "knob": 0
+    },
+    {
+      "id": 665,
+      "key": "GLOBAL_OCT_BEND",
+      "name": "OCT BEND",
+      "group": "GLOBAL",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "OFF",
+        "INSTANT",
+        "VERY FAST",
+        "FAST",
+        "MEDIUM",
+        "SLOW",
+        "VERY SLOW",
+        "GLIDE"
+      ],
+      "mod": 0,
+      "page": 0,
+      "knob": 0
     }
   ]
 }

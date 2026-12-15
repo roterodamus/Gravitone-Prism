@@ -258,3 +258,16 @@ Run `python3 host/benchmarks/control_steps.py` on x86 Linux. The host-only PRISM
 | Member pressure to level | 655.23 → 736.55 | 15.19 → 15.14 | 0.002416 → 0.002414 |
 
 Boundary RMS measures left-channel adjacent sample differences every 64 frames relative to full scale. It includes the waveform itself and cannot establish audibility. Cutoff peak difference rose from 0.066794 to 0.067766. Keep the existing renderer. No FM-1 timing or listening measurements were made for this trial.
+
+## OCT bend and panic
+
+Device image 546,492 bytes (+1,168), data/BSS 112,372 (+32), pool 271,776 unchanged, free SRAM 58,252. With bend off, all 19 reference WAV checksums matched.
+
+Six held INIT panel keys (3, 5, 7, 9, 11, 13), median of five one-second simulator profile windows in host timer ticks per block. Glide measured the rising half of a two-second OCT+ bend.
+
+| Rate | Total off / Glide | Output off / Glide |
+| --- | ---: | ---: |
+| 44.1 kHz | 964 / 966 | 2 / 1 |
+| 22.05 kHz | 520 / 519 | 47 / 47 |
+
+The differences fall within run variation. Hardware headroom remains unmeasured. Pitch updates once per DAC block (about 5.8 ms), so Instant takes one block. The simulator checks endpoints at both rates with 25 ms allowance for panel polling and block timing, plus partial travel for ramps of 100 ms and longer.

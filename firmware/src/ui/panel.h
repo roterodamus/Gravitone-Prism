@@ -194,7 +194,7 @@ static const unsigned settings_midi[] = {
 static const unsigned settings_performance[] = {
     PARAM_GLOBAL_ALGORITHM, PARAM_GLOBAL_CEILING, PARAM_GLOBAL_RATE, PARAM_GLOBAL_QUALITY, PARAM_GLOBAL_GUARD, PARAM_GLOBAL_FX_PERF,
     PARAM_GLOBAL_ADAA, PARAM_GLOBAL_CPU2_FX, PARAM_GLOBAL_PM_PERF, PARAM_GLOBAL_ACCEL, PARAM_GLOBAL_GLOW,
-    PARAM_GLOBAL_TUNE,
+    PARAM_GLOBAL_TUNE, PARAM_GLOBAL_OCT_BEND,
 };
 
 static unsigned settings_rows(const unsigned **rows)
@@ -1217,6 +1217,58 @@ static void settings_input(uint32_t pressed)
 static uint32_t glo_started;
 static int glo_pending;
 
+static struct {
+    uint32_t pending, since, bending, blocked_keys, panic_at;
+    int latched, popup;
+} oct;
+
+static void octave_input(uint32_t buttons, uint32_t *pressed, uint32_t *released, uint32_t now)
+{
+    const uint32_t up = 1u << B_OCTUP, both = up | (1u << B_OCTDN);
+    uint32_t held = buttons & both;
+    if (held == both && !oct.latched) {
+        oct.pending = oct.bending = 0;
+        oct.latched = oct.popup = 1;
+        oct.panic_at = now;
+        oct.blocked_keys |= prism_ui.keys;
+        app_panic();
+        prism_ui.keys = 0;
+        prism_ui.redraw = 1;
+        app_say("PANIC", "");
+    }
+    if (oct.latched) {
+        *pressed &= ~both;
+        *released &= ~both;
+        oct.latched = held != 0;
+        return;
+    }
+    if (oct.bending) {
+        if (!prism_ui.keys || !values[PARAM_GLOBAL_OCT_BEND] || !(held & oct.bending))
+            oct_direction = 0;
+        *released &= ~oct.bending;
+        oct.bending &= held;
+    }
+    uint32_t tap = *pressed & both;
+    *pressed &= ~both;
+    if (tap) {
+        if (tap == up)
+            prism_ui.oct_fine = 0;
+        if (prism_ui.keys && values[PARAM_GLOBAL_OCT_BEND] && !(buttons & (1u << B_REC)) &&
+            !prism_ui.global_menu && !prism_ui.save_menu && !prism_ui.preset_menu) {
+            oct.bending = tap;
+            oct_direction = tap == up ? 1 : -1;
+        } else {
+            oct.pending = tap;
+            oct.since = now;
+        }
+    }
+    /* Reserve the chord window before changing a bank or octave. */
+    if (oct.pending && (now - oct.since >= 50u || (*released & oct.pending))) {
+        *pressed |= oct.pending;
+        oct.pending = 0;
+    }
+}
+
 void app_input_only(void)
 {
     uint32_t buttons = plat_buttons();
@@ -1228,10 +1280,10 @@ void app_input_only(void)
     if ((pressed & ~rec) || prism_ui.save_menu || prism_ui.global_menu || prism_ui.preset_menu)
         cancel_panel_gestures();
 #ifdef PLAT_HOST
-    panel_keys(plat_keys());
+    uint32_t keys = plat_keys();
 #else
     touch_poll();
-    panel_keys(touch_keys());
+    uint32_t keys = touch_keys();
     unsigned max_pressure = 0;
     for (unsigned k = 0; k < NKEYS; k++) {
         unsigned reading = touch_pressure(k);
@@ -1240,6 +1292,15 @@ void app_input_only(void)
     }
     panel_pressure = max_pressure;
 #endif
+    const uint32_t pair = (1u << B_OCTDN) | (1u << B_OCTUP);
+    if ((buttons & pair) == pair || oct.latched)
+        oct.blocked_keys |= keys;
+    oct.blocked_keys &= keys;
+    if ((buttons & pair) != pair)
+        panel_keys(keys & ~oct.blocked_keys);
+    octave_input(buttons, &pressed, &released, now);
+    if (oct.latched)
+        goto indicators;
     const uint32_t glo = 1u << B_GLO;
     if (pressed & glo) {
         glo_started = now;
@@ -1314,8 +1375,6 @@ void app_input_only(void)
         next_bookmark(FIRST_FX_SECTION, LAST_FX_SECTION);
     if (pressed & (1u << B_EDIT))
         next_bookmark(FIRST_MOD_SECTION, LAST_MOD_SECTION);
-    if (pressed & (1u << B_OCTUP))
-        prism_ui.oct_fine = 0;
     for (unsigned i = 0; i < NE; i++) {
         int32_t turn = plat_enc((int)i);
         if (!turn)
@@ -1339,8 +1398,10 @@ void app_input_only(void)
                 continue;
             const plat_param_t *param = &param_defs[index];
             int fine = (buttons & (1u << B_OCTUP)) != 0;
-            if (fine)
+            if (fine) {
                 prism_ui.oct_fine = 1;
+                oct_direction = 0;
+            }
             if ((buttons & (1u << B_REC)) && !is_destination(index)) {
                 int side;
                 unsigned width = pulse_width_control(index, &side);
@@ -1732,6 +1793,8 @@ static void draw_page(void)
 
 void app_ui_init(void)
 {
+    memset(&oct, 0, sizeof oct);
+    oct_direction = 0;
     glo_pending = 0;
     parameter_page_visible = preset_page_visible = save_page_visible = settings_visible = 0;
     prism_ui.page = PAGE_MACROS;
@@ -1807,9 +1870,20 @@ void app_frame(void)
     if (ann_on() && ann_where())
         say_page();
     ann_tick(plat_ms());
+    if (oct.popup && plat_ms() - oct.panic_at >= 650u) {
+        oct.popup = 0;
+        prism_ui.redraw = 1;
+    }
     if (prism_ui.redraw) {
         prism_ui.redraw = 0;
         draw_page();
+        if (oct.popup) {
+            panel_region(24, 82, 192, 76, 0);
+            draw_panel_modal(24, 82, 192, 76, 0, RGB(255,255,255));
+            panel_text(&tiny24, "PANIC", 120, 126, 170, PANEL_CENTER, 0, RGB(255,255,255));
+            panel_flush();
+            parameter_page_visible = preset_page_visible = save_page_visible = settings_visible = 0;
+        }
     }
 }
 
@@ -1874,7 +1948,13 @@ static void draw_panel_fixture(unsigned fixture)
 
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "inject_xrun")) {
+    if (!strcmp(what, "oct_bend")) {
+        *got = (int)(oct_position * 1000.0f);
+    } else if (!strcmp(what, "oct_moving")) {
+        *got = oct_position != 0 && oct_position < 1 && oct_position > -1;
+    } else if (!strcmp(what, "octave")) {
+        *got = values[PARAM_OCTAVE];
+    } else if (!strcmp(what, "inject_xrun")) {
         ++test_xruns;
         update_xrun_warning(plat_ms(), plat_xruns() + test_xruns);
         *got = 1;

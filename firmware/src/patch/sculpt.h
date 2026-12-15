@@ -5,7 +5,7 @@ static int settings_parameter(unsigned index)
 {
     return (index >= PARAM_GLOBAL_ACCEL && index <= PARAM_CHORD_LIGHTS) || index == PARAM_CHORD_LAYOUT ||
         index == PARAM_GLOBAL_ALGORITHM || index == PARAM_CHORD_STRUM || index == PARAM_CHORD_STRUM_SPEED ||
-        index == PARAM_GLOBAL_MPE || index == PARAM_GLOBAL_MPE_RANGE ||
+        index == PARAM_GLOBAL_MPE || index == PARAM_GLOBAL_MPE_RANGE || index == PARAM_GLOBAL_OCT_BEND ||
         (index >= PARAM_GLOBAL_CEILING && index <= PARAM_GLOBAL_PM_PERF);
 }
 

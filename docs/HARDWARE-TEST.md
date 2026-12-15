@@ -673,3 +673,10 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [x] The owner confirmed that live slider auditioning worked on the FM-1.
 - [ ] Hold a note and drag cutoff rapidly. Check that the final device value matches the editor and one Undo restores the starting value.
 - [ ] Turn a hardware knob after the sweep and confirm the editor resumes following device changes.
+
+## OCT bend and panic
+
+- [ ] In GLO → DEVICE choose OCT BEND Medium, SAVE and restart. Hold a panel key and try both directions, short taps and releasing the key first.
+- [ ] Check the feel of Instant and Glide at both rates with six held notes. Check diagnostics for xruns and worker failures.
+- [ ] With only MIDI or sustained notes, check octave changes. Check bank selection and OCT+ fine editing.
+- [ ] Press both buttons during a held chord, arp and delay tail. Check immediate silence, PANIC feedback and no retrigger until replay. Repeat in a menu with bend OFF.

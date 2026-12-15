@@ -171,6 +171,8 @@ static struct prism_fx_config read_fx(const int32_t *v, uint32_t midi_clock)
 
 #include "src/render_budget.h"
 
+#include "src/oct_bend.h"
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t start = plat_ticks24();
@@ -289,6 +291,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     }
     sync_mpe_voices();
     unsigned mod_limit = prepare_modulation(n, single_core);
+    if (oct_direction || oct_position)
+        apply_oct_bend(n);
     if (prepared_rate != active_params.half_rate)
         retime_voices(active_params.half_rate);
     if (safe_cost) {
@@ -600,6 +604,15 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void app_panic(void)
 {
     uint32_t lock = plat_lock();
+    bend = 8192;
+    pressure = panel_pressure = 0;
+    memset(cc_values, 0, sizeof cc_values);
+    oct_direction = 0;
+    oct_position = 0;
+    patch_dirty = 1;
+    prism_ui.chord_hold = prism_ui.strum_down = 0;
+    prism_ui.chord_root_key = NKEYS;
+    memset(&prism_ui.chord_gesture, 0, sizeof prism_ui.chord_gesture);
     arp_release();
     memset(&arp, 0, sizeof arp);
     midi_key_count = 0;
@@ -701,6 +714,8 @@ static int output_worker_dispatch(void (*job)(uint32_t), uint32_t frames)
 
 void app_init(void)
 {
+    oct_direction = 0;
+    oct_position = 0;
     plat_usb_audio_full(1);
     memset(&prism_ui, 0, sizeof prism_ui);
     memset(&synth, 0, sizeof synth);

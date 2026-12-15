@@ -17,6 +17,7 @@ b[index("TUNE")] = 100;
 b[index("OSC1_MODEL")] = 5;
 b[index("MOD1_DEST")] = 42;
 b[index("GLOBAL_MPE")] = 1;
+b[index("GLOBAL_OCT_BEND")] = 7;
 function run(operation, depth, seed = 42) {
   input(0).set(a);
   input(1).set(b);
@@ -29,6 +30,7 @@ assert.equal(run(2, 49)[index("OSC1_MODEL")], a[index("OSC1_MODEL")]);
 assert.equal(run(2, 50)[index("OSC1_MODEL")], b[index("OSC1_MODEL")]);
 assert.equal(run(2, 50)[index("TUNE")], 0);
 assert.equal(run(2, 50)[index("MOD1_DEST")], 42);
+assert.equal(run(2, 100)[index("GLOBAL_OCT_BEND")], 0);
 assert.equal(run(2, 100)[index("GLOBAL_MPE")], a[index("GLOBAL_MPE")]);
 for (const operation of [0, 1]) {
   const x = run(operation, 100);
