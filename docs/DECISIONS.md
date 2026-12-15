@@ -251,3 +251,4 @@
 - OCT bend / Store speed as global ID 665 with OFF as default. Reuse the patch bend ranges and scale prepared tuning once per audio block to preserve MIDI, MPE and cached parameters without rebuilding patches.
 - OCT gestures / Use physical panel keys at button-down to qualify a bend. Reserve up to 50 ms for overlapping buttons before a single press changes banks or octave. Latch panic until both buttons lift and ignore held keys until replayed to prevent retriggering.
 - OCT wheel revision / Replace direct tuning multiplication with the shared MIDI pitch wheel so BEND routes and pitch respond together. A held panel or MIDI key gives bend priority over navigation on every page. Release returns to the latest external wheel value. MPE member expression stays independent.
+- Device menu / Put Algorithm, OCT Bend, Tune, LED Dim and Accel above all performance controls for quick access. Default OCT Bend to Fast (100 ms) while honoring saved settings.

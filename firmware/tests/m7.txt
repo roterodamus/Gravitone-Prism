@@ -16,7 +16,13 @@ said MIDI CHANNEL 0
 expect dim_ns 1900
 turn SELECT 1
 said DEVICE ALGORITHM BPM
-turn K1 9
+turn K1 1
+said OCT BEND FAST
+turn K1 1
+said TUNE 0ct
+turn K1 1
+said LED DIM 40%
+turn K1 1
 said ACCEL OFF
 turn K2 1
 said ACCEL ON
@@ -26,7 +32,7 @@ wait 700
 listen
 tap GLO
 turn SELECT 1
-turn K1 9
+turn K1 4
 said ACCEL ON
 tap HOME
 tap SEQ
@@ -82,7 +88,7 @@ shot settings-about.png
 turn SELECT -1
 said DEVICE ALGORITHM BPM
 shot settings-performance.png
-turn K1 5
+turn K1 9
 turn K2 2
 said FX MODE LITE
 turn K1 1
@@ -95,7 +101,7 @@ turn K1 1
 turn K2 3
 said PM LOOP BOTH
 shot settings-performance-scrolled.png
-turn K1 1
+turn K1 -8
 turn K2 -1
 said ACCEL OFF
 tap HOME

@@ -31,7 +31,7 @@ def run(exe, folder):
         for note in range(55, 55 + count):
             script.extend([f"midi USB 90 {note:02x} 64", "wait 8"])
 
-    script.extend(["tap GLO", "turn SELECT 1", "said DEVICE ALGORITHM BPM", "turn K1 1", "said CEILING 6",
+    script.extend(["tap GLO", "turn SELECT 1", "said DEVICE ALGORITHM BPM", "turn K1 5", "said CEILING 6",
                    "turn K2 -3", "said CEILING 3", "turn K2 2", "said CEILING 5",
                    "turn K2 1", "said CEILING 6", "turn K1 1", "said RATE 44.1 KHZ",
                    "turn K1 1", "said OSC FULL", "turn K1 1", "said GUARD UNSAFE",
@@ -74,7 +74,7 @@ def run(exe, folder):
     setting("GLOBAL_ADAA", "REFERENCE")
     setting("GLOBAL_PM_PERF", "BOTH")
     script.extend(["tap SAVE", "reboot", "wait 700", "listen", "tap GLO", "turn SELECT 1",
-                   "said DEVICE ALGORITHM BPM", "turn K1 1", "said CEILING 8", "turn K1 1", "said RATE 22.05 KHZ",
+                   "said DEVICE ALGORITHM BPM", "turn K1 5", "said CEILING 8", "turn K1 1", "said RATE 22.05 KHZ",
                    "turn K1 1", "said OSC ECONOMY", "turn K1 1", "said GUARD SAFE",
                    "turn K1 1", "said FX MODE FULL", "turn K1 1", "said CLIP REFERENCE",
                    "turn K1 1", "said FX CPU2 INLINE", "turn K1 1", "said PM LOOP BOTH", "tap HOME"])

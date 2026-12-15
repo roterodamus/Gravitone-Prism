@@ -11,9 +11,9 @@ from test_mpe import parameter, amplitude
 
 
 def main(executable):
-    script = ["wait 710", "listen", "tap GLO", "turn SELECT 1", "turn K1 12",
-              "said OCT BEND OFF", "turn K2 3", "said OCT BEND FAST", "tap SAVE",
-              "wait 200", "reboot", "wait 710", "key 7 down", "press OCT+", "wait 150",
+    script = ["wait 710", "listen", "tap GLO", "turn SELECT 1", "turn K1 1",
+              "said OCT BEND FAST", "turn K2 -1", "said OCT BEND VERY FAST", "tap SAVE",
+              "wait 200", "reboot", "wait 710", "key 7 down", "press OCT+", "wait 70",
               "expect oct_bend 1000", "release OCT+", "key 7 up", "wait 200",
               parameter(658, -12), parameter(659, 7)]
     for rate in range(2):
