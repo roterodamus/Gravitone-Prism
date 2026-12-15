@@ -676,6 +676,7 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 
 ## OCT bend and panic
 
+- [x] The owner confirmed that the revised OCT pitch bend works well on the FM-1.
 - [ ] In GLO → DEVICE choose OCT BEND Medium, SAVE and restart. Hold a panel key and try both directions, short taps and releasing the key first.
 - [ ] Check the feel of Instant and Glide at both rates with six held notes. Check diagnostics for xruns and worker failures.
 - [ ] Hold a MIDI key on Presets and Settings and compare OCT with the controller wheel on several patches. Release all keys and check bank selection and OCT+ fine editing.
