@@ -1222,6 +1222,20 @@ static struct {
     int latched, popup;
 } oct;
 
+static int playing_key(void)
+{
+    if (prism_ui.keys)
+        return 1;
+    /* The audio interrupt owns the MIDI key list. Sustain alone does not count. */
+    uint32_t lock = plat_lock();
+    unsigned i = 0;
+    while (i < midi_key_count && !midi_keys[i].down)
+        i++;
+    int held = i < midi_key_count;
+    plat_unlock(lock);
+    return held;
+}
+
 static void octave_input(uint32_t buttons, uint32_t *pressed, uint32_t *released, uint32_t now)
 {
     const uint32_t up = 1u << B_OCTUP, both = up | (1u << B_OCTDN);
@@ -1243,7 +1257,7 @@ static void octave_input(uint32_t buttons, uint32_t *pressed, uint32_t *released
         return;
     }
     if (oct.bending) {
-        if (!prism_ui.keys || !values[PARAM_GLOBAL_OCT_BEND] || !(held & oct.bending))
+        if (!playing_key() || !values[PARAM_GLOBAL_OCT_BEND] || !(held & oct.bending))
             oct_direction = 0;
         *released &= ~oct.bending;
         oct.bending &= held;
@@ -1253,8 +1267,7 @@ static void octave_input(uint32_t buttons, uint32_t *pressed, uint32_t *released
     if (tap) {
         if (tap == up)
             prism_ui.oct_fine = 0;
-        if (prism_ui.keys && values[PARAM_GLOBAL_OCT_BEND] && !(buttons & (1u << B_REC)) &&
-            !prism_ui.global_menu && !prism_ui.save_menu && !prism_ui.preset_menu) {
+        if (values[PARAM_GLOBAL_OCT_BEND] && !(buttons & (1u << B_REC)) && playing_key()) {
             oct.bending = tap;
             oct_direction = tap == up ? 1 : -1;
         } else {
@@ -1397,11 +1410,9 @@ void app_input_only(void)
             if (index == PARAM_COUNT || panel_hidden(index))
                 continue;
             const plat_param_t *param = &param_defs[index];
-            int fine = (buttons & (1u << B_OCTUP)) != 0;
-            if (fine) {
+            int fine = (buttons & (1u << B_OCTUP)) && !oct.bending;
+            if (fine)
                 prism_ui.oct_fine = 1;
-                oct_direction = 0;
-            }
             if ((buttons & (1u << B_REC)) && !is_destination(index)) {
                 int side;
                 unsigned width = pulse_width_control(index, &side);
@@ -1948,7 +1959,9 @@ static void draw_panel_fixture(unsigned fixture)
 
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "oct_bend")) {
+    if (!strcmp(what, "pitch_wheel")) {
+        *got = (int)bend;
+    } else if (!strcmp(what, "oct_bend")) {
         *got = (int)(oct_position * 1000.0f);
     } else if (!strcmp(what, "oct_moving")) {
         *got = oct_position != 0 && oct_position < 1 && oct_position > -1;

@@ -271,3 +271,7 @@ Six held INIT panel keys (3, 5, 7, 9, 11, 13), median of five one-second simulat
 | 22.05 kHz | 520 / 519 | 47 / 47 |
 
 The differences fall within run variation. Hardware headroom remains unmeasured. Pitch updates once per DAC block (about 5.8 ms), so Instant takes one block. The simulator checks endpoints at both rates with 25 ms allowance for panel polling and block timing, plus partial travel for ramps of 100 ms and longer.
+
+### Shared MIDI wheel revision
+
+Device image 546,396 bytes (96 fewer), SRAM unchanged at 58,252 bytes free. Repeating the six-key test above gave median total simulator ticks per block of 919 off and 871 rising at full rate, 490 and 480 at half rate. Output medians were 1 and 1, then 47 and 44. These host timings do not establish device performance. All 19 reference WAV checksums matched with OCT bend disabled.

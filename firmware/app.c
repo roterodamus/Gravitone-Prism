@@ -153,6 +153,7 @@ static uint32_t music_ticks(void)
 
 #include "src/arp/arp.h"
 
+#include "src/oct_bend.h"
 #include "src/midi/input.h"
 
 #include "src/patch/prepare.h"
@@ -170,8 +171,6 @@ static struct prism_fx_config read_fx(const int32_t *v, uint32_t midi_clock)
 #include "src/performance.h"
 
 #include "src/render_budget.h"
-
-#include "src/oct_bend.h"
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
@@ -272,6 +271,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         single_core = !plat_cpu2_on();
     }
     take_midi();
+    update_pitch_wheel(n);
 #if defined(PRISM_FX2_TRIAL) || FX_PM_ADMISSION
     effective_voices = midi_limit;
 #endif
@@ -291,8 +291,6 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     }
     sync_mpe_voices();
     unsigned mod_limit = prepare_modulation(n, single_core);
-    if (oct_direction || oct_position)
-        apply_oct_bend(n);
     if (prepared_rate != active_params.half_rate)
         retime_voices(active_params.half_rate);
     if (safe_cost) {
@@ -604,7 +602,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void app_panic(void)
 {
     uint32_t lock = plat_lock();
-    bend = 8192;
+    midi_wheel = bend = 8192;
     pressure = panel_pressure = 0;
     memset(cc_values, 0, sizeof cc_values);
     oct_direction = 0;
@@ -756,7 +754,7 @@ void app_init(void)
     memset(learned_cc, 0, sizeof learned_cc);
     memset(cc_values, 0, sizeof cc_values);
     learn_target = last_learned = 0;
-    bend = 8192;
+    midi_wheel = bend = 8192;
     panel_pressure = 0;
     memset(&arp, 0, sizeof arp);
     arp_peak_ticks = clock_stopped = midi_key_count = 0;

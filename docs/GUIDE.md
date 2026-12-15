@@ -9,7 +9,7 @@ MACROS opens at power-on and is the first global page. Tap HOME from another glo
 
 **Pitch bend** — Open GLO → DEVICE, select OCT BEND with K1, choose a speed with K2 and press SAVE. OFF is the default. The other choices are Instant (5 ms), Very Fast (50 ms), Fast (100 ms), Medium (250 ms), Slow (500 ms), Very Slow (1 second) and Glide (2 seconds). These times describe the travel from center to full bend. Release early for a shorter bend.
 
-Hold a key on the FM-1 and press OCT− or OCT+ to bend all sounding voices by the patch’s PITCH BEND down or up range (normally two semitones). Release the button or the last physical key to glide back at the same speed. MIDI input, sustain and latched chords alone leave OCT available for transposition. Bank browsing and Sculpt keep their OCT shortcuts. Turning a parameter knob with OCT+ held takes over for fine editing.
+Hold a key on the FM-1 or a connected MIDI keyboard. On any page, including Presets, Save, Sculpt and Settings, press OCT− or OCT+ to move the synth’s pitch wheel. It uses the same patch ranges and BEND modulation assignments as a MIDI keyboard. Release the button or the last key to return to the current MIDI wheel position. Sustain and latched chords alone leave OCT available for octave changes, bank selection and fine editing.
 
 **Panic** — Press both OCT buttons together on any screen, even with OCT BEND off. This silences notes and effect tails and clears sustain, bends and pending strums. Release both buttons and replay any held keys to resume. Your patch and edits stay in place.
 

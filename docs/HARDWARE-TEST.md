@@ -678,5 +678,5 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 
 - [ ] In GLO → DEVICE choose OCT BEND Medium, SAVE and restart. Hold a panel key and try both directions, short taps and releasing the key first.
 - [ ] Check the feel of Instant and Glide at both rates with six held notes. Check diagnostics for xruns and worker failures.
-- [ ] With only MIDI or sustained notes, check octave changes. Check bank selection and OCT+ fine editing.
+- [ ] Hold a MIDI key on Presets and Settings and compare OCT with the controller wheel on several patches. Release all keys and check bank selection and OCT+ fine editing.
 - [ ] Press both buttons during a held chord, arp and delay tail. Check immediate silence, PANIC feedback and no retrigger until replay. Repeat in a menu with bend OFF.

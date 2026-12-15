@@ -120,7 +120,7 @@ static void take_midi(void)
         midi_key_count = 0;
         memset(midi_sustain, 0, sizeof midi_sustain);
         memset(mpe_input, 0, sizeof mpe_input);
-        bend = 8192;
+        midi_wheel = 8192;
         pressure = 0;
         patch_dirty = 1;
         mpe_mode = (unsigned)values[PARAM_GLOBAL_MPE];
@@ -206,11 +206,7 @@ static void take_midi(void)
                     arp.index = arp.step = 0;
             }
         } else if ((status & 0xF0u) == 0xe0u) {
-            unsigned wheel = ((unsigned)data << 7) | (unsigned)note;
-            int down = values[PARAM_BEND_DOWN], up = values[PARAM_BEND_UP];
-            if (bend_cents(wheel, down, up) != bend_cents(bend, down, up))
-                patch_dirty = 1;
-            bend = wheel;
+            midi_wheel = ((unsigned)data << 7) | (unsigned)note;
         } else if ((status & 0xF0u) == 0xd0u || (status & 0xF0u) == 0xa0u) {
             pressure = (status & 0xf0u) == 0xd0u ? (unsigned)note : data;
         } else if ((status & 0xF0u) == 0xb0u && note < 120) {
