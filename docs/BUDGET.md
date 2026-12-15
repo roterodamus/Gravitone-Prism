@@ -244,3 +244,17 @@ Sculpting keeps its endpoint and candidate buffers in static RAM and prepares ca
 MPE keeps bounded member state by MIDI input source and computes member tuning before each render block. Note expression matrix work uses the existing per-voice control cadence. The host checks exercise isolated bend, pressure, and slide on two concurrent voices. FM-1 load and listening checks remain pending.
 
 Build A/B verification for the final feature image used 544,796 B of app flash and 416,788 B of packed SRAM, including 32,728 B of RAM code and 271,776 B of pool. The linker reports 58,348 B free including the 8,192 B reserve. The sculpt module matched the native result on 24 seeded Randomize, Mutate, and Morph vectors. The MPE-off comparison also matched the earlier USB PCM for heavy held notes, edits, replacement, release, and String worker replay.
+
+## Control interpolation and repository cleanup
+
+The device build before and after the split used 545,324 image bytes, 32,728 RAM code bytes, 112,340 data/BSS bytes and 271,776 pool bytes. SRAM free was 58,284 bytes. The six-note M8 envelope fixture matched byte for byte, as did 19 host WAV checksums. Live slider coalescing runs entirely in the browser.
+
+Run `python3 host/benchmarks/control_steps.py` on x86 Linux. The host-only PRISM_CONTROL_STEPS trial compares one update per 256 frames with four linearly interpolated targets. Six held saw notes use a triangular sweep at the destination, simulating macro and independent member pressure mappings after routing. This excludes MIDI transport and matrix processing. Values are median TSC ticks per stereo frame over three runs. Voice work includes parameter preparation.
+
+| Destination | Voice 1 → 4 | Output 1 → 4 | Boundary RMS 1 → 4 |
+| --- | ---: | ---: | ---: |
+| Cutoff | 938.04 → 978.23 | 15.19 → 15.25 | 0.005474 → 0.005469 |
+| Macro to level | 648.10 → 676.91 | 15.47 → 15.26 | 0.002516 → 0.002515 |
+| Member pressure to level | 655.23 → 736.55 | 15.19 → 15.14 | 0.002416 → 0.002414 |
+
+Boundary RMS measures left-channel adjacent sample differences every 64 frames relative to full scale. It includes the waveform itself and cannot establish audibility. Cutoff peak difference rose from 0.066794 to 0.067766. Keep the existing renderer. No FM-1 timing or listening measurements were made for this trial.

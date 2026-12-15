@@ -667,3 +667,8 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [ ] Edit without saving, compare A/B in each editor, and return to the original unsaved edit. Verify the stored slot still contains B.
 - [ ] Morph between two named patches in each editor. Hold GLO to open Sculpt. Change the destination with PRESETS and OCT± from another row, verify its name and bank color, then check the endpoints and save the blend.
 - [ ] Play two independently expressive notes from a lower-zone controller. Check member bend, pressure, and slide, then master sustain, channel reuse, and MPE Off.
+
+## Live editor gestures
+
+- [ ] With Live enabled, hold a note and drag cutoff rapidly. Confirm that the FM-1 follows the sweep, settles at the displayed value and returns to the starting value in one Undo.
+- [ ] Turn a hardware knob after the sweep and confirm the editor resumes following device changes.

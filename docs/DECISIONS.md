@@ -245,3 +245,5 @@
 - Firmware boundaries / Keep MIDI, patch, worker, voice and output implementations in private headers included once in their original order. This retains the device compiler flags and inlining across stages without exporting mutable state.
 
 - Live sliders / Coalesce pending writes by parameter and drain before commands so a slow companion receives the final edit without filling the undo history.
+
+- Control interpolation / Retain the current block cadence. Four host substeps cost more on all three fixtures with less than 0.1% change in boundary RMS. Keep this experiment outside release builds.
