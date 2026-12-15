@@ -10,6 +10,7 @@ import sys
 import tempfile
 import wave
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "third_party/fm1-base/tools"))
 from fm1_companion import INST, PARAMS, PQ_SET
 
 
