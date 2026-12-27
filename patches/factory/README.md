@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Factory Bank A
 
-51 original Gravitone Prism presets by Roterodamus, exported from the owner's Bank A. The installer keeps their slot positions and replaces the full contents of Bank A with them.
+66 original Gravitone Prism presets by Roterodamus, exported from the owner's Bank A. The installer keeps their slot positions and replaces the full contents of Bank A with them.
 
 | Slot | Preset |
 | --- | --- |
@@ -29,7 +29,7 @@
 | A021 | Flower Court |
 | A022 | Great Church |
 | A023 | Per Nice |
-| A024 | Swan`s Neck |
+| A024 | Swan&#96;s Neck |
 | A025 | Stock Exchange |
 | A026 | Sky Quay |
 | A027 | South Plane |
@@ -54,5 +54,20 @@
 | A046 | Penn Dreck |
 | A047 | Happv Ville |
 | A048 | Mass Flats |
-| A049 | Ye Prince`s Land |
+| A049 | Ye Prince&#96;s Land |
 | A050 | Bot Leg |
+| A051 | Ice Mouth |
+| A052 | Hilly Lock |
+| A053 | The Tub |
+| A054 | Pump Castle |
+| A055 | Herring Flight |
+| A056 | The Ash |
+| A057 | Ahoy |
+| A058 | Art Hall |
+| A059 | Boy Man |
+| A060 | Lombard Thighs |
+| A061 | Between Dikes |
+| A062 | Pig's Place |
+| A063 | Old West |
+| A064 | Nessel Land |
+| A065 | Duckweed Wick |
