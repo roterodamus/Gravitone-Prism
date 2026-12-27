@@ -684,7 +684,9 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 
 ## Full FX and shared reverb candidate
 
-- [ ] Compare the previous and candidate builds with Full FX, 44.1 kHz, six held notes and identical levels. Record dry, isolated reverb and full-chain output and total ticks, effective notes and xruns.
-- [ ] Repeat with inline and Pipeline routing, including F3 and distortion, dense modulation, note replacement and the Bank D stress patches.
+- [x] Compare the previous and candidate builds with Full FX, 44.1 kHz, six held notes and identical levels. Record dry, isolated reverb and full-chain output and total ticks, effective notes and xruns.
+- [x] Repeat with inline and Pipeline routing, including F3 and distortion, dense modulation, note replacement and the Bank D stress patches.
 - [ ] Check Hall, Plate and Room with short plucks and sustained pads in stereo and mono. Listen for ringing, pitch wobble, clipping and abrupt tails.
 - [ ] Switch models on both pages, save and reload, then check an older Classic patch and verify the editor agrees.
+
+2026-12-27 — Matched hardware runs and captures are recorded in BUDGET.md. The latest app was restored and A063, all live parameters, saved settings and all banks verified against the pre-session backup. The Bank D stress sweep used archived fixtures in live memory only.

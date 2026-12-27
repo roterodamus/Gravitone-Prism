@@ -10,4 +10,4 @@
 - Sound design / Curate original MPE and macro performance patches, audition at six voices and publish separately.
 - Repeat the dry seven/eight-note test after changes to voice admission. The latest burst passed.
 
-- Full FX candidate — measure six-voice inline and Pipeline timing, verify the provisional Safe reserve and profile remaining F3, distortion and compressor work against the 25% device target. Check resonances and wet balance on hardware before promotion.
+- Full FX candidate — profile remaining F3, distortion and compressor work against the 25% device target. Check resonances and wet balance on hardware before promotion.

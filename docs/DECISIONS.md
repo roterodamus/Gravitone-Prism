@@ -258,3 +258,4 @@
 - Full FX / Give ALGORITHM local model selection on both reverb pages and retain the global assignment elsewhere. A third page would change navigation.
 - Full FX / Interleave stereo phaser stages and simplify ring reads and saturation while keeping the existing scheduler. Earlier overlap trials regressed with F3 and distortion.
 - Full FX / Reserve nine provisional Safe cost points per production model for the shared network instead of the historical model-dependent weights. Recheck against six-note device timing.
+- FM-1 Full FX A/B / Keep the existing routing default and provisional guard weights. Inline won the full-chain fixture, Pipeline won isolated Hall, and the heavy Unsafe fixtures still had xruns.

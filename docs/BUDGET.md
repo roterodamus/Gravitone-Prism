@@ -294,3 +294,24 @@ The separate production Classic baseline measured 101.48 ns/frame for five effec
 Run `python3 tools/render_reverb.py` for raw and RMS-matched comparisons in build/audition. At 65% size and 68% decay, the impulse energy slope from −5 to −25 dB extrapolated to 0.34 s Classic, 3.36 s Hall, 3.39 s Plate and 1.14 s Room. Stereo correlations were 0.13, 0.34, 0.37 and 0.25 respectively. The fraction above one standard deviation at 100–200 ms went from 18% to 30–31%. Narrow spectral peaks remain, so check sustained notes by ear.
 
 Device promotion pending. Compare six sounding notes with zero xruns and lower matched ticks. Targets are 37,575 output ticks for the full chain and 9,831 incremental ticks per reverb.
+
+## Full FX on the B36014 FM-1, 2026-12-27
+
+Compared 03c4039 (FAEB2CAB) and 8a67e0a (021F0AC8 package) on one FM-1 with USB audio open, six held notes 53–58, 44.1 kHz, Full oscillator and FX, Reference clip, Unsafe, ceiling eight and patch polyphony six. The three-second held intervals used the same fixture, 45% effect mixes and the legacy Classic or current default Hall. Each row held six notes with zero xruns and zero worker failures.
+
+| Routing and load | Previous total ticks | Current total ticks | Previous output ticks | Current output ticks |
+|---|---:|---:|---:|---:|
+| Inline dry | 19,784 | 19,643 | 1,786 | 1,921 |
+| Inline reverb | 30,022 | 30,191 | 11,098 | 11,249 |
+| Inline full chain | 69,865 | 68,586 | 48,951 | 47,965 |
+| Pipeline dry | 19,912 | 19,642 | — | — |
+| Pipeline reverb | 29,569 | 29,373 | — | — |
+| Pipeline full chain | 76,081 | 73,949 | — | — |
+
+Pipeline accounts for previous-block work outside the output counter. Compare totals. The full chain improved 1.8% inline and 2.8% pipelined in these runs. Inline output improved 2.0%, short of the 25% goal. Dry-subtracted Hall cost 9,328 output ticks versus 9,312 for Classic, effectively level. The isolated inline total rose 169 ticks. These small differences warrant repeated measurements before changing scheduling or guard defaults.
+
+Short inline sweeps measured incremental Plate 9,199, Hall 9,365 and Room 9,182 ticks, all below 9,831. Each full chain held six with zero xruns inline and in Pipeline, including Pipeline note replacement. Local raw logs are under `build/space-test/`.
+
+Live edits to all seven tone and timing controls with dense six-send PM and the full chain held six notes on each model with no xruns. Edits reset the averaging window, so these checks establish continuity only. Six-second stereo USB captures of the same saw chord at 45% mix and 68% decay peaked at 0.304 Plate, 0.278 Hall and 0.378 Room. At 2–2.5 seconds from capture start, RMS levels were −49, −49 and −78 dBFS respectively. Subjective listening remains open.
+
+The connected Bank D was empty. Applied archived D006–D016 values live without writing slots. These predate oscillator reindexing. Out-of-range oscillator values in D010, D011, D014, D015 and D016 were clamped to current maxima, so these are stress fixtures only. D010, D011, D012 and D016 each had one Unsafe xrun and settled at 4/4/4/2 voices. Safe reruns held 1/2/1/1 with zero xruns. These were candidate-only tests and cannot establish a regression.
