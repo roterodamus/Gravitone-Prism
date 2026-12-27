@@ -55,3 +55,7 @@ M8.9.30 retires Chord Glide ID 610. Chord Strum (656) and Strum Speed (657) are 
 ## Shared reverb engine
 
 The current engine restores IDs 650 and 652–654 with their original meanings. The default model is now 2 (Hall). Both an omitted model and explicit 0 play Hall. Values 1 and 3 select Plate and Room. All three use new algorithms. Sparse exports omit default values. Decay is independent of Size. Diffusion, modulation and low cut default to 78%, 32% and 15%. PRP1 and bank versions are unchanged.
+
+## Spring and Space
+
+Patch parameter 650 adds Spring (4) and Space (5). Plate (1), Hall (2, default) and Room (3) retain their values. Legacy 0 still plays Hall and is hidden from the five-choice picker. The patch format version stays unchanged. Earlier three-model builds may clamp newer values to Room.

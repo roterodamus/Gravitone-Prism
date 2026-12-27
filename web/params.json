@@ -8768,21 +8768,23 @@
     {
       "id": 650,
       "key": "REVERB_MODEL",
-      "name": "MODEL",
-      "group": "REVERB",
+      "name": "TYPE",
+      "group": "REVERB TYPE",
       "min": 0,
-      "max": 3,
+      "max": 5,
       "default": 2,
       "unit": "",
       "enum": [
-        "HALL (OLD)",
+        "HALL",
         "PLATE",
         "HALL",
-        "ROOM"
+        "ROOM",
+        "SPRING",
+        "SPACE"
       ],
       "mod": 0,
-      "page": 0,
-      "knob": 0
+      "page": 161,
+      "knob": 1
     },
     {
       "id": 651,

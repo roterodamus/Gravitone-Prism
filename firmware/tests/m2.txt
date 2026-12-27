@@ -145,7 +145,7 @@ tap HOME
 expect page 5
 turn SELECT -1
 expect page 155
-expect global_page 122
+expect global_page 123
 turn SELECT 1
 expect page 5
 expect global_page 1
@@ -283,16 +283,27 @@ turn K2 -2
 expect delay_ms 500
 tap FX
 said REVERB HALL MIX
-turn ALGO -1
-said REVERB PLATE
+turn ALGO 1
+said BPM
 turn K1 4
 expect fx_mask 15
 turn SELECT 1
-said PLATE TONE DECAY
+said HALL TONE DECAY
 turn ALGO -1
-said REVERB ROOM
-turn ALGO -1
-said REVERB HALL
+said BPM
+turn SELECT 1
+said REVERB TYPE HALL
+turn K1 2
+said TYPE SPRING
+turn ALGO 1
+said BPM
+turn K1 1
+said TYPE SPACE
+turn SELECT -1
+said SPACE TONE DECAY
+turn SELECT 1
+turn K1 -5
+said TYPE PLATE
 tap FX
 said COMPRESSOR ACTIVE
 turn K1 1

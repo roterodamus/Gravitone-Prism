@@ -690,3 +690,9 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [ ] Switch models on both pages, save and reload, then check an older Classic patch and verify the editor agrees.
 
 2026-12-27 — Matched hardware runs and captures are recorded in BUDGET.md. The latest app was restored and A063, all live parameters, saved settings and all banks verified against the pre-session backup. The Bank D stress sweep used archived fixtures in live memory only.
+
+## Spring, Space and Reverb Type
+
+- [ ] From Reverb turn SELECT twice. Verify K1 selects five types, and ALGORITHM follows Device settings for BPM, Mod Wheel and Favorites.
+- [ ] Listen to Spring on plucks and Space on sustained chords. Check mono, switching, save and reload.
+- [ ] Compare Full FX at six notes against Hall, inline and Pipeline. Record ticks, active notes and xruns.

@@ -56,7 +56,8 @@ struct prism_stereo {
 #define PRISM_ALT_REVERB 0
 #endif
 
-enum { PRISM_REVERB_CLASSIC, PRISM_REVERB_PLATE, PRISM_REVERB_HALL, PRISM_REVERB_ROOM };
+enum { PRISM_REVERB_CLASSIC, PRISM_REVERB_PLATE, PRISM_REVERB_HALL, PRISM_REVERB_ROOM,
+       PRISM_REVERB_SPRING, PRISM_REVERB_SPACE };
 enum { PRISM_REVERB_ARENA = 4864, PRISM_REVERB_LINES = 10 };
 
 struct prism_fx_storage {
@@ -105,7 +106,13 @@ struct prism_reverb_line {
 };
 
 struct prism_reverb_network {
-    struct prism_reverb_line line[PRISM_REVERB_LINES];
+    union {
+        struct prism_reverb_line line[PRISM_REVERB_LINES]; /* Legacy audition engines. */
+        struct {
+            unsigned delay[4], diffuser_delay[2], phase_step;
+            float gain[4], dispersion[4], damping, depth;
+        } space;
+    };
     unsigned pre_head, pre_fill, phase;
     float input_low, tank[2];
     float prepared_room, prepared_decay, prepared_damp;

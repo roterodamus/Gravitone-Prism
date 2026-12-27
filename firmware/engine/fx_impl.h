@@ -250,7 +250,7 @@ static inline __attribute__((always_inline)) struct prism_stereo reverb_step(
     struct prism_fx *s, const struct prism_fx_config *p, struct prism_stereo x,
     const struct fx_position *taps, const struct prism_stereo *shared, unsigned flags)
 {
-    if (!PRISM_ALT_REVERB && p->reverb_model && p->reverb_model <= PRISM_REVERB_ROOM)
+    if (!PRISM_ALT_REVERB && p->reverb_model && p->reverb_model <= PRISM_REVERB_SPACE)
         return space_step(s, p, x);
     unsigned scale = 1u;
     float damp = p->damp;
@@ -354,7 +354,7 @@ static void fx_begin(struct prism_fx *s, const struct prism_fx_config *p)
     if ((p->mask & PRISM_FX_REVERB) && p->reverb_model)
         reverb_prepare(&s->reverb.network, p);
 #endif
-    if (!PRISM_ALT_REVERB && (p->mask & PRISM_FX_REVERB) && p->reverb_model && p->reverb_model <= PRISM_REVERB_ROOM)
+    if (!PRISM_ALT_REVERB && (p->mask & PRISM_FX_REVERB) && p->reverb_model && p->reverb_model <= PRISM_REVERB_SPACE)
         space_prepare(&s->reverb.network, p);
     s->reverb_model = p->reverb_model;
     s->active = p->mask;

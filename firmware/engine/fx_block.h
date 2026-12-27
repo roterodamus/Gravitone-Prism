@@ -194,7 +194,7 @@ static void fx_process_block(struct prism_fx *s, const struct prism_fx_config *p
     } else
 #endif
     if (!PRISM_ALT_REVERB && (p->mask & PRISM_FX_REVERB) &&
-        p->reverb_model && p->reverb_model <= PRISM_REVERB_ROOM) {
+        p->reverb_model && p->reverb_model <= PRISM_REVERB_SPACE) {
         for (unsigned i = 0; i < n; i++) {
             struct prism_stereo y = space_step(s, p, (struct prism_stereo){left[i], right[i]});
             left[i] = y.l;

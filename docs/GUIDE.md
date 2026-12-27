@@ -13,15 +13,15 @@ Hold a key on the FM-1 or a connected MIDI keyboard. On any page, including Pres
 
 **Panic** — Press both OCT buttons together on any screen, even with OCT BEND off. This silences notes and effect tails and clears sustain, bends and pending strums. Release both buttons and replay any held keys to resume. Your patch and edits stay in place.
 
-Press GLO for Settings. Turn SELECT through MIDI, Device, About and Diagnostics. In MIDI and Device, use K1 to select a row and K2 to edit it. SAVE writes the settings. HOME exits. Device starts with Algorithm, OCT Bend, Tune, LED Dim and Accel. Performance controls follow, starting with Ceiling.
+Press GLO for Settings. Turn SELECT through MIDI, Device, About and Diagnostics. In MIDI and Device, use K1 to select a row and K2 to edit it. SAVE writes the settings. HOME exits. ALGORITHM follows its Device assignment across synth pages. Choose BPM, Macro 1–4, Mod Wheel or Favorites. Device starts with Algorithm, OCT Bend, Tune, LED Dim and Accel. Performance controls follow, starting with Ceiling.
 
 To pair a keyboard, select Bluetooth MIDI in the MIDI list and turn K2 clockwise. Use K1 to pick a device and SAVE to connect or disconnect. HOME goes back to the MIDI list.
 
-Press PLAY to enter chord mode. Play roots on the white keys and choose a chord shape with the black keys. In Top layout, the rightmost black key toggles Hold. Turn ALGORITHM on the Chord page to choose Top or Side, each with latched or held buttons. In Side, the first three black keys select major, minor or diminished. The first four white keys add sus2, sus4, a seventh or a ninth. All other keys play roots. Hold chord buttons together to combine them. Use K4 on Chord to choose Off, Up, Down, Alternate or Outside In. Turn SELECT to Chord Setup, then turn K4 clockwise for a faster strum. Releasing the root stops pending notes unless Hold is on. The patch arpeggiator takes priority over strum. Set glide on the patch’s Glide page. PLAY returns from another page while chord mode is active. Press PLAY on the chord page to exit.
+Press PLAY to enter chord mode. Play roots on the white keys and choose a chord shape with the black keys. In Top layout, the rightmost black key toggles Hold. Turn K3 on Chord Setup to choose Top or Side, each with latched or held buttons. In Side, the first three black keys select major, minor or diminished. The first four white keys add sus2, sus4, a seventh or a ninth. All other keys play roots. Hold chord buttons together to combine them. Use K4 on Chord to choose Off, Up, Down, Alternate or Outside In. Turn SELECT to Chord Setup, then turn K4 clockwise for a faster strum. Releasing the root stops pending notes unless Hold is on. The patch arpeggiator takes priority over strum. Set glide on the patch’s Glide page. PLAY returns from another page while chord mode is active. Press PLAY on the chord page to exit.
 
 Press ARP to open the arpeggiator, then turn K1 to switch it on. Set the direction, octave range and division there. Turn SELECT for clock, gate, swing, latch, hold, MIDI output and the sixteen steps. Internal clock uses BPM on MOD CLOCK. A second press of ARP jumps to the pattern pages, where each knob sets a step to rest, on, accent or tie.
 
-Press SEL to cycle through OSC 1–3, SUB, NOISE, VOICE and the FM destinations. SELECT scrolls through every synth parameter page, across groups. The counter below the title is local to its group. The top-center counter is the position across all synth pages. Global menus such as Bluetooth have their own navigation. On each oscillator’s first page, use ALGORITHM or K1 for the model, then K2 for level. Its shape and key controls follow. RING follows NOISE.
+Press SEL to cycle through OSC 1–3, SUB, NOISE, VOICE and the FM destinations. SELECT scrolls through every synth parameter page, across groups. The counter below the title is local to its group. The top-center counter is the position across all synth pages. Global menus such as Bluetooth have their own navigation. On each oscillator’s first page, use K1 for the model, then K2 for level. Its shape and key controls follow. RING follows NOISE.
 
 On VOICE, choose polyphonic or mono playing, then set unison, detune and stereo spread. SELECT reaches VOICE LIMIT, GLIDE and DRIFT. Turn SELECT to the CPU page under GLO to see CPU load, xruns and effective voices. Expensive patches can lower the effective count. Unison shares that count across its copies. Six voices are requested by default, with an eight-voice maximum ceiling.
 
@@ -42,7 +42,7 @@ On a Pulse oscillator’s Shape page, P1 narrows the pulse from 50% to 5% and P2
 
 ## Filters, distortion and FM
 
-Press SEQ to cycle through FILTER 1, FILTER 2, ROUTING, DISTORTION and FILTER 3. The filter’s SETUP page selects its model, key tracking and envelope amount. ALGORITHM changes the filter model. ROUTING starts in SINGLE, which uses F1. For a stereo test, choose STEREO and set different cutoffs on F1 and F2.
+Press SEQ to cycle through FILTER 1, FILTER 2, ROUTING, DISTORTION and FILTER 3. The filter’s SETUP page selects its model, key tracking and envelope amount. ROUTING starts in SINGLE, which uses F1. For a stereo test, choose STEREO and set different cutoffs on F1 and F2.
 
 Use the FM TO OSC pages for the bipolar sends from OSC1–3, then SELECT to set each send to FM (phase) or XMOD (pitch). The AUX page adds one send from SUB, NOISE or RING. Source oscillators can modulate a destination with their mixer level at zero. Each filter has its own FM source and amount.
 
@@ -64,7 +64,7 @@ Press FX to cycle through Chorus, Phaser, Delay, Reverb and Compressor. SELECT r
 
 Delay supports free time and internal or MIDI clock, up to 550 ms. Set SPREAD to 100% for alternating stereo repeats. Reverb has size, damping and pre-delay controls. Compressor uses one shared gain for both channels and feeds the output limiter.
 
-Turn ALGORITHM on either reverb page to choose Hall, Plate or Room. Hall gives pads a long, moving tail. Plate has brighter, closer reflections. Room keeps short notes distinct. Older Classic patches now play through Hall and may sustain longer. Lower Decay or Mix for a closer sound.
+From Reverb, turn SELECT forward twice to Reverb Type. K1 selects Plate, Hall, Room, Spring or Space. ALGORITHM keeps its global assignment on all three pages. Hall gives pads a long, moving tail. Plate has brighter, closer reflections. Room keeps short notes distinct. Spring adds a short, bright twang to plucks. Space gives sustained notes a longer, darker tail with slow movement. Older Classic patches now play through Hall and may sustain longer. Lower Decay or Mix for a closer sound.
 
 Turn SELECT once from Reverb to reach Tone. K1 controls decay independently of size. K2 increases diffusion to soften individual reflections. K3 adds slow pitch movement. K4 removes bass from the reverb input. For a warm pad, start with Hall, 25% Mix, 70% Size, 60% Damp, 20 ms pre-delay, 65% Decay and 80% Diffusion. Switching models clears the previous tail.
 

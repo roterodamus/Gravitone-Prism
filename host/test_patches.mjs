@@ -26,7 +26,10 @@ assert.deepEqual(readPatchSysex(patchSysex(original, schema), schema), patch);
 const plate = {name:"Plate", values:{546:40, 650:1, 651:77, 652:92, 653:55, 654:30}};
 assert.deepEqual(decodePatch(encodePatch(plate, schema), schema).values, plate.values);
 assert.deepEqual(readPatchSysex(patchSysex(plate, schema), schema).values, plate.values);
-assert.equal(schema.has(650), true);
+for (const model of [4, 5]) {
+  const patch = {name:"Reverb", values:{650:model}};
+  assert.deepEqual(readPatchSysex(patchSysex(patch, schema), schema).values, patch.values);
+}
 const bad = binary.slice(); bad[28] ^= 1;
 assert.throws(() => decodePatch(bad, schema), /CRC/);
 const slots = Array(patchSlots).fill(null);

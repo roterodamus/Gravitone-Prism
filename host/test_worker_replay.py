@@ -93,7 +93,7 @@ def main(executable, overlap_trial=False):
     dense.update({f"FM_{i}_{j}": 60 for i in (1, 2, 3) for j in (1, 2, 3) if i != j})
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
-        for model in ("PLATE", "HALL") if overlap_trial else ("PLATE", "HALL", "ROOM"):
+        for model in ("PLATE", "HALL") if overlap_trial else ("PLATE", "HALL", "ROOM", "SPRING", "SPACE"):
             settings = dense | {"GLOBAL_GUARD": "UNSAFE", "GLOBAL_CEILING": "8", "POLY": 6,
                                 "REVERB_MODEL": model, "REVERB_MIX": 36}
             prefix = ["wait 710", *parameters(settings), "wait 90", "usbwav take.wav"]

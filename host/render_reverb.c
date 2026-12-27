@@ -40,7 +40,7 @@ int main(int argc, char **argv)
         return 2;
     unsigned model = (unsigned)atoi(argv[1]), fixture = (unsigned)atoi(argv[2]);
     static const unsigned duration[] = {4, 5, 4, 7, 4};
-    if (model > 3 || fixture > 4)
+    if (model > (PRISM_ALT_REVERB ? PRISM_REVERB_ROOM : PRISM_REVERB_SPACE) || fixture > 4)
         return 2;
     static struct prism_synth synth;
     static struct prism_fx_storage memory;

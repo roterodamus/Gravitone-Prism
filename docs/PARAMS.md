@@ -524,7 +524,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 647 | PERF OPTIONS | K2 | CLIP | 0 | 1 | 1 |  | REFERENCE, FAST | 0 |
 | 648 | PERF OPTIONS | K3 | FX CPU2 | 0 | 1 | 1 |  | INLINE, PIPELINE | 0 |
 | 649 | PERF OPTIONS | K4 | PM LOOP | 0 | 3 | 0 |  | STANDARD, INTEGER, UNROLLED, BOTH | 0 |
-| 650 | REVERB | Model-dependent | MODEL | 0 | 3 | 2 |  | HALL (OLD), PLATE, HALL, ROOM | 0 |
+| 650 | REVERB TYPE | K1 | TYPE | 0 | 5 | 2 |  | HALL, PLATE, HALL, ROOM, SPRING, SPACE | 0 |
 | 651 | REVERB TONE | K1 | DECAY | 0 | 100 | 55 | % |  | 1 |
 | 652 | REVERB TONE | K2 | DIFF | 0 | 100 | 78 | % |  | 1 |
 | 653 | REVERB TONE | K3 | MOD | 0 | 100 | 32 | % |  | 1 |

@@ -315,3 +315,9 @@ Short inline sweeps measured incremental Plate 9,199, Hall 9,365 and Room 9,182 
 Live edits to all seven tone and timing controls with dense six-send PM and the full chain held six notes on each model with no xruns. Edits reset the averaging window, so these checks establish continuity only. Six-second stereo USB captures of the same saw chord at 45% mix and 68% decay peaked at 0.304 Plate, 0.278 Hall and 0.378 Room. At 2–2.5 seconds from capture start, RMS levels were −49, −49 and −78 dBFS respectively. Subjective listening remains open.
 
 The connected Bank D was empty. Applied archived D006–D016 values live without writing slots. These predate oscillator reindexing. Out-of-range oscillator values in D010, D011, D014, D015 and D016 were clamped to current maxima, so these are stress fixtures only. D010, D011, D012 and D016 each had one Unsafe xrun and settled at 4/4/4/2 voices. Safe reruns held 1/2/1/1 with zero xruns. These were candidate-only tests and cannot establish a regression.
+
+## Spring and Space
+
+Build 9E8003E2 uses 549,924 B flash (+384 B), unchanged SRAM and the same 9,728 B reverb overlay. In the host M5 scalar probe Hall measured 29.3 ns/frame (96.5 TSC), Spring 31.3 (103.0) and Space 29.2 (96.2). FM-1 ticks and xruns remain unmeasured for these additions.
+
+At 65% size and 68% decay, the impulse slope from −5 to −25 dB extrapolated to 1.93 s for Spring and 5.88 s for Space. Plate, Hall and Room matched the previous PCM exactly on chord, drum, pad and pluck renders. All five passed the ten-second modulation stress and serial/block comparison.

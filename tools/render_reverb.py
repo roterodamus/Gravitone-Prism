@@ -10,7 +10,8 @@ import tempfile
 import wave
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = ("classic", "plate", "hall", "room")
+LEGACY = ("classic", "plate", "hall", "room")
+MODELS = LEGACY + ("spring", "space")
 FIXTURES = ("impulse", "chord", "drum", "pad", "pluck")
 
 
@@ -42,7 +43,7 @@ def match_levels(folder):
     for source in FIXTURES:
         takes = {}
         for root in (folder, folder / "legacy"):
-            for name in MODELS:
+            for name in (MODELS if root == folder else LEGACY):
                 path = root / f"{name}-{source}.wav"
                 with wave.open(str(path), "rb") as track:
                     samples = list(struct.iter_unpack("<h", track.readframes(track.getnframes())))
@@ -60,5 +61,5 @@ def match_levels(folder):
 
 if __name__ == "__main__":
     render_auditions(ROOT / "build/audition")
-    render_auditions(ROOT / "build/audition/legacy", legacy=True)
+    render_auditions(ROOT / "build/audition/legacy", LEGACY, legacy=True)
     match_levels(ROOT / "build/audition")

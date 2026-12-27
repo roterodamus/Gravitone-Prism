@@ -253,7 +253,8 @@ static const char *current_page_title(void)
 {
     static const char *const titles[][2] = {
         {"REVERB HALL", "HALL TONE"}, {"REVERB PLATE", "PLATE TONE"},
-        {"REVERB HALL", "HALL TONE"}, {"REVERB ROOM", "ROOM TONE"}
+        {"REVERB HALL", "HALL TONE"}, {"REVERB ROOM", "ROOM TONE"},
+        {"REVERB SPRING", "SPRING TONE"}, {"REVERB SPACE", "SPACE TONE"}
     };
     if (prism_ui.page == PAGE_REVERB || prism_ui.page == PAGE_REVERB_TONE)
         return titles[values[PARAM_REVERB_MODEL]][prism_ui.page == PAGE_REVERB_TONE];
@@ -304,7 +305,7 @@ static void say_page(void)
         out = append_text(out, ", ");
         chord_label(out, prism_ui.chord_voicing);
     }
-    app_say(current_page_title(), text);
+    app_say(prism_ui.page == PAGE_REVERB_TYPE ? "REVERB" : current_page_title(), text);
 }
 
 static void key_note(unsigned key, unsigned slot, unsigned velocity)
@@ -598,7 +599,7 @@ static const struct page_section page_sections[] = {
     {1, {PAGE_CHORUS}},
     {2, {PAGE_PHASER, PAGE_PHASER_SETUP}},
     {2, {PAGE_DELAY, PAGE_DELAY_CLOCK}},
-    {2, {PAGE_REVERB, PAGE_REVERB_TONE}},
+    {3, {PAGE_REVERB, PAGE_REVERB_TONE, PAGE_REVERB_TYPE}},
     {2, {PAGE_COMPRESSOR, PAGE_COMP_DYNAMICS}},
     {1, {PAGE_MOD_CLOCK}},
     {4, {PAGE_ARP, PAGE_ARP_CLOCK, PAGE_ARP_SETUP, PAGE_ARP_PATTERN}},
@@ -1068,7 +1069,11 @@ static void change_param(unsigned index, int32_t turn, int step)
         return;
     }
     int value_at = values[index];
-    if (is_destination(index)) {
+    if (index == PARAM_REVERB_MODEL) {
+        /* Zero is a saved Classic alias, never a sixth choice on the panel. */
+        value_at = clamp((value_at ? value_at : PRISM_REVERB_HALL) + clamp(turn, -5, 5),
+                         PRISM_REVERB_PLATE, PRISM_REVERB_SPACE);
+    } else if (is_destination(index)) {
         unsigned count = sizeof mod_targets / sizeof *mod_targets, position = 0;
         for (unsigned i = 0; i < count; i++)
             if (param_defs[mod_targets[i]].id == value_at)
@@ -1120,14 +1125,6 @@ enum { ALGO_BPM, ALGO_MACRO_1, ALGO_MOD_WHEEL = 5, ALGO_FAVORITES,
 
 static void turn_algorithm(int32_t turn)
 {
-    if (prism_ui.page == PAGE_REVERB || prism_ui.page == PAGE_REVERB_TONE) {
-        int model = values[PARAM_REVERB_MODEL];
-        int next = 1 + ((model ? model : 2) - 1 + turn % 3 + 3) % 3;
-        app_param_set(PARAM_REVERB_MODEL, next);
-        app_say("REVERB", param_reverb_model_labels[next]);
-        prism_ui.redraw = 1;
-        return;
-    }
     unsigned mode = values[PARAM_GLOBAL_ALGORITHM];
     if (mode == ALGO_FAVORITES) {
         browse_favorites(turn);
@@ -1721,7 +1718,10 @@ static void describe_parameter(struct panel_parameter *column, unsigned index)
         unsigned position = (unsigned)(value - param->min) + 1u;
         unsigned count = (unsigned)(param->max - param->min) + 1u;
         int model = filter_page_model(index);
-        if (model >= 0) {
+        if (index == PARAM_REVERB_MODEL) {
+            position = value ? (unsigned)value : PRISM_REVERB_HALL;
+            count = (unsigned)param->max;
+        } else if (model >= 0) {
             count = 1;
             for (int i = 1; i <= param->max; i++)
                 count += prism_filter_mode(model, i) == i;

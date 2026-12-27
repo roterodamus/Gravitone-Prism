@@ -1517,7 +1517,7 @@ static int probe_reverb_blocks(void)
     for (unsigned step = 0; step < 4u * PRISM_RATE / FX_BLOCK_FRAMES; step++) {
         unsigned n = step & 1u ? FX_BLOCK_FRAMES : FX_BLOCK_FRAMES - 3u;
         if (!(step & 7u)) {
-            p.reverb_model = 1u + (step >> 4) % 3u;
+            p.reverb_model = 1u + (step >> 4) % 5u;
             p.room = 0.5f + 0.5f * random_bipolar(&random);
             p.decay = 0.5f + 0.5f * random_bipolar(&random);
             p.damp = 0.53f + 0.45f * random_bipolar(&random);
@@ -1550,7 +1550,7 @@ int probe_reverb_models(void)
 {
     enum { BLOCK = FX_BLOCK_FRAMES };
     static struct prism_fx_storage memory;
-    for (unsigned model = PRISM_REVERB_PLATE; model <= PRISM_REVERB_ROOM; model++) {
+    for (unsigned model = PRISM_REVERB_PLATE; model <= PRISM_REVERB_SPACE; model++) {
         struct prism_fx fx = {.memory = &memory};
         struct prism_fx_config p = {.mask = PRISM_FX_REVERB, .reverb_model = model,
             .reverb_mix = 1.0f, .room = 0.62f, .damp = 0.62f, .pre = 14.0f * 11.025f,
