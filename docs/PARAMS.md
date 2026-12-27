@@ -520,7 +520,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 643 | PERFORMANCE | K2 | RATE | 0 | 1 | 0 |  | 44.1 KHZ, 22.05 KHZ | 0 |
 | 644 | PERFORMANCE | K3 | OSC | 0 | 1 | 0 |  | FULL, ECONOMY | 0 |
 | 645 | PERFORMANCE | K4 | GUARD | 0 | 1 | 1 |  | SAFE, UNSAFE | 0 |
-| 646 | PERF OPTIONS | K1 | FX MODE | 0 | 4 | 3 |  | FULL, BLOCK LFO, LITE, LITE+MERGE, COMP MERGE | 0 |
+| 646 | PERF OPTIONS | K1 | FX MODE | 0 | 4 | 0 |  | FULL, BLOCK LFO, LITE, LITE+MERGE, COMP MERGE | 0 |
 | 647 | PERF OPTIONS | K2 | CLIP | 0 | 1 | 1 |  | REFERENCE, FAST | 0 |
 | 648 | PERF OPTIONS | K3 | FX CPU2 | 0 | 1 | 1 |  | INLINE, PIPELINE | 0 |
 | 649 | PERF OPTIONS | K4 | PM LOOP | 0 | 3 | 0 |  | STANDARD, INTEGER, UNROLLED, BOTH | 0 |

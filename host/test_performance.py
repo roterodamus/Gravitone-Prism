@@ -35,7 +35,7 @@ def run(exe, folder):
                    "turn K2 -3", "said CEILING 3", "turn K2 2", "said CEILING 5",
                    "turn K2 1", "said CEILING 6", "turn K1 1", "said RATE 44.1 KHZ",
                    "turn K1 1", "said OSC FULL", "turn K1 1", "said GUARD UNSAFE",
-                   "turn K1 1", "said FX MODE LITE+MERGE", "turn K1 1", "said CLIP FAST",
+                   "turn K1 1", "said FX MODE FULL", "turn K1 1", "said CLIP FAST",
                    "turn K1 1", "said FX CPU2 PIPELINE", "turn K1 1", "said PM LOOP STANDARD",
                    "tap HOME"])
     setting("GLOBAL_FX_PERF", "FULL")

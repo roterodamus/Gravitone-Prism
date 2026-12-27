@@ -8699,7 +8699,7 @@
       "group": "PERF OPTIONS",
       "min": 0,
       "max": 4,
-      "default": 3,
+      "default": 0,
       "unit": "",
       "enum": [
         "FULL",

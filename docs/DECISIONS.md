@@ -266,3 +266,4 @@
 - CPU Clock / Use the platform APP_CPU_396 boot hook so the stock speed and bootguard remain available. Never force cpu_clock at build time or switch clocks during playback.
 - CPU Clock / Store the opt-in as build-specific Device metadata. Require SAVE on the selected row to prevent patches, MIDI, automation or an unrelated save from arming an overclock.
 - Factory A / Ship the owner's verified 66-preset PRB export intact, including empty slots and original names. Re-encoding could change patch bytes. Keep installation opt-in to protect custom banks.
+- Device defaults / Make Full the initial FX Mode while keeping Pipeline, Fast clip and saved mode IDs. Migrating stored Lite+Merge choices would override explicit user settings.

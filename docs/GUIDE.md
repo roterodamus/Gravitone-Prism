@@ -15,6 +15,12 @@ Hold a key on the FM-1 or a connected MIDI keyboard. On any page, including Pres
 
 Press GLO for Settings. Turn SELECT through MIDI, Device, About and Diagnostics. In MIDI and Device, use K1 to select a row and K2 to edit it. SAVE writes the settings. HOME exits. ALGORITHM follows its Device assignment across synth pages. Choose BPM, Macro 1–4, Mod Wheel or Favorites. Device starts with Algorithm, OCT Bend, Tune, LED Dim and Accel. Performance controls follow, starting with Ceiling.
 
+### Effects performance
+
+New settings use **FX Mode → Full** and **FX CPU2 → Pipeline**. Pipeline processes effects from the preceding 256-frame block while the synth prepares the next one. This adds about 5.8 ms at 44.1 kHz. Inline removes that block of latency. Existing saved settings take precedence. To change them, open GLO → Device, select each row with K1, adjust with K2 and press SAVE.
+
+The installer's optional factory bank contains 66 presets in A000–A065. Installing it replaces the entire A bank, including slots A066–A127. Export your own bank first.
+
 ### Optional CPU overclock
 
 The default is **360 MHz**. **396 MHz is experimental** and exceeds the chip vendor’s production recommendation. It can cause instability, hangs or audio dropouts. Back up your work before testing it.
