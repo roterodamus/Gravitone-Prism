@@ -110,7 +110,9 @@ struct prism_reverb_network {
         struct prism_reverb_line line[PRISM_REVERB_LINES]; /* Legacy audition engines. */
         struct {
             unsigned delay[4], diffuser_delay[2], phase_step;
-            float gain[4], dispersion[4], damping, depth;
+            float gain[4], dispersion[4], damping, depth, drive, scatter;
+            float bloom, envelope;
+            unsigned drift;
         } space;
     };
     unsigned pre_head, pre_fill, phase;

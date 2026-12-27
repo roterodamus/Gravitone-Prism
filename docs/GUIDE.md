@@ -68,6 +68,8 @@ From Reverb, turn SELECT forward twice to Reverb Type. K1 selects Plate, Hall, R
 
 Turn SELECT once from Reverb to reach Tone. K1 controls decay independently of size. K2 increases diffusion to soften individual reflections. K3 adds slow pitch movement. K4 removes bass from the reverb input. For a warm pad, start with Hall, 25% Mix, 70% Size, 60% Damp, 20 ms pre-delay, 65% Decay and 80% Diffusion. Switching models clears the previous tail.
 
+Above 70% Decay, every reverb becomes longer and more diffuse. Space adds a second moving reflection and lets the wet sound swell as you release a chord. For a wide ambient wash, try Space with Mix 58%, Size 100%, Damp 55%, Pre-delay 14 ms, Decay 100%, Diffusion 100%, Mod 65% and Low Cut 15%. Play a short chord and leave time for it to fade. Reduce Mix or Decay if successive chords overlap too much.
+
 
 ## Patch banks
 

@@ -1546,11 +1546,42 @@ static int probe_reverb_blocks(void)
     return 0;
 }
 
+/* A late window catches prematurely dying tails. A second window catches
+   runaway feedback, including at the maximum Space setting. */
+static int probe_extended_tail(unsigned model)
+{
+    static const unsigned late[] = {0, 8, 10, 3, 4, 19};
+    static struct prism_fx_storage memory;
+    struct prism_fx fx = {.memory = &memory};
+    struct prism_fx_config p = {.mask = PRISM_FX_REVERB, .reverb_model = model,
+        .reverb_mix = 1.0f, .room = 1.0f, .damp = 0.496f, .decay = 1.0f,
+        .diffusion = 1.0f, .modulation = 0.65f};
+    fx_begin(&fx, &p);
+    float first = 0.0f, tail = 0.0f, end = 0.0f;
+    unsigned t = late[model];
+    for (unsigned sec = 0; sec <= 2u*t+6u; sec++) {
+        float energy = 0.0f;
+        for (unsigned i = 0; i < PRISM_RATE; i++) {
+            float x = !sec && !i ? 0.9f : 0.0f;
+            struct prism_stereo y = fx_chain(&fx, &p, (struct prism_stereo){x, x});
+            energy += y.l*y.l + y.r*y.r;
+        }
+        if (!isfinite(energy) || energy > 1.0f)
+            return 0;
+        if (!sec) first = energy;
+        if (sec == t) tail = energy;
+        end = energy;
+    }
+    return tail > first * 1e-5f && end < tail * 0.001f;
+}
+
 int probe_reverb_models(void)
 {
     enum { BLOCK = FX_BLOCK_FRAMES };
     static struct prism_fx_storage memory;
     for (unsigned model = PRISM_REVERB_PLATE; model <= PRISM_REVERB_SPACE; model++) {
+        if (!probe_extended_tail(model))
+            return (int)(70u + model);
         struct prism_fx fx = {.memory = &memory};
         struct prism_fx_config p = {.mask = PRISM_FX_REVERB, .reverb_model = model,
             .reverb_mix = 1.0f, .room = 0.62f, .damp = 0.62f, .pre = 14.0f * 11.025f,
@@ -1703,8 +1734,8 @@ void probe_m5_cost(unsigned mask, float *ns, float *ticks)
     struct prism_fx state={.memory=&memory};
     struct prism_fx_config p=m5_fx();
     p.mask=mask & 31u;
-    p.reverb_model = mask >> 5;
-    p.decay=.55f;
+    p.reverb_model = (mask >> 5) & 7u;
+    p.decay = mask & 256u ? 1.0f : 0.55f;
     p.modulation=.32f;
     p.diffusion=.78f;
     p.lowcut=.15f;

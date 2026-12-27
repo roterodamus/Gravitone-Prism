@@ -696,3 +696,9 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [ ] From Reverb turn SELECT twice. Verify K1 selects five types, and ALGORITHM follows Device settings for BPM, Mod Wheel and Favorites.
 - [ ] Listen to Spring on plucks and Space on sustained chords. Check mono, switching, save and reload.
 - [ ] Compare Full FX at six notes against Hall, inline and Pipeline. Record ticks, active notes and xruns.
+
+## Extended reverb tails
+
+- [ ] Compare 70%, 85% and 100% Decay on all models. Listen for ringing, clicks, pitch drift or level buildup on repeated chords.
+- [ ] Check the Space guide settings on headphones and in mono. Release a chord and listen through the fade.
+- [ ] Measure six notes at max Decay with Full FX inline and Pipeline. Compare Space against Hall and log ticks and xruns.

@@ -25,6 +25,16 @@ def render_auditions(folder, models=MODELS, legacy=False):
              "-I", str(engine), "-I", str(ROOT / "third_party/fm1-base/include"),
              str(ROOT / "host/render_reverb.c"), str(engine / "synth.c"),
              "-lm", "-o", str(renderer)], check=True)
+        if not legacy:
+            long = folder / "extended"
+            long.mkdir(exist_ok=True)
+            for name in models[1:]:
+                for source in ("pluck", "pad"):
+                    pcm = subprocess.check_output([renderer, str(MODELS.index(name)),
+                                                   str(FIXTURES.index(source)), "extended"])
+                    with wave.open(str(long / f"{name}-{source}.wav"), "wb") as track:
+                        track.setparams((2, 2, 44100, 0, "NONE", "not compressed"))
+                        track.writeframes(pcm)
         for name in models:
             model = MODELS.index(name)
             for fixture, source in enumerate(FIXTURES):

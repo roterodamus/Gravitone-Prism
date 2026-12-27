@@ -20,7 +20,9 @@ def main(path):
     probe.probe_m5_cost.argtypes = [c_uint, POINTER(c_float), POINTER(c_float)]
     for mask, name in ((0, "Limiter and fixture"), (1, "Chorus"), (2, "Phaser"), (4, "Delay"),
                        (8, "Classic reference"), (16, "Compressor"), (31, "Classic chain"),
-                       (40, "Plate"), (72, "Hall"), (104, "Room"), (136, "Spring"), (168, "Space"), (95, "Hall chain")):
+                       (40, "Plate"), (72, "Hall"), (104, "Room"), (136, "Spring"), (168, "Space"), (95, "Hall chain"),
+                       (296, "Plate max decay"), (328, "Hall max decay"), (360, "Room max decay"),
+                       (392, "Spring max decay"), (424, "Space max decay"), (447, "Space max chain")):
         measures = []
         for _ in range(3):
             ns, ticks = c_float(), c_float()

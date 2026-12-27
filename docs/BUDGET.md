@@ -321,3 +321,17 @@ The connected Bank D was empty. Applied archived D006–D016 values live without
 Build 9E8003E2 uses 549,924 B flash (+384 B), unchanged SRAM and the same 9,728 B reverb overlay. In the host M5 scalar probe Hall measured 29.3 ns/frame (96.5 TSC), Spring 31.3 (103.0) and Space 29.2 (96.2). FM-1 ticks and xruns remain unmeasured for these additions.
 
 At 65% size and 68% decay, the impulse slope from −5 to −25 dB extrapolated to 1.93 s for Spring and 5.88 s for Space. Plate, Hall and Room matched the previous PCM exactly on chord, drum, pad and pluck renders. All five passed the ten-second modulation stress and serial/block comparison.
+
+## Extended tails
+
+Build FE921A8B uses 550,708 B flash (+784 B), 420,596 B SRAM (unchanged) and the existing 9,728 B reverb overlay. At Size 100%, Damp 55%, Diffusion 100%, Mod 65%, wet only, the following host estimates extrapolate the −5 to −25 dB slope of the backward-integrated stereo impulse energy. They describe decay, not a hard cutoff. The M5 scalar timing column uses its own standard fixture at maximum Decay.
+
+| Model | Previous max seconds | New max seconds | Host ns/frame | Host TSC/frame |
+|---|---:|---:|---:|---:|
+| Plate | 7.02 | 13.79 | 29.7 | 97.8 |
+| Hall | 7.01 | 17.17 | 29.2 | 96.1 |
+| Room | 2.11 | 4.62 | 29.1 | 95.8 |
+| Spring | 3.79 | 7.24 | 32.0 | 105.5 |
+| Space | 12.87 | 30.05 | 34.8 | 114.4 |
+
+Space measured 29.8 ns/frame at default Decay. Above 70% its second moving tap and stereo processing add work. No device timing yet. At 70% all five 45-second impulse renders matched 483d667 exactly. The 68% chord, pad, drum and pluck samples also matched. The extended renders in build/audition/extended peaked below 0.70 full scale. Narrow late resonances remain possible, especially with very low modulation.

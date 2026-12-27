@@ -36,7 +36,7 @@ static float source(unsigned fixture, unsigned frame, unsigned *random)
 
 int main(int argc, char **argv)
 {
-    if (argc != 3)
+    if (argc != 3 && argc != 4)
         return 2;
     unsigned model = (unsigned)atoi(argv[1]), fixture = (unsigned)atoi(argv[2]);
     static const unsigned duration[] = {4, 5, 4, 7, 4};
@@ -53,9 +53,18 @@ int main(int argc, char **argv)
     p.diffusion = 0.66f;
     p.modulation = 0.32f;
 #endif
+    if (argc == 4) {
+        p.decay = 1.0f;
+        p.room = 1.0f;
+        p.diffusion = 1.0f;
+        p.modulation = 0.65f;
+        p.damp = 0.496f;
+        p.lowcut = 0.15f;
+        p.reverb_mix = 0.58f;
+    }
     float in[BLOCK], zero[BLOCK] = {0};
     int32_t out[BLOCK * 2];
-    unsigned random = 351u, count = duration[fixture] * PRISM_RATE;
+    unsigned random = 351u, count = (argc == 4 ? 40u : duration[fixture]) * PRISM_RATE;
     for (unsigned start = 0; start < count; start += BLOCK) {
         unsigned n = count - start < BLOCK ? count - start : BLOCK;
         for (unsigned i = 0; i < n; i++)

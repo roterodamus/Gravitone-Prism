@@ -261,3 +261,5 @@
 - FM-1 Full FX A/B / Keep the existing routing default and provisional guard weights. Inline won the full-chain fixture, Pipeline won isolated Hall, and the heavy Unsafe fixtures still had xruns.
 - Reverb navigation / Remove the local ALGORITHM override. Put Type on K1 of a third Reverb page to keep the global assignment and all eight existing knob positions intact.
 - Spring and Space / Reuse the four-line network and overlay its model state with the diagnostic engine. Spring uses short paired paths and four dispersive all-passes. Space uses long paths, slower modulation and stronger high-frequency damping. Separate engines would increase memory and timing risk.
+- Extended tails / Ease in extra feedback time, diffusion and bandwidth above 70% Decay to preserve familiar patches. A longer feedback time alone left mostly bass on the pad test.
+- Space / Add a second moving tap and wet-only gain recovery at high Decay. Move the stereo sides in opposite directions to preserve the mono sum. Reuse the reduced-rate network instead of adding a second reverb.
