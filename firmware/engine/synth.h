@@ -293,6 +293,24 @@ struct prism_profile {
 };
 unsigned prism_shared_mask(const struct prism_voice *voices, unsigned count,
                            const struct prism_render_params *params, unsigned allowed, unsigned first);
+void prism_render_lane_continue(struct prism_voice *voices, unsigned count, const struct prism_render_params *base_params,
+                           const struct prism_render_params *const *per_voice,
+                           float *mix, float *right, float *mod, unsigned frames,
+                                struct prism_profile *profile, unsigned mask, int accumulate);
+struct output_ramp {
+    float gain, left, right, step, left_step, right_step;
+};
+struct prism_post_job {
+    struct prism_synth *synth;
+    struct prism_fx_config fx;
+    struct output_ramp ramp;
+    int32_t *out;
+};
+void prism_post_render(struct prism_post_job *job, unsigned frames);
+void prism_post_prepare(struct prism_post_job *job, struct prism_synth *synth,
+                        const struct prism_render_params *p, const struct prism_fx_config *fx, int32_t *out,
+                        const float *a, const float *ar, const float *b, const float *br,
+                        const float *ma, const float *mb, unsigned frames, unsigned master, int level, int pan);
 void prism_render_lane_measured(struct prism_voice *voices, unsigned count,
                                 const struct prism_render_params *base,
                                 const struct prism_render_params *const *per_voice,

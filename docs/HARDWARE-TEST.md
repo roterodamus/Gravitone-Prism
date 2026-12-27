@@ -708,3 +708,11 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [ ] Verify a new build starts at 360 MHz and leaving CPU Clock without SAVE cancels the edit.
 - [ ] Only for an authorized overclock trial, save 396 MHz and power-cycle. Check NOW and M5 CLK KHZ, USB audio, MIDI, BLE, six-note Full FX, xruns and stability over a long session.
 - [ ] Save 360 MHz, power-cycle and confirm stock timing and intact patches. Repeat on multiple units before considering a release.
+
+## Full Pipeline and 66-preset Bank A
+
+- [x] Read Bank A twice, validate records and compare the installer payload with the FM-1 export.
+- [x] Compare all 66 slots on both builds at 360 MHz with USB audio open. Record sounding counts, block ticks and xruns in the [measurement table](benchmarks/full-fx-66.md).
+- [ ] Audition sustained chords and patch changes during a longer BLE and USB session. Check for any new reset record and listen for glitches on A044.
+- [x] Run six-voice Inline and Pipeline controls, dense modulation, eight-note replacements and Safe retests of the eight affected slots.
+- [x] Restore A066 and compare all 534 live values, the four banks and stored settings with the pre-test backup.

@@ -174,6 +174,9 @@ static void snapshot_worker_voices(unsigned mask)
     }
 }
 
+static int worker_accumulate;
+static float partial_b[2][APP_BLOCK] PLAT_POOL;
+
 static void render_worker(uint32_t frames)
 {
     uint32_t start = perf_capture ? plat_ticks24() : 0;
@@ -185,9 +188,9 @@ static void render_worker(uint32_t frames)
     } else
 #endif
     {
-        prism_render_lane_measured(synth.voice, PRISM_VOICES, &active_params, voice_params,
+        prism_render_lane_continue(synth.voice, PRISM_VOICES, &active_params, voice_params,
             mix_b[0], mix_b[1], active_params.global_source ? mod_b : 0, frames,
-            profile_lane(1), worker_voice_mask);
+            profile_lane(1), worker_voice_mask, worker_accumulate);
     }
     if (perf_capture)
         last_worker_ticks = plat_ticks24() - start;

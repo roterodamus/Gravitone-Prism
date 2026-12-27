@@ -339,3 +339,13 @@ Space measured 29.8 ns/frame at default Decay. Above 70% its second moving tap a
 ## Optional CPU clock
 
 Build A5BBA697 uses 551,636 B flash and 420,596 B SRAM with 54,540 B free. The Device choice adds no audio-loop work. All previous FM-1 performance measurements use 360 MHz. The simulator tests the saved request and always reports stock operation. No 396 MHz speedup or hardware stability has been verified.
+
+## Full Pipeline with the 66-preset Bank A
+
+Build 44CBB192 on the B36014 FM-1 at 360 MHz uses 552,804 of 581,564 bytes of flash and 423,816 of 475,136 bytes of packed SRAM. This includes 32,752 bytes of RAM code, 112,740 bytes of data and BSS, and 278,324 bytes of pool. There are 51,320 bytes free including the 8,192-byte reserve. A partial stereo bus for worker replay costs 2,048 bytes. Shared modulation coefficients cost 900 pool bytes.
+
+The [complete measurements](benchmarks/full-fx-66.md) compare Full FX against Full FX. The six-voice Pipeline median fell from 73,598 to 59,934 ticks for the default full chain (18.6%), from 73,943 to 60,060 for Hall (18.8%), and from 72,450 to 59,916 for Space (17.3%). Dry fell from 20,202 to 19,495 (3.5%). At 15 CPU cycles per timer tick and 256 frames per block, the new dry and default chain totals correspond to 1,142 and 3,512 elapsed cycles per stereo frame. Their difference includes scheduling overlap. Inline measurements in the table isolate the effects from that overlap. The eight-voice controls and note replacements had zero xruns and worker failures.
+
+Of 33 presets sustaining six notes and six voice copies with zero xruns on both builds, 29 took fewer ticks. The median reduction was 4.2%. A022, A024, A035 and A054 were slower by 0.1–1.3%. Eight slots had an xrun in the final Unsafe sweep, including a new one on A044. The six-note test overrides Poly and includes mono, unison and arpeggiated patches. Keep the existing guard weights and voice limits.
+
+An earlier candidate (27035B82) reset during A005. The retained PC was in the platform timer interrupt. The root cause is unconfirmed. Single-core fallback readings were discarded. Separating modulation scratch storage reduced the compiled main render frame from 4,576 to 1,620 bytes. The next two dual-core bank sweeps completed without a repeat. The final firmware matched the original Full Pipeline PCM for all 66 presets at five simulated worker timings using a deterministic host clock. Wall-clock runs showed occasional nonrepeatable differences under host load.

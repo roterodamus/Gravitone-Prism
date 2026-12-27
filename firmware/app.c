@@ -172,6 +172,17 @@ static struct prism_fx_config read_fx(const int32_t *v, uint32_t midi_clock)
 
 #include "src/render_budget.h"
 
+static struct prism_post_job post_job;
+static uint32_t post_ticks, voice_ticks;
+static unsigned voice_serial;
+
+static void render_post(uint32_t frames)
+{
+    uint32_t start = plat_ticks24();
+    prism_post_render(&post_job, frames);
+    post_ticks = plat_ticks24() - start;
+}
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t start = plat_ticks24();
@@ -179,7 +190,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     int play_queued = had_pending && values[PARAM_GLOBAL_CPU2_FX] && !values[PARAM_GLOBAL_RATE] &&
         n == APP_BLOCK && FM1B_CPU2 && plat_cpu2_on();
     struct prism_contour pending_env = {0};
-    int output_job = 0;
+    int output_job = 0, post_running = 0;
+    uint32_t post_start = 0, expected_post = post_ticks;
+    worker_accumulate = 0;
     int split_output = play_queued && split_queued_f3();
 #if defined(PRISM_FX_TRIAL) || defined(PRISM_TRIAL)
     /* These comparisons can clear the live FX state while preparing parameters. */
@@ -189,6 +202,19 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         pending_env = synth.env5;
         output_pipeline.out = lr;
         output_pipeline.master = master_q12;
+#if !defined(PRISM_FX_TRIAL) && !defined(PRISM_TRIAL) && !defined(PRISM_HANDOFF_TRIAL) && !PRISM_ALT_REVERB
+        if ((FX_FLAGS & FX_BLOCK) && output_pipeline.fx.mask && !output_pipeline.fx.options) {
+            const struct prism_render_params *p = &output_pipeline.params;
+            prism_post_prepare(&post_job, &synth, p, &output_pipeline.fx, lr,
+                mix_a[0], mix_a[1], mix_b[0], mix_b[1], p->global_source ? mod_a : 0,
+                p->global_source ? mod_b : 0, n, master_q12, output_pipeline.level, output_pipeline.pan);
+            post_start = plat_ticks24();
+            post_running = plat_cpu2_run(render_post, n);
+            if (!post_running)
+                render_post(n);
+            output_job = -1;
+        } else
+#endif
         if (!split_output)
             output_job = plat_cpu2_run(render_queued_output, n);
     }
@@ -257,7 +283,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         effective_voices = previous_render_voices;
 #endif
     /* Reuse the previous block's buses and ENV5 only after the output job has joined. */
-    if (play_queued) {
+    if (play_queued && output_job >= 0) {
         int failed = output_job && plat_cpu2_wait() != 0;
         if (failed) {
             recover_output_worker(pending_env);
@@ -411,6 +437,52 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
         }
     }
+    unsigned prefix_a = 0, prefix_b = 0, assigned = 0;
+    if (post_running) {
+        /* A lone early voice on an even split can leave CPU2 a full voice
+           behind. Start a pair only when at least one voice should fit before
+           FX finish. An odd split can always use its extra primary voice. */
+        if (active && !active_params.share_ladder && !active_params.global_source &&
+            !active_params.half_rate) {
+            assigned = active > 1 ? split_lanes(active_mask, sounding_mask, active) : 0;
+            unsigned a = active_mask & ~assigned, b = assigned;
+            int extra = __builtin_popcount(a) > __builtin_popcount(b);
+            while (a && plat_cpu2_busy()) {
+                uint32_t now = plat_ticks24();
+#ifndef PLAT_HOST
+                if (!extra && voice_serial == patch_serial &&
+                    now - post_start + voice_ticks >= expected_post)
+                    break;
+#else
+                (void)post_start;
+                (void)expected_post;
+#endif
+                unsigned bit = a & (0u - a);
+                prism_render_lane_continue(synth.voice, PRISM_VOICES, &active_params, voice_params,
+                    mix_a[0], mix_a[1], 0, n, profile_lane(0), bit, prefix_a != 0);
+                voice_ticks = plat_ticks24() - now;
+                voice_serial = patch_serial;
+                prefix_a |= bit;
+                a ^= bit;
+                if (extra) {
+                    extra = 0;
+                    continue;
+                }
+                if (!b || !plat_cpu2_busy())
+                    break;
+                bit = b & (0u - b);
+                prism_render_lane_continue(synth.voice, PRISM_VOICES, &active_params, voice_params,
+                    mix_b[0], mix_b[1], 0, n, profile_lane(0), bit, prefix_b != 0);
+                prefix_b |= bit;
+                b ^= bit;
+            }
+        }
+        if (plat_cpu2_wait() != 0) {
+            synth.fx = (struct prism_fx){.memory = &fx_memory};
+            play_queued = 0;
+            single_core = 1;
+        }
+    }
     uint32_t control_end = perf_capture ? plat_ticks24() : 0;
 #if PRISM_PERF_FADE_RESUME == 2
     prism_fade_resume_safe = !values[PARAM_GLOBAL_GUARD];
@@ -432,9 +504,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         uint32_t launch = control_end;
         unsigned frames = n >> active_params.half_rate;
         if (active > 1 && !single_core && FM1B_CPU2) {
-            worker_mask = split_lanes(active_mask, sounding_mask, active);
+            worker_mask = prefix_a ? assigned & ~prefix_b : split_lanes(active_mask, sounding_mask, active);
             uint32_t split_end = perf_capture ? plat_ticks24() : 0;
             if (worker_mask) {
+                if (prefix_b) {
+                    memcpy(partial_b, mix_b, sizeof partial_b);
+                    worker_accumulate = 1;
+                }
                 snapshot_worker_voices(worker_mask);
                 uint32_t snapshot_end = perf_capture ? plat_ticks24() : 0;
                 worker_delay_checkpoint(frames, 0);
@@ -452,9 +528,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             perf_primary_voices = active - perf_worker_voices;
         }
         uint32_t primary_start = perf_capture ? plat_ticks24() : 0;
-        prism_render_lane_measured(synth.voice, PRISM_VOICES, &active_params, voice_params,
+        prism_render_lane_continue(synth.voice, PRISM_VOICES, &active_params, voice_params,
                                    mix_a[0], mix_a[1], active_params.global_source ? mod_a : 0,
-                                   frames, profile_lane(0), offloaded ? active_mask & ~worker_mask : active_mask);
+                                   frames, profile_lane(0), prefix_a ? active_mask & ~(prefix_a | assigned) :
+                                   offloaded ? active_mask & ~worker_mask : active_mask, prefix_a != 0);
         uint32_t primary_end = perf_capture ? plat_ticks24() : 0;
         int joined = FM1B_CPU2 && offloaded && plat_cpu2_wait() == 0;
 #ifdef PLAT_HOST
@@ -482,9 +559,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                         memcpy(&synth.voice[worker_slots[w]], WORKER_SNAPSHOT(w), WORKER_STATE_BYTES);
                 worker_delay_checkpoint(frames, 1);
             }
-            prism_render_lane_measured(synth.voice, PRISM_VOICES, &active_params, voice_params,
+            if (offloaded && prefix_b)
+                memcpy(mix_b, partial_b, sizeof partial_b);
+            prism_render_lane_continue(synth.voice, PRISM_VOICES, &active_params, voice_params,
                                        mix_b[0], mix_b[1], active_params.global_source ? mod_b : 0,
-                                       frames, profile_lane(0), offloaded ? worker_mask : 0);
+                                       frames, profile_lane(0), prefix_a ? assigned & ~prefix_b :
+                                       offloaded ? worker_mask : 0, prefix_b != 0);
         }
         output_start = perf_capture ? plat_ticks24() : 0;
 #ifdef PRISM_FX2_TRIAL

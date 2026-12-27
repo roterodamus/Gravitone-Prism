@@ -267,3 +267,6 @@
 - CPU Clock / Store the opt-in as build-specific Device metadata. Require SAVE on the selected row to prevent patches, MIDI, automation or an unrelated save from arming an overclock.
 - Factory A / Ship the owner's verified 66-preset PRB export intact, including empty slots and original names. Re-encoding could change patch bytes. Keep installation opt-in to protect custom banks.
 - Device defaults / Make Full the initial FX Mode while keeping Pipeline, Fast clip and saved mode IDs. Migrating stored Lite+Merge choices would override explicit user settings.
+- Full Pipeline / Finish distortion and F3 before dispatching the stereo effects bus. This frees both voice lanes and ENV5 for the next block without duplicating effect rings or shortening the reverb.
+- Voice scheduling / Estimate pair eligibility from measured effect and voice times. An unconditional early voice left the worker waiting on expensive even splits. Preserve ascending sums and checkpoint the partial secondary mix for replay.
+- Modulation / Reuse the newest voice controls and shared prepared coefficients while destinations and control ownership match. Invalidate on patch edits and continue updating clocks and FX every block. Isolate scratch storage in a separate call frame to reduce peak stack pressure during voice rendering.

@@ -153,22 +153,22 @@ int prism_fade_resume_safe;
 
 #include "general_voice.h"
 
-void prism_render_lane_measured(struct prism_voice *voices, unsigned count, const struct prism_render_params *base_params,
+void prism_render_lane_continue(struct prism_voice *voices, unsigned count, const struct prism_render_params *base_params,
                            const struct prism_render_params *const *per_voice,
                            float *mix, float *right, float *mod, unsigned frames,
-                                struct prism_profile *profile, unsigned mask)
+                                struct prism_profile *profile, unsigned mask, int accumulate)
 {
     uint32_t (*clock)(void) = profile ? profile->clock : 0;
-    for (unsigned i = 0; i < frames; i++) {
+    for (unsigned i = 0; !accumulate && i < frames; i++) {
         mix[i] = 0.0f;
         if (right)
             right[i] = 0.0f;
         if (mod)
             mod[i] = 0.0f;
     }
-    for (unsigned j = 0; j < count; j++) {
-        if (!(mask & (1u << j)))
-            continue;
+    /* Visit only assigned slots, in the same ascending summation order. */
+    for (mask &= prism_voice_mask(count); mask; mask &= mask - 1u) {
+        unsigned j = (unsigned)__builtin_ctz(mask);
         struct prism_voice *v = &voices[j];
         const struct prism_render_params *p = per_voice && per_voice[j] ? per_voice[j] : base_params;
         if (v->stage == PRISM_IDLE && v->tail == 0.0f)
@@ -195,7 +195,7 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
                     profile->uncoupled.ticks += clock() - block_start;
                     profile->uncoupled.count += (unsigned)__builtin_popcount(group);
                 }
-                mask &= ~group;
+                mask &= ~(group & ~(1u << j));
                 continue;
             }
         }
@@ -413,6 +413,14 @@ void prism_render_lane_measured(struct prism_voice *voices, unsigned count, cons
         if (v->stage == PRISM_IDLE && v->tail == 0.0f)
             v->last = 0.0f;
     }
+}
+
+void prism_render_lane_measured(struct prism_voice *voices, unsigned count, const struct prism_render_params *base_params,
+                           const struct prism_render_params *const *per_voice,
+                           float *mix, float *right, float *mod, unsigned frames,
+                                struct prism_profile *profile, unsigned mask)
+{
+    prism_render_lane_continue(voices, count, base_params, per_voice, mix, right, mod, frames, profile, mask, 0);
 }
 
 void prism_render_lane_mod(struct prism_voice *voices, unsigned count, const struct prism_render_params *base,

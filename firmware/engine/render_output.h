@@ -11,10 +11,6 @@ static inline __attribute__((always_inline)) float limit_sample(float x)
     return x < 0.0f ? -y : y;
 }
 
-struct output_ramp {
-    float gain, left, right, step, left_step, right_step;
-};
-
 static PRISM_HOT void output_dry(int32_t *stereo, const float *a, const float *ar,
                                  const float *b, const float *br, unsigned frames,
                                  struct output_ramp ramp)
@@ -131,7 +127,7 @@ static void output_filter_begin(struct prism_synth *synth, const struct prism_re
 static void output_chain(struct prism_synth *synth, const struct prism_render_params *p,
                         const struct prism_fx_config *fx, int32_t *stereo,
                      const float *a, const float *ar, const float *b, const float *br,
-                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan, int allow_worker)
+                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan, int allow_worker, struct prism_post_job *post)
 {
     int filter_on = p && p->filter[2].model >= 0;
     unsigned fx_model = p ? (unsigned)p->dist_type : 0u;
@@ -163,7 +159,7 @@ static void output_chain(struct prism_synth *synth, const struct prism_render_pa
     output_filter_begin(synth, p, frames, filter_on, &filter, &cutoff_ramp, &dynamic, &sliding, &note);
 
 #if defined(PRISM_FX2_TRIAL) || FX_FUSE_PHASER
-    if (FX_FUSE_PHASER && !filter_on && !fx_model && effects == PRISM_FX_PHASER &&
+    if (!post && FX_FUSE_PHASER && !filter_on && !fx_model && effects == PRISM_FX_PHASER &&
         !(fx->options & PRISM_FX_BLOCK_LFO)) {
         PRISM_HOT_CALL(fx_fused_phaser)(&synth->fx, fx, stereo, a, ar, b, br, frames, ramp);
         return;
@@ -256,8 +252,29 @@ static void output_chain(struct prism_synth *synth, const struct prism_render_pa
         float sample_r = limit_sample(r * ramp.gain) * 8388607.0f;
         stereo[2 * i + 1] = (int32_t)(sample_r * ramp.right);
     }
-    if (block_effects)
+    if (post) {
+        post->synth = synth;
+        post->ramp = ramp;
+        post->fx = *fx;
+        post->out = stereo;
+    } else if (block_effects)
         fx_emit_block(&synth->fx, fx, stereo, synth->effect_bus[0], synth->effect_bus[1], frames, ramp);
+}
+
+/* Only the post-filter bus and effects state cross the core boundary.
+   Voice buffers and ENV5 are free for MIDI and the next render immediately. */
+void prism_post_prepare(struct prism_post_job *job, struct prism_synth *synth,
+                        const struct prism_render_params *p, const struct prism_fx_config *fx, int32_t *out,
+                        const float *a, const float *ar, const float *b, const float *br,
+                        const float *ma, const float *mb, unsigned frames, unsigned master, int level, int pan)
+{
+    output_chain(synth, p, fx, out, a, ar, b, br, ma, mb, frames, master, level, pan, 0, job);
+}
+
+void prism_post_render(struct prism_post_job *job, unsigned frames)
+{
+    struct prism_synth *s = job->synth;
+    fx_emit_block(&s->fx, &job->fx, job->out, s->effect_bus[0], s->effect_bus[1], frames, job->ramp);
 }
 
 void prism_output_chain(struct prism_synth *synth, const struct prism_render_params *p,
@@ -265,7 +282,7 @@ void prism_output_chain(struct prism_synth *synth, const struct prism_render_par
                         const float *a, const float *ar, const float *b, const float *br,
                         const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan)
 {
-    output_chain(synth, p, fx, stereo, a, ar, b, br, mod_a, mod_b, frames, master, level, pan, 1);
+    output_chain(synth, p, fx, stereo, a, ar, b, br, mod_a, mod_b, frames, master, level, pan, 1, 0);
 }
 
 void prism_output_chain_serial(struct prism_synth *synth, const struct prism_render_params *p,
@@ -273,7 +290,7 @@ void prism_output_chain_serial(struct prism_synth *synth, const struct prism_ren
                                const float *a, const float *ar, const float *b, const float *br,
                                const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan)
 {
-    output_chain(synth, p, fx, stereo, a, ar, b, br, mod_a, mod_b, frames, master, level, pan, 0);
+    output_chain(synth, p, fx, stereo, a, ar, b, br, mod_a, mod_b, frames, master, level, pan, 0, 0);
 }
 
 void prism_output_fx(struct prism_synth *synth, const struct prism_render_params *p, int32_t *stereo,

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """A dropped worker must replay its notes and delay writes from the same state."""
 import json
+import os
 from pathlib import Path
 import re
 import struct
@@ -28,6 +29,32 @@ def main(executable, overlap_trial=False):
 
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
+        # Vary when the post-FX worker finishes. With two busy polls the
+        # secondary bus already contains one voice when replay starts.
+        if not overlap_trial:
+            prefix = ["wait 710", *parameters({"GLOBAL_CPU2_FX": "PIPELINE", "POLY": 6,
+                      "GLOBAL_GUARD": "UNSAFE", "REVERB_MIX": 55, "CHORUS_MIX": 40,
+                      "DELAY_MIX": 30, "COMP_ON": 1, "CUTOFF": 52, "MOD1_SRC": "LFO1",
+                      "MOD1_DEST": fields["CUTOFF"]["id"], "MOD1_AMT": 28, "LFO1_POLY": 1,
+                      "DEPTH": 70}), "wait 90", "usbwav take.wav"]
+            for note in range(53, 59):
+                prefix += [f"midi USB 90 {note:02x} 60", "wait 22"]
+            reference = None
+            for busy, fail in ((0, 0), (1, 0), (2, 1), (4, 0), (10, 0)):
+                script = prefix + ["wait 120", "expect voices 6"]
+                if fail:
+                    script.append("expect worker_fail_once 1")
+                script += ["wait 100", f"expect worker_replays {fail}", "midi USB 90 45 64",
+                           "wait 150", "midi USB B0 7B 00", "wait 200", "usbwavstop"]
+                fixture = folder / "pipeline.txt"
+                fixture.write_text("\n".join(script) + "\n")
+                result = subprocess.run([executable, fixture, folder], cwd=folder, capture_output=True,
+                                        text=True, env=dict(os.environ, FM1B_HOST_CPU2_BUSY=str(busy)))
+                assert result.returncode == 0, result.stdout + result.stderr
+                pcm = (folder / "take.wav").read_bytes()
+                if reference is not None:
+                    assert pcm == reference, (busy, fail)
+                reference = pcm
         for voices in (7, 8):
             prefix = ["wait 710", *parameters({"POLY": 8, "GLOBAL_GUARD": "UNSAFE"}), "wait 90",
                       "usbwav take.wav"]

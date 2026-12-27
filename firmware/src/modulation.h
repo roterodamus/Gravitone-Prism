@@ -16,6 +16,11 @@ static uint16_t modulation_targets[MOD_MATRIX + MOD_ASSIGNMENTS];
 static unsigned modulation_target_count;
 static int16_t prepared_targets[PRISM_VOICES][MOD_MATRIX + MOD_ASSIGNMENTS];
 static uint32_t modulation_prepared;
+/* The most recent controls belong to one local slot or the shared modulation
+   result. Keep the shared coefficients pristine as admission adds FX cost. */
+static unsigned control_owner;
+static int16_t shared_targets[MOD_MATRIX + MOD_ASSIGNMENTS];
+static struct prism_render_params shared_params PLAT_POOL;
 static const uint16_t lfo_controls[6][12] = {
     {PARAM_RATE, PARAM_DEPTH, PARAM_SHAPE, PARAM_PHASE, PARAM_LFO1_SYM, PARAM_LFO1_DELAY, PARAM_LFO1_FADE, PARAM_LFO1_KEY, PARAM_LFO1_POLY, PARAM_LFO1_RESET, PARAM_LFO1_CLOCK, PARAM_LFO1_DIV},
     {PARAM_LFO2_RATE, PARAM_LFO2_DEPTH, PARAM_LFO2_SHAPE, PARAM_LFO2_PHASE, PARAM_LFO2_SYM, PARAM_LFO2_DELAY, PARAM_LFO2_FADE, PARAM_LFO2_KEY, PARAM_LFO2_POLY, PARAM_LFO2_RESET, PARAM_LFO2_CLOCK, PARAM_LFO2_DIV},
@@ -261,6 +266,7 @@ static void refresh_sends(void)
         modulation_count = collect_sends(sends, &modulation_mask);
         modulation_target_count = 0;
         modulation_prepared = 0;
+        control_owner = PRISM_VOICES + 1u;
         for (unsigned i = 0; i < modulation_count; i++) {
             unsigned k = 0;
             while (k < modulation_target_count && modulation_targets[k] != sends[i].target)
@@ -272,13 +278,17 @@ static void refresh_sends(void)
     }
 }
 
-static unsigned prepare_modulation(unsigned frames, int single_core)
+/* Keep the modulation scratch frame off the stack during voice and FX calls. */
+static __attribute__((noinline)) unsigned prepare_modulation(unsigned frames, int single_core)
 {
     refresh_sends();
     unsigned mask = modulation_mask;
-    active_params = render_params;
+    /* Both modulation paths supply the final coefficients themselves. */
+    if (!modulation_count) {
+        active_params = render_params;
+        active_fx = read_fx(values, clock_interval);
+    }
     voice_modulation = 0;
-    active_fx = read_fx(values, clock_interval);
     memset(voice_params, 0, sizeof voice_params);
     float seconds = (float)frames / PRISM_RATE, bpm = (float)values[PARAM_MOD_TEMPO];
     internal_phase += seconds * bpm * 0.4f;
@@ -409,14 +419,16 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
             changed |= value != prepared_targets[i][k];
             prepared_targets[i][k] = (int16_t)value;
         }
-        if (changed || i == newest) {
+        if (changed || (i == newest && control_owner != i)) {
             struct prism_controls mod = read_controls(mod_values);
             if (changed) {
                 prism_prepare_cached(&mod, &local_params[i], &controls, &render_params);
                 modulation_prepared |= bit;
             }
-            if (i == newest)
+            if (i == newest) {
                 note_controls = mod;
+                control_owner = i;
+            }
         }
         voice_params[i] = &local_params[i];
         voice_modulation = 1;
@@ -433,10 +445,19 @@ static unsigned prepare_modulation(unsigned frames, int single_core)
     }
     if (modulation_count && (!local_mask || newest == PRISM_VOICES)) {
         apply_sends(sends, modulation_count, common);
-        struct prism_controls mod = read_controls(mod_values);
-        prism_prepare_cached(&mod, &active_params, &controls, &render_params);
+        int changed = control_owner != PRISM_VOICES;
+        for (unsigned k = 0; k < modulation_target_count; k++) {
+            int value = mod_values[modulation_targets[k]];
+            changed |= value != shared_targets[k];
+            shared_targets[k] = (int16_t)value;
+        }
+        if (changed) {
+            note_controls = read_controls(mod_values);
+            prism_prepare_cached(&note_controls, &shared_params, &controls, &render_params);
+            control_owner = PRISM_VOICES;
+        }
+        active_params = shared_params;
         active_fx = read_fx(mod_values, clock_interval);
-        note_controls = mod;
         lfo_feedback[0] = mod_values[PARAM_RATE];
         lfo_feedback[1] = mod_values[PARAM_DEPTH];
         lfo_feedback[2] = mod_values[PARAM_PHASE];
