@@ -5,12 +5,10 @@ static inline __attribute__((always_inline)) float fx_lerp(float a, float b, flo
 
 static inline __attribute__((always_inline)) int16_t fx_store(float x, unsigned flags)
 {
-    if (flags & FX_STORE) {
-        if (x != x)
-            x = 0.0f;
-    } else if (!(x >= -16.0f && x <= 16.0f)) {
-        x = x > 16.0f ? 3.999f : x < -16.0f ? -3.999f : 0.0f;
-    }
+    /* The final clamp handles infinities and overloads as well as finite samples. */
+    (void)flags;
+    if (x != x)
+        return 0;
     return (int16_t)(bounded(x, -3.999f, 3.999f) * 8192.0f);
 }
 
@@ -29,6 +27,11 @@ static inline __attribute__((always_inline)) float fx_read(const int16_t *ring, 
 {
     if (fill < tap.delay)
         return 0.0f;
+    if (size == PRISM_CHORUS_RING && fill == PRISM_CHORUS_RING && !(flags & FX_FIXED)) {
+        unsigned at = (head - tap.delay) & (PRISM_CHORUS_RING - 1u);
+        return fx_lerp((float)ring[at], (float)ring[(at - 1u) & (PRISM_CHORUS_RING - 1u)],
+                       tap.fraction) * (1.0f / 8192.0f);
+    }
     unsigned i = head + size - tap.delay;
     if (i >= size)
         i -= size;
@@ -174,10 +177,21 @@ static inline __attribute__((always_inline)) struct prism_stereo phaser_step(
 {
     float current = phaser_coefficient(s, p);
     float a = held ? coefficient : current;
-    return (struct prism_stereo){
-        phaser_channel(x.l, a, mix, p, s->phaser.stage[0], &s->phaser.feedback[0]),
-        phaser_channel(x.r, a - 0.055f, mix, p, s->phaser.stage[1], &s->phaser.feedback[1])
-    };
+    /* Interleave independent all-pass chains to hide the feedback dependency. */
+    float b = a - 0.055f;
+    float l = x.l + p->phaser_feedback * s->phaser.feedback[0];
+    float r = x.r + p->phaser_feedback * s->phaser.feedback[1];
+    for (unsigned j = 0; j < p->stages; j++) {
+        float yl = s->phaser.stage[0][j] - a * l;
+        float yr = s->phaser.stage[1][j] - b * r;
+        s->phaser.stage[0][j] = fm_flush(l + a * yl);
+        s->phaser.stage[1][j] = fm_flush(r + b * yr);
+        l = yl;
+        r = yr;
+    }
+    s->phaser.feedback[0] = fm_flush(bounded(l, -6.0f, 6.0f));
+    s->phaser.feedback[1] = fm_flush(bounded(r, -6.0f, 6.0f));
+    return (struct prism_stereo){fx_lerp(x.l, l, mix), fx_lerp(x.r, r, mix)};
 }
 
 static inline __attribute__((always_inline)) int fx_update_rate(struct prism_fx_resample *s, struct prism_stereo x,
@@ -230,10 +244,14 @@ static struct prism_stereo delay_step(struct prism_fx *s, const struct prism_fx_
     return fx_wet(&s->delay.rate, x, p->delay_mix, 0.25f);
 }
 
+#include "space.h"
+
 static inline __attribute__((always_inline)) struct prism_stereo reverb_step(
     struct prism_fx *s, const struct prism_fx_config *p, struct prism_stereo x,
     const struct fx_position *taps, const struct prism_stereo *shared, unsigned flags)
 {
+    if (!PRISM_ALT_REVERB && p->reverb_model && p->reverb_model <= PRISM_REVERB_ROOM)
+        return space_step(s, p, x);
     unsigned scale = 1u;
     float damp = p->damp;
 #ifdef PRISM_TRIAL
@@ -326,7 +344,7 @@ static void fx_begin(struct prism_fx *s, const struct prism_fx_config *p)
     if (changed & PRISM_FX_DELAY)
         s->delay = clear.delay;
     if ((changed & PRISM_FX_REVERB) || s->reverb_model != p->reverb_model ||
-        (!p->reverb_model && ((s->options ^ p->options) & PRISM_FX_LITE)))
+        ((s->options ^ p->options) & PRISM_FX_LITE))
         s->reverb = clear.reverb;
     if (changed & PRISM_FX_COMP) {
         s->compressor = clear.compressor;
@@ -336,6 +354,8 @@ static void fx_begin(struct prism_fx *s, const struct prism_fx_config *p)
     if ((p->mask & PRISM_FX_REVERB) && p->reverb_model)
         reverb_prepare(&s->reverb.network, p);
 #endif
+    if (!PRISM_ALT_REVERB && (p->mask & PRISM_FX_REVERB) && p->reverb_model && p->reverb_model <= PRISM_REVERB_ROOM)
+        space_prepare(&s->reverb.network, p);
     s->reverb_model = p->reverb_model;
     s->active = p->mask;
     s->options = p->options;

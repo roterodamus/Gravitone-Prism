@@ -164,12 +164,14 @@
       const row = document.createElement("div"), label = document.createElement("label");
       row.className = "param"; label.htmlFor = "p-" + p.id;
       label.textContent = query ? p.group + " · " + name : name;
-      const value = shown.values[p.id] ?? p.default;
+      const value = p.key === "REVERB_MODEL" ? (shown.values[p.id] || p.default) : (shown.values[p.id] ?? p.default);
       if (p.enum.length || p.key.endsWith("_DEST")) {
         const input = document.createElement("select");
         input.id = label.htmlFor;
         input.disabled = Boolean(compare || morph);
-        if (p.enum.length) p.enum.forEach((item, i) => input.append(option(i + p.min, item)));
+        if (p.enum.length) p.enum.forEach((item, i) => {
+          if (p.key !== "REVERB_MODEL" || i) input.append(option(i + p.min, item));
+        });
         else {
           input.append(option(0, "OFF"));
           targets.forEach(t => input.append(option(t.id, t.group + " · " + t.name)));

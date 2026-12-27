@@ -12,6 +12,8 @@ static float source(unsigned fixture, unsigned frame, unsigned *random)
     float sec = (float)frame / PRISM_RATE;
     if (fixture == 0u)
         return frame == 0 ? 0.9f : 0.0f;
+    if (fixture == 4u)
+        return 0.55f * expf(-17.0f * sec) * (sinf(1382.30f * sec) + 0.4f * sinf(4146.90f * sec));
     if (fixture == 2u) {
         *random = *random * 1664525u + 1013904223u;
         float noise = (float)(*random >> 8) * (1.0f / 8388608.0f) - 1.0f;
@@ -37,8 +39,8 @@ int main(int argc, char **argv)
     if (argc != 3)
         return 2;
     unsigned model = (unsigned)atoi(argv[1]), fixture = (unsigned)atoi(argv[2]);
-    static const unsigned duration[] = {3, 4, 3, 6};
-    if (model > 3 || fixture > 3)
+    static const unsigned duration[] = {4, 5, 4, 7, 4};
+    if (model > 3 || fixture > 4)
         return 2;
     static struct prism_synth synth;
     static struct prism_fx_storage memory;

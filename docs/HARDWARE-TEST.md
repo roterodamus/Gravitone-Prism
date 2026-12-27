@@ -681,3 +681,10 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [ ] Check the feel of Instant and Glide at both rates with six held notes. Check diagnostics for xruns and worker failures.
 - [ ] Hold a MIDI key on Presets and Settings and compare OCT with the controller wheel on several patches. Release all keys and check bank selection and OCT+ fine editing.
 - [ ] Press both buttons during a held chord, arp and delay tail. Check immediate silence, PANIC feedback and no retrigger until replay. Repeat in a menu with bend OFF.
+
+## Full FX and shared reverb candidate
+
+- [ ] Compare the previous and candidate builds with Full FX, 44.1 kHz, six held notes and identical levels. Record dry, isolated reverb and full-chain output and total ticks, effective notes and xruns.
+- [ ] Repeat with inline and Pipeline routing, including F3 and distortion, dense modulation, note replacement and the Bank D stress patches.
+- [ ] Check Hall, Plate and Room with short plucks and sustained pads in stereo and mono. Listen for ringing, pitch wobble, clipping and abrupt tails.
+- [ ] Switch models on both pages, save and reload, then check an older Classic patch and verify the editor agrees.

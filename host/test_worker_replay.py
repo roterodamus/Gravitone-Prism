@@ -93,9 +93,9 @@ def main(executable, overlap_trial=False):
     dense.update({f"FM_{i}_{j}": 60 for i in (1, 2, 3) for j in (1, 2, 3) if i != j})
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
-        for model in ("CLASSIC",):
+        for model in ("PLATE", "HALL") if overlap_trial else ("PLATE", "HALL", "ROOM"):
             settings = dense | {"GLOBAL_GUARD": "UNSAFE", "GLOBAL_CEILING": "8", "POLY": 6,
-                                "REVERB_MIX": 36}
+                                "REVERB_MODEL": model, "REVERB_MIX": 36}
             prefix = ["wait 710", *parameters(settings), "wait 90", "usbwav take.wav"]
             for note in range(53, 59):
                 prefix.extend([f"midi USB 90 {note:02x} 60", "wait 8"])
@@ -118,7 +118,7 @@ def main(executable, overlap_trial=False):
                 else:
                     assert wave == reference, (model, chunk)
     print("Plate and Hall replay match for every overlap slice" if overlap_trial else
-          "Classic reverb at six voices uses the regular FX path")
+          "All reverb models at six voices use the regular FX path")
 
 
 if __name__ == "__main__":

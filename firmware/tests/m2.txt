@@ -282,11 +282,17 @@ turn K1 1
 turn K2 -2
 expect delay_ms 500
 tap FX
-said REVERB MIX
+said REVERB HALL MIX
+turn ALGO -1
+said REVERB PLATE
 turn K1 4
 expect fx_mask 15
 turn SELECT 1
-said REVERB DECAY
+said PLATE TONE DECAY
+turn ALGO -1
+said REVERB ROOM
+turn ALGO -1
+said REVERB HALL
 tap FX
 said COMPRESSOR ACTIVE
 turn K1 1

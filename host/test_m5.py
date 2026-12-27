@@ -19,7 +19,8 @@ def main(path):
     print("M5 bypass, ping-pong, reverb decay, linked compression, limiter and 10 s stress passed")
     probe.probe_m5_cost.argtypes = [c_uint, POINTER(c_float), POINTER(c_float)]
     for mask, name in ((0, "Limiter and fixture"), (1, "Chorus"), (2, "Phaser"), (4, "Delay"),
-                       (8, "Reverb"), (16, "Compressor"), (31, "All FX")):
+                       (8, "Classic reference"), (16, "Compressor"), (31, "Classic chain"),
+                       (40, "Plate"), (72, "Hall"), (104, "Room"), (95, "Hall chain")):
         measures = []
         for _ in range(3):
             ns, ticks = c_float(), c_float()

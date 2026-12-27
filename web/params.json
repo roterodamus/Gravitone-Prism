@@ -8766,10 +8766,29 @@
       "knob": 4
     },
     {
+      "id": 650,
+      "key": "REVERB_MODEL",
+      "name": "MODEL",
+      "group": "REVERB",
+      "min": 0,
+      "max": 3,
+      "default": 2,
+      "unit": "",
+      "enum": [
+        "HALL (OLD)",
+        "PLATE",
+        "HALL",
+        "ROOM"
+      ],
+      "mod": 0,
+      "page": 0,
+      "knob": 0
+    },
+    {
       "id": 651,
       "key": "REVERB_DECAY",
       "name": "DECAY",
-      "group": "REVERB DECAY",
+      "group": "REVERB TONE",
       "min": 0,
       "max": 100,
       "default": 55,
@@ -8778,6 +8797,48 @@
       "mod": 1,
       "page": 158,
       "knob": 1
+    },
+    {
+      "id": 652,
+      "key": "REVERB_DIFFUSION",
+      "name": "DIFF",
+      "group": "REVERB TONE",
+      "min": 0,
+      "max": 100,
+      "default": 78,
+      "unit": "%",
+      "enum": [],
+      "mod": 1,
+      "page": 158,
+      "knob": 2
+    },
+    {
+      "id": 653,
+      "key": "REVERB_MODULATION",
+      "name": "MOD",
+      "group": "REVERB TONE",
+      "min": 0,
+      "max": 100,
+      "default": 32,
+      "unit": "%",
+      "enum": [],
+      "mod": 1,
+      "page": 158,
+      "knob": 3
+    },
+    {
+      "id": 654,
+      "key": "REVERB_LOWCUT",
+      "name": "LOW CUT",
+      "group": "REVERB TONE",
+      "min": 0,
+      "max": 100,
+      "default": 15,
+      "unit": "%",
+      "enum": [],
+      "mod": 1,
+      "page": 158,
+      "knob": 4
     },
     {
       "id": 656,

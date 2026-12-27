@@ -275,3 +275,22 @@ The differences fall within run variation. Hardware headroom remains unmeasured.
 ### Shared MIDI wheel revision
 
 Device image 546,396 bytes (96 fewer), SRAM unchanged at 58,252 bytes free. Repeating the six-key test above gave median total simulator ticks per block of 919 off and 871 rising at full rate, 490 and 480 at half rate. Output medians were 1 and 1, then 47 and 44. These host timings do not establish device performance. All 19 reference WAV checksums matched with OCT bend disabled.
+
+## Full FX and shared reverb candidate
+
+Build 021F0AC8 uses 549,540 B flash, 32,752 B RAM code, 112,468 B data/BSS and 275,376 B pool. Free SRAM is 54,540 B including the 8,192 B reserve. The 9,728 B reverb overlay contains four 448-sample float lines, 1,024 pre-delay samples and two 128-sample diffusers in signed 16-bit storage.
+
+Host block timings below are median ns/frame over three runs of 8,000 blocks of 256 frames, GCC -O2 with contraction disabled, identical ramp input, Full settings and six phaser stages. The five effects exclude voices, F3, distortion and final output. The old model comparison uses the diagnostic build of 03c4039.
+
+| Model | Previous isolated | New isolated | Previous five effects | New five effects |
+|---|---:|---:|---:|---:|
+| Classic reference | 19.94 | 19.86 | 100.59 | 95.11 |
+| Plate | 60.58 | 20.55 | 144.49 | 95.74 |
+| Hall | 49.11 | 20.66 | 132.22 | 95.83 |
+| Room | 33.86 | 20.40 | 115.48 | 95.87 |
+
+The separate production Classic baseline measured 101.48 ns/frame for five effects. Hall improved that by about 5.6%. Isolated block Hall costs slightly more than production Classic (20.12 ns/frame). The scalar M5 probe including its fixture measured Classic 108.9, Plate 93.7, Hall 92.9 and Room 94.7 host TSC/frame. Neither measurement predicts FM-1 ticks.
+
+Run `python3 tools/render_reverb.py` for raw and RMS-matched comparisons in build/audition. At 65% size and 68% decay, the impulse energy slope from −5 to −25 dB extrapolated to 0.34 s Classic, 3.36 s Hall, 3.39 s Plate and 1.14 s Room. Stereo correlations were 0.13, 0.34, 0.37 and 0.25 respectively. The fraction above one standard deviation at 100–200 ms went from 18% to 30–31%. Narrow spectral peaks remain, so check sustained notes by ear.
+
+Device promotion pending. Compare six sounding notes with zero xruns and lower matched ticks. Targets are 37,575 output ticks for the full chain and 9,831 incremental ticks per reverb.

@@ -51,3 +51,7 @@ M8.9.28 reindexes the oscillator model values to 0–7 in picker order. These va
 M8.9.29 moves Pulse Width onto the individual oscillator shape pages. IDs 25, 33 and 41 still store duty cycle from 5 to 95 percent with a center of 50. P1 Narrow and P2 Wide are the negative and positive halves of that same stored parameter. Existing patches, modulation destinations and MIDI mappings keep their width values.
 
 M8.9.30 retires Chord Glide ID 610. Chord Strum (656) and Strum Speed (657) are global settings saved with SAVE. Patch glide keeps its existing IDs and travels with the patch.
+
+## Shared reverb engine
+
+The current engine restores IDs 650 and 652–654 with their original meanings. The default model is now 2 (Hall). Both an omitted model and explicit 0 play Hall. Values 1 and 3 select Plate and Room. All three use new algorithms. Sparse exports omit default values. Decay is independent of Size. Diffusion, modulation and low cut default to 78%, 32% and 15%. PRP1 and bank versions are unchanged.

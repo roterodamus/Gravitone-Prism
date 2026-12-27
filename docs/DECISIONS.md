@@ -252,3 +252,9 @@
 - OCT gestures / Use physical panel keys at button-down to qualify a bend. Reserve up to 50 ms for overlapping buttons before a single press changes banks or octave. Latch panic until both buttons lift and ignore held keys until replayed to prevent retriggering.
 - OCT wheel revision / Replace direct tuning multiplication with the shared MIDI pitch wheel so BEND routes and pitch respond together. A held panel or MIDI key gives bend priority over navigation on every page. Release returns to the latest external wheel value. MPE member expression stays independent.
 - Device menu / Put Algorithm, OCT Bend, Tune, LED Dim and Accel above all performance controls for quick access. Default OCT Bend to Fast (100 ms) while honoring saved settings.
+- Full FX / Share one four-line 11.025 kHz network among Hall, Plate and Room to bound CPU cost instead of enabling the old separate networks.
+- Full FX / Use floating-point feedback with integer pre-delay and diffusion within 9,728 bytes. Truncating feedback to 16 bits cut the test impulse short before half a second.
+- Full FX / Restore the historical reverb IDs and map Classic to Hall so older patches gain the new tail without a format migration. Keep the old algorithms for offline comparisons.
+- Full FX / Give ALGORITHM local model selection on both reverb pages and retain the global assignment elsewhere. A third page would change navigation.
+- Full FX / Interleave stereo phaser stages and simplify ring reads and saturation while keeping the existing scheduler. Earlier overlap trials regressed with F3 and distortion.
+- Full FX / Reserve nine provisional Safe cost points per production model for the shared network instead of the historical model-dependent weights. Recheck against six-note device timing.

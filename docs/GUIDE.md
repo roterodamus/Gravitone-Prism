@@ -25,7 +25,7 @@ Press SEL to cycle through OSC 1–3, SUB, NOISE, VOICE and the FM destinations.
 
 On VOICE, choose polyphonic or mono playing, then set unison, detune and stereo spread. SELECT reaches VOICE LIMIT, GLIDE and DRIFT. Turn SELECT to the CPU page under GLO to see CPU load, xruns and effective voices. Expensive patches can lower the effective count. Unison shares that count across its copies. Six voices are requested by default, with an eight-voice maximum ceiling.
 
-The oscillator picker offers Sine, Triangle, Saw, Pulse, Saw Blend, Formant, String, and FM 2OP. Reverb uses Classic.
+The oscillator picker offers Sine, Triangle, Saw, Pulse, Saw Blend, Formant, String, and FM 2OP.
 
 The OSC1 audition build adds Rect Sine, Octave Color, Chip Steps, Skew Tri and CZ Bend. Octave Color blends in a second or third harmonic with Amount and Color. Chip Steps uses Wave to pick stepped ramp (0–33%), pulse (34–66%) or triangle (67–100%). Skew moves the triangle peak. CZ Bend uses Bend and Knee to warp the sine. Feedback Sine uses Feedback and Movement for a progressively raspy, wandering tone. Pulse Divider uses Divide to select a two-, three- or four-cycle accent pattern at 0–33%, 34–66% or 67–100%. Grain Swarm uses Density for grain rate, Spread for inharmonic pitch movement and Mix for the cloud level. Raise Mix to hear the grains over the root. These model values require the audition firmware.
 
@@ -64,7 +64,9 @@ Press FX to cycle through Chorus, Phaser, Delay, Reverb and Compressor. SELECT r
 
 Delay supports free time and internal or MIDI clock, up to 550 ms. Set SPREAD to 100% for alternating stereo repeats. Reverb has size, damping and pre-delay controls. Compressor uses one shared gain for both channels and feeds the output limiter.
 
-Classic is the reverb. Use SELECT from Reverb to reach Decay. A Decay value of 55% preserves the original Size-linked decay.
+Turn ALGORITHM on either reverb page to choose Hall, Plate or Room. Hall gives pads a long, moving tail. Plate has brighter, closer reflections. Room keeps short notes distinct. Older Classic patches now play through Hall and may sustain longer. Lower Decay or Mix for a closer sound.
+
+Turn SELECT once from Reverb to reach Tone. K1 controls decay independently of size. K2 increases diffusion to soften individual reflections. K3 adds slow pitch movement. K4 removes bass from the reverb input. For a warm pad, start with Hall, 25% Mix, 70% Size, 60% Damp, 20 ms pre-delay, 65% Decay and 80% Diffusion. Switching models clears the previous tail.
 
 
 ## Patch banks

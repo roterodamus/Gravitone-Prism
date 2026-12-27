@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Same translation unit as the DSP, so the probes exercise the inlined paths. */
 #define PRISM_M89_TRIAL
-#define PRISM_ALT_REVERB 1
 #define PRISM_FX_TRIAL
 #define PRISM_FX2_TRIAL
 #include "../firmware/engine/synth.c"
@@ -1518,7 +1517,7 @@ static int probe_reverb_blocks(void)
     for (unsigned step = 0; step < 4u * PRISM_RATE / FX_BLOCK_FRAMES; step++) {
         unsigned n = step & 1u ? FX_BLOCK_FRAMES : FX_BLOCK_FRAMES - 3u;
         if (!(step & 7u)) {
-            p.reverb_model = step & 16u ? PRISM_REVERB_PLATE : PRISM_REVERB_HALL;
+            p.reverb_model = 1u + (step >> 4) % 3u;
             p.room = 0.5f + 0.5f * random_bipolar(&random);
             p.decay = 0.5f + 0.5f * random_bipolar(&random);
             p.damp = 0.53f + 0.45f * random_bipolar(&random);
@@ -1556,8 +1555,7 @@ int probe_reverb_models(void)
         struct prism_fx_config p = {.mask = PRISM_FX_REVERB, .reverb_model = model,
             .reverb_mix = 1.0f, .room = 0.62f, .damp = 0.62f, .pre = 14.0f * 11.025f,
             .decay = 0.7f, .diffusion = 0.66f, .modulation = 0.32f};
-        for (unsigned n = 0; n < sizeof memory.reverb_arena / sizeof *memory.reverb_arena; n++)
-            memory.reverb_arena[n] = 30000;
+        memset(&memory, 0x42, sizeof memory);
         float energy = 0.0f, stereo = 0.0f;
         for (unsigned n = 0; n < PRISM_RATE; n++) {
             if (!(n % BLOCK))
@@ -1704,7 +1702,12 @@ void probe_m5_cost(unsigned mask, float *ns, float *ticks)
     static struct prism_fx_storage memory;
     struct prism_fx state={.memory=&memory};
     struct prism_fx_config p=m5_fx();
-    p.mask=mask;
+    p.mask=mask & 31u;
+    p.reverb_model = mask >> 5;
+    p.decay=.55f;
+    p.modulation=.32f;
+    p.diffusion=.78f;
+    p.lowcut=.15f;
     fx_begin(&state,&p);
     uint32_t random=849;
     volatile float output=0.0f;

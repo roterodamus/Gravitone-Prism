@@ -193,7 +193,14 @@ static void fx_process_block(struct prism_fx *s, const struct prism_fx_config *p
         }
     } else
 #endif
-    if (p->mask & PRISM_FX_REVERB) {
+    if (!PRISM_ALT_REVERB && (p->mask & PRISM_FX_REVERB) &&
+        p->reverb_model && p->reverb_model <= PRISM_REVERB_ROOM) {
+        for (unsigned i = 0; i < n; i++) {
+            struct prism_stereo y = space_step(s, p, (struct prism_stereo){left[i], right[i]});
+            left[i] = y.l;
+            right[i] = y.r;
+        }
+    } else if (p->mask & PRISM_FX_REVERB) {
         struct fx_position taps[5];
         const float size = .45f + .75f * p->room;
         taps[0] = fx_position(149.0f * size);

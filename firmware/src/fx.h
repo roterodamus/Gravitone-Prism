@@ -44,6 +44,10 @@ static struct prism_fx_config decode_fx(const int32_t *v, const int32_t *values,
         p.reverb_half_damp = 1.0f - fm_sqrtf(1.0f - p.damp);
 #endif
         p.pre = (float)v[PARAM_REVERB_PRE] * 11.025f;
+        p.reverb_model = v[PARAM_REVERB_MODEL] ? (unsigned)v[PARAM_REVERB_MODEL] : PRISM_REVERB_HALL;
+        p.diffusion = 0.01f * (float)v[PARAM_REVERB_DIFFUSION];
+        p.modulation = 0.01f * (float)v[PARAM_REVERB_MODULATION];
+        p.lowcut = 0.01f * (float)v[PARAM_REVERB_LOWCUT];
         p.classic_decay_offset = 0.003f * (float)(v[PARAM_REVERB_DECAY] - 55);
         p.decay = 0.01f * (float)v[PARAM_REVERB_DECAY];
     }
@@ -70,8 +74,9 @@ static unsigned fx_cost(const struct prism_fx_config *p)
     if (mask & PRISM_FX_DELAY)
         cost += 5;
     if (mask & PRISM_FX_REVERB)
-        cost += p->reverb_model == PRISM_REVERB_HALL ? 16u :
-            p->reverb_model == PRISM_REVERB_PLATE ? 17u : 7u;
+        /* All production models run the same tank. Reserve extra diffusion work. */
+        cost += PRISM_ALT_REVERB ? (p->reverb_model == PRISM_REVERB_HALL ? 16u :
+            p->reverb_model == PRISM_REVERB_PLATE ? 17u : 7u) : 9u;
     if (mask & PRISM_FX_COMP)
         cost += 4;
     return cost;

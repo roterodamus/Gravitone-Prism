@@ -66,6 +66,10 @@ struct prism_fx_storage {
             int16_t reverb[4][PRISM_REVERB_RING * PRISM_TEST_REVERB_MULTIPLIER];
             int16_t pre[PRISM_PRE_RING * PRISM_TEST_REVERB_MULTIPLIER];
         };
+        struct {
+            float tank[4][448];
+            int16_t space_pre[1024], diffuser[2][128];
+        };
 #if PRISM_ALT_REVERB
         int16_t reverb_arena[PRISM_REVERB_ARENA];
 #endif
