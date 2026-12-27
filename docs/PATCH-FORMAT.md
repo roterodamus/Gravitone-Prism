@@ -59,3 +59,7 @@ The current engine restores IDs 650 and 652–654 with their original meanings. 
 ## Spring and Space
 
 Patch parameter 650 adds Spring (4) and Space (5). Plate (1), Hall (2, default) and Room (3) retain their values. Legacy 0 still plays Hall and is hidden from the five-choice picker. The patch format version stays unchanged. Earlier three-model builds may clamp newer values to Room.
+
+## Device clock preference
+
+The PRS0 settings record begins with the existing magic followed by three 16-bit ID/value pairs. ID 0x8103 holds 360 or 396 MHz. IDs 0x8101 and 0x8102 hold the low and high halves of the firmware build ID. Only a matching prefix with 396 opts in. Older settings load normally at stock speed. The preference is excluded from patches, banks and live parameters.

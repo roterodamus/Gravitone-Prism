@@ -702,3 +702,9 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [ ] Compare 70%, 85% and 100% Decay on all models. Listen for ringing, clicks, pitch drift or level buildup on repeated chords.
 - [ ] Check the Space guide settings on headphones and in mono. Release a chord and listen through the fade.
 - [ ] Measure six notes at max Decay with Full FX inline and Pipeline. Compare Space against Hall and log ticks and xruns.
+
+## Optional CPU clock
+
+- [ ] Verify a new build starts at 360 MHz and leaving CPU Clock without SAVE cancels the edit.
+- [ ] Only for an authorized overclock trial, save 396 MHz and power-cycle. Check NOW and M5 CLK KHZ, USB audio, MIDI, BLE, six-note Full FX, xruns and stability over a long session.
+- [ ] Save 360 MHz, power-cycle and confirm stock timing and intact patches. Repeat on multiple units before considering a release.

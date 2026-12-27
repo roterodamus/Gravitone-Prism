@@ -15,7 +15,19 @@ Hold a key on the FM-1 or a connected MIDI keyboard. On any page, including Pres
 
 Press GLO for Settings. Turn SELECT through MIDI, Device, About and Diagnostics. In MIDI and Device, use K1 to select a row and K2 to edit it. SAVE writes the settings. HOME exits. ALGORITHM follows its Device assignment across synth pages. Choose BPM, Macro 1–4, Mod Wheel or Favorites. Device starts with Algorithm, OCT Bend, Tune, LED Dim and Accel. Performance controls follow, starting with Ceiling.
 
+### Optional CPU overclock
+
+The default is **360 MHz**. **396 MHz is experimental** and exceeds the chip vendor’s production recommendation. It can cause instability, hangs or audio dropouts. Back up your work before testing it.
+
+Press GLO, turn SELECT to Device and use K1 to reach CPU Clock at the bottom. Turn K2 clockwise for 396 MHz or counterclockwise for 360 MHz. Press SAVE while still on that row, wait for the save confirmation, then power the FM-1 off and on. Leaving the row without saving discards the clock edit. The NOW line shows the active speed. The emulator stays at 360 MHz.
+
+A different firmware build defaults to 360 MHz. Safe mode and the first start after an early boot failure also use 360 MHz. A fallback does not erase the saved choice. If the device starts at 360 after a failure, select 360 and save before restarting to prevent another overclock attempt.
+
+### Bluetooth MIDI
+
 To pair a keyboard, select Bluetooth MIDI in the MIDI list and turn K2 clockwise. Use K1 to pick a device and SAVE to connect or disconnect. HOME goes back to the MIDI list.
+
+### Playing and editing
 
 Press PLAY to enter chord mode. Play roots on the white keys and choose a chord shape with the black keys. In Top layout, the rightmost black key toggles Hold. Turn K3 on Chord Setup to choose Top or Side, each with latched or held buttons. In Side, the first three black keys select major, minor or diminished. The first four white keys add sus2, sus4, a seventh or a ninth. All other keys play roots. Hold chord buttons together to combine them. Use K4 on Chord to choose Off, Up, Down, Alternate or Outside In. Turn SELECT to Chord Setup, then turn K4 clockwise for a faster strum. Releasing the root stops pending notes unless Hold is on. The patch arpeggiator takes priority over strum. Set glide on the patch’s Glide page. PLAY returns from another page while chord mode is active. Press PLAY on the chord page to exit.
 

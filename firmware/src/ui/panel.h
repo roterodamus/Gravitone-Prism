@@ -191,10 +191,11 @@ static const char *const settings_titles[] = {"MIDI", "DEVICE", "ABOUT", "DIAGNO
 static const unsigned settings_midi[] = {
     PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_VELOCITY, PARAM_GLOBAL_MPE, PARAM_GLOBAL_MPE_RANGE,
 };
+enum { DEVICE_CLOCK_ROW = PARAM_COUNT + 1 };
 static const unsigned settings_performance[] = {
     PARAM_GLOBAL_ALGORITHM, PARAM_GLOBAL_OCT_BEND, PARAM_GLOBAL_TUNE, PARAM_GLOBAL_GLOW, PARAM_GLOBAL_ACCEL,
     PARAM_GLOBAL_CEILING, PARAM_GLOBAL_RATE, PARAM_GLOBAL_QUALITY, PARAM_GLOBAL_GUARD,
-    PARAM_GLOBAL_FX_PERF, PARAM_GLOBAL_ADAA, PARAM_GLOBAL_CPU2_FX, PARAM_GLOBAL_PM_PERF,
+    PARAM_GLOBAL_FX_PERF, PARAM_GLOBAL_ADAA, PARAM_GLOBAL_CPU2_FX, PARAM_GLOBAL_PM_PERF, DEVICE_CLOCK_ROW,
 };
 
 static unsigned settings_rows(const unsigned **rows)
@@ -229,7 +230,10 @@ static void say_settings(void)
     const unsigned *rows;
     if (settings_rows(&rows)) {
         unsigned index = rows[prism_ui.global_row];
-        if (index == PARAM_COUNT)
+        if (index == DEVICE_CLOCK_ROW) {
+            char *out = append_text(text, clock_choice ? "CPU CLOCK 396 MHZ EXPERIMENTAL" : "CPU CLOCK 360 MHZ");
+            append_text(out, plat_cpu_396() ? ", NOW 396, SAVE AND RESTART" : ", NOW 360, SAVE AND RESTART");
+        } else if (index == PARAM_COUNT)
             append_text(text, FM1B_BLE_CENTRAL ? "BLUETOOTH MIDI, K2 TO OPEN" : "BLUETOOTH MIDI UNAVAILABLE");
         else
             param_text(index, append_text(append_text(text, param_defs[index].name), " "));
@@ -536,6 +540,7 @@ static void open_global(unsigned at)
     prism_ui.global_menu = 1;
     prism_ui.global_at = (uint8_t)at;
     prism_ui.global_row = 0;
+    clock_choice = clock_saved;
     prism_ui.ble_page = 0;
     prism_ui.knob_seen = 0;
     prism_ui.status = 0;
@@ -1213,21 +1218,38 @@ static void settings_input(uint32_t pressed)
         return;
     if (position) {
         prism_ui.global_row = (uint8_t)clamp(prism_ui.global_row + clamp(position, -32, 32), 0, (int)count - 1);
+        if (rows[prism_ui.global_row] != DEVICE_CLOCK_ROW)
+            clock_choice = clock_saved;
         prism_ui.status = 0;
         prism_ui.redraw = 1;
         say_settings();
     }
     if (edit) {
         unsigned index = rows[prism_ui.global_row];
-        if (index != PARAM_COUNT)
+        if (index == DEVICE_CLOCK_ROW) {
+            clock_choice = edit > 0;
+            prism_ui.status = 0;
+            prism_ui.redraw = 1;
+            say_settings();
+        } else if (index != PARAM_COUNT)
             change_param(index, edit, 1);
         else if (FM1B_BLE_CENTRAL && edit > 0) {
             settings_bluetooth(1);
             return;
         }
     }
-    if (pressed & (1u << B_SAVE))
-        save_settings(0);
+    if (pressed & (1u << B_SAVE)) {
+        int previous = clock_saved;
+        int clock_row = rows[prism_ui.global_row] == DEVICE_CLOCK_ROW;
+        if (clock_row)
+            clock_saved = clock_choice;
+        if (save_settings(0))
+            clock_saved = previous;
+        else if (clock_row && clock_saved != plat_cpu_396()) {
+            prism_ui.status = "SAVED - RESTART";
+            app_say(prism_ui.status, "");
+        }
+    }
 }
 
 static uint32_t glo_started;
@@ -2081,6 +2103,8 @@ int app_expect(const char *what, int *got)
         *got = prism_ui.algo_popup;
     else if (!strcmp(what, "favorite_count"))
         *got = (int)favorite_count();
+    else if (!strcmp(what, "clock_request"))
+        *got = app_cpu_396();
     else if (!strcmp(what, "settings_row"))
         *got = prism_ui.global_menu ? prism_ui.global_row : -1;
     else if (!strcmp(what, "global_menu"))

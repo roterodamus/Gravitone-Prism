@@ -263,3 +263,5 @@
 - Spring and Space / Reuse the four-line network and overlay its model state with the diagnostic engine. Spring uses short paired paths and four dispersive all-passes. Space uses long paths, slower modulation and stronger high-frequency damping. Separate engines would increase memory and timing risk.
 - Extended tails / Ease in extra feedback time, diffusion and bandwidth above 70% Decay to preserve familiar patches. A longer feedback time alone left mostly bass on the pad test.
 - Space / Add a second moving tap and wet-only gain recovery at high Decay. Move the stereo sides in opposite directions to preserve the mono sum. Reuse the reduced-rate network instead of adding a second reverb.
+- CPU Clock / Use the platform APP_CPU_396 boot hook so the stock speed and bootguard remain available. Never force cpu_clock at build time or switch clocks during playback.
+- CPU Clock / Store the opt-in as build-specific Device metadata. Require SAVE on the selected row to prevent patches, MIDI, automation or an unrelated save from arming an overclock.

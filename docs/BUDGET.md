@@ -335,3 +335,7 @@ Build FE921A8B uses 550,708 B flash (+784 B), 420,596 B SRAM (unchanged) and the
 | Space | 12.87 | 30.05 | 34.8 | 114.4 |
 
 Space measured 29.8 ns/frame at default Decay. Above 70% its second moving tap and stereo processing add work. No device timing yet. At 70% all five 45-second impulse renders matched 483d667 exactly. The 68% chord, pad, drum and pluck samples also matched. The extended renders in build/audition/extended peaked below 0.70 full scale. Narrow late resonances remain possible, especially with very low modulation.
+
+## Optional CPU clock
+
+Build A5BBA697 uses 551,636 B flash and 420,596 B SRAM with 54,540 B free. The Device choice adds no audio-loop work. All previous FM-1 performance measurements use 360 MHz. The simulator tests the saved request and always reports stock operation. No 396 MHz speedup or hardware stability has been verified.

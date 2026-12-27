@@ -184,7 +184,15 @@ static void draw_settings(void)
         for (int i = first; i < count && i < first + SETTINGS_VISIBLE_ROWS; i++) {
             struct settings_line *line = &page.rows[i - first];
             unsigned index = params[i];
-            if (index == PARAM_COUNT) {
+            if (index == DEVICE_CLOCK_ROW) {
+                append_text(line->label, "CPU CLOCK");
+                append_text(line->value, clock_choice ? "396 MHZ" : "360 MHZ");
+                if (i == page.position) {
+                    page.footer = plat_cpu_396() ? "NOW 396 MHZ" : "NOW 360 MHZ";
+                    page.hint = prism_ui.status ? prism_ui.status :
+                        clock_choice ? "OC RISK! SAVE + REBOOT" : "SAVE + REBOOT";
+                }
+            } else if (index == PARAM_COUNT) {
                 append_text(line->label, "BLUETOOTH MIDI");
                 append_text(line->value, FM1B_BLE_CENTRAL ? "-->" : "N/A");
             } else {

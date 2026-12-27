@@ -43,8 +43,8 @@ static struct prism_fx_storage fx_memory PLAT_POOL;
 
 _Static_assert(PARAM_COUNT <= APP_PARAM_MAX, "companion capacity");
 enum { SETTINGS_SLOT_ID = 0x8100, SETTINGS_BUILD_LO = 0x8101, SETTINGS_BUILD_HI = 0x8102,
-       SETTINGS_FAVORITE_BASE = 0x8110, FAVORITE_LIMIT = 16,
-       SETTINGS_EXTRA_ENTRIES = 123 + FAVORITE_LIMIT };
+       SETTINGS_CLOCK = 0x8103, SETTINGS_FAVORITE_BASE = 0x8110, FAVORITE_LIMIT = 16,
+       SETTINGS_EXTRA_ENTRIES = 124 + FAVORITE_LIMIT };
 _Static_assert(4u + (PARAM_COUNT + SETTINGS_EXTRA_ENTRIES) * 4u <= APP_FILE_OBJ_MAX, "settings export capacity");
 
 static uint16_t favorite_ids[FAVORITE_LIMIT];

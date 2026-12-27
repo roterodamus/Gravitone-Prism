@@ -14,6 +14,8 @@ void app_splash(void);
 #define APP_BTDEV
 #define APP_BATTERY_RAW
 #define APP_CPU_KHZ
+#define APP_CPU_396
+int app_cpu_396(void);
 #define APP_LOG
 #define APP_TOUCH
 #define APP_DIM_LEVELS

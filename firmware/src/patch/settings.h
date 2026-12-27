@@ -1,11 +1,29 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+struct setting_entry { uint16_t id; int16_t value; };
 struct saved_settings {
     uint32_t magic;
-    struct { uint16_t id; int16_t value; } params[PARAM_COUNT + SETTINGS_EXTRA_ENTRIES];
+    struct setting_entry params[PARAM_COUNT + SETTINGS_EXTRA_ENTRIES];
 };
+
+/* Only an explicit Device save may arm the next boot. Never read a patch
+   or a live companion parameter to select the hardware clock. */
+static int clock_saved, clock_choice;
+
+int app_cpu_396(void)
+{
+    struct {
+        uint32_t magic;
+        struct setting_entry clock, lo, hi;
+    } h;
+    return plat_store_head(OBJ_SETTINGS, &h, sizeof h) == (int)sizeof h &&
+           h.magic == settings_magic && h.clock.id == SETTINGS_CLOCK && h.clock.value == 396 &&
+           h.lo.id == SETTINGS_BUILD_LO && h.hi.id == SETTINGS_BUILD_HI &&
+           ((uint32_t)(uint16_t)h.lo.value | ((uint32_t)(uint16_t)h.hi.value << 16)) == FM1B_BUILD;
+}
 
 static void restore_settings(void)
 {
+    clock_choice = clock_saved = app_cpu_396();
     struct saved_settings saved;
     int bytes = plat_store_load(OBJ_SETTINGS, &saved, sizeof saved);
     if (bytes < 4 || bytes > (int)sizeof saved || bytes % 4 || saved.magic != settings_magic)
@@ -60,12 +78,14 @@ static int save_settings(int write_patch)
         return -1;
     }
     struct saved_settings saved = {.magic = settings_magic};
+    unsigned entries = 0;
+    saved.params[entries++] = (struct setting_entry){SETTINGS_CLOCK, clock_saved ? 396 : 360};
+    saved.params[entries++] = (struct setting_entry){SETTINGS_BUILD_LO, (int16_t)(uint16_t)FM1B_BUILD};
+    saved.params[entries++] = (struct setting_entry){SETTINGS_BUILD_HI, (int16_t)(uint16_t)(FM1B_BUILD >> 16)};
     uint32_t lock = plat_lock();
     for (unsigned i = 0; i < PARAM_COUNT; i++) {
-        saved.params[i].id = param_defs[i].id;
-        saved.params[i].value = (int16_t)values[i];
+        saved.params[entries++] = (struct setting_entry){param_defs[i].id, (int16_t)values[i]};
     }
-    unsigned entries = PARAM_COUNT;
     for (unsigned i = 0; i < 120; i++) {
         if (learned_cc[i]) {
             saved.params[entries].id = (uint16_t)(0x8000u + i);
@@ -76,10 +96,6 @@ static int save_settings(int write_patch)
         saved.params[entries].id = SETTINGS_SLOT_ID;
         saved.params[entries++].value = (int16_t)selected_slot;
     }
-    saved.params[entries].id = SETTINGS_BUILD_LO;
-    saved.params[entries++].value = (int16_t)(uint16_t)FM1B_BUILD;
-    saved.params[entries].id = SETTINGS_BUILD_HI;
-    saved.params[entries++].value = (int16_t)(uint16_t)(FM1B_BUILD >> 16);
     for (unsigned i = 0; i < FAVORITE_LIMIT && favorite_ids[i]; i++) {
         saved.params[entries].id = (uint16_t)(SETTINGS_FAVORITE_BASE + i);
         saved.params[entries++].value = (int16_t)favorite_ids[i];
