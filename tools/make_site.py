@@ -296,8 +296,9 @@ def main():
         site = Path(temporary) / "gravitone"
         for directory in ("install", "firmware", "licences"):
             (site / directory).mkdir(parents=True)
-        for name in ("index.html", "params.json"):
+        for name in ("index.html", "params.json", "manual.html", "previews.html"):
             shutil.copy2(ROOT / "web" / name, site / name)
+        shutil.copytree(ROOT / "web/previews", site / "previews")
         (site / "panel.css").write_text(panel_styles(), encoding="utf-8")
         for name in ("LICENSING.md", "CREDITS.md", "LICENSE"):
             shutil.copy2(ROOT / name, site)

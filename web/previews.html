@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patch previews · Gravitone Prism</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body class="companion previews">
+<nav aria-label="Site">
+  <a href="index.html">GRAVITONE PRISM</a>
+  <span class="spectrum" aria-hidden="true"></span>
+  <a href="manual.html">Manual</a>
+</nav>
+<main>
+<h1>Patch previews</h1>
+<div class="recordings">
+  <article>
+    <img src="previews/a008.png" width="240" height="240" alt="FM-1 preset menu with A008 Coal Harbor selected">
+    <h2>Coal Harbor</h2>
+    <p>A008 · Lead</p>
+    <audio controls preload="none" aria-label="Play Coal Harbor" src="previews/a008.mp3"></audio>
+  </article>
+  <article>
+    <img src="previews/a017.png" width="240" height="240" alt="FM-1 preset menu with A017 Hay Plate selected">
+    <h2>Hay Plate</h2>
+    <p>A017 · Keys</p>
+    <audio controls preload="none" aria-label="Play Hay Plate" src="previews/a017.mp3"></audio>
+  </article>
+  <article>
+    <img src="previews/a048.png" width="240" height="240" alt="FM-1 preset menu with A048 Mass Flats selected">
+    <h2>Mass Flats</h2>
+    <p>A048 · Ambient</p>
+    <audio controls preload="none" aria-label="Play Mass Flats" src="previews/a048.mp3"></audio>
+  </article>
+  <article>
+    <img src="previews/a053.png" width="240" height="240" alt="FM-1 preset menu with A053 The Tub selected">
+    <h2>The Tub</h2>
+    <p>A053 · Lead</p>
+    <audio controls preload="none" aria-label="Play The Tub" src="previews/a053.mp3"></audio>
+  </article>
+</div>
+<script>
+const players = document.querySelectorAll("audio");
+for (const player of players) {
+  player.addEventListener("play", () => {
+    if (player.paused) return;
+    for (const other of players) {
+      if (other !== player) other.pause();
+    }
+  });
+}
+</script>
+</main>
+</body>
+</html>

@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Gravitone Prism
 
-Gravitone Prism is an original polyphonic synthesizer for the M-VAVE FM-1. The beta includes sixteen models on OSC1 and eight each on OSC2 and OSC3, patch sculpting, lower-zone MPE, a dual-core voice engine, a ten-slot modulation matrix, chord strum, an arpeggiator, and four patch banks. The offline site includes an installer, editor, patch manager, and emulator. See the [user guide](docs/GUIDE.md) for panel controls and sound design.
+[**Patch previews**](https://roterodamus.github.io/Gravitone-Prism/previews.html) · [**Manual**](https://roterodamus.github.io/Gravitone-Prism/manual.html) · [**Install firmware**](https://roterodamus.github.io/Gravitone-Prism/install/)
+
+Gravitone Prism is an original polyphonic synthesizer for the M-VAVE FM-1. The beta includes sixteen models on OSC1 and eight each on OSC2 and OSC3, patch sculpting, lower-zone MPE, a dual-core voice engine, a ten-slot modulation matrix, chord strum, an arpeggiator, and four patch banks. The offline site includes patch previews, a quick manual, an installer, editor, patch manager, and emulator. See the [user guide](docs/GUIDE.md) for panel controls and sound design.
 
 ## Install the beta
 
