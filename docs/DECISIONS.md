@@ -272,3 +272,4 @@
 - Modulation / Reuse the newest voice controls and shared prepared coefficients while destinations and control ownership match. Invalidate on patch edits and continue updating clocks and FX every block. Isolate scratch storage in a separate call frame to reduce peak stack pressure during voice rendering.
 - Factory A refresh / Replace the previous bank with the owner's matching USB reads (SHA-256 d130497465eb66249828694975aad7396edc631b7cdfd7571f0f09aa83a2389b). Preserve all 66 slots verbatim instead of merging the 29 updated records individually.
 - Patch previews / Keep the original WAVs and ship fixed-gain 256 kbps MP3s measured at −16 LUFS with simulator captures from Bank A. This preserves dynamics and keeps FFmpeg out of the site build. Match Hey Plate to the factory spelling Hay Plate (A017).
+- Preview gallery / Separate eight simulator screens from the four audio players so visitors can explore synth controls independently of the preset list.
