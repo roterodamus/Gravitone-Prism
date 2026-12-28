@@ -48,7 +48,7 @@ static void overlap_render(int32_t *out, unsigned frames, unsigned master, unsig
     overlap_worker_mask = worker;
     last_worker_ticks = 0;
     prism_overlap_voice_begin(synth.voice, &active_params, mask);
-    prism_overlap_output_begin(&synth, &active_params, &active_fx, frames, master, values[PARAM_LEVEL], values[PARAM_PAN]);
+    prism_overlap_output_begin(&synth, &active_params, &active_fx, frames, master, patch_output_level, values[PARAM_PAN]);
     if (perf_capture) {
         perf_primary_voices = active - copies;
         perf_worker_voices = copies;

@@ -55,9 +55,9 @@ static inline struct prism_stereo output_f3(
 }
 
 static inline struct output_ramp output_gain_ramp(struct prism_synth *synth, unsigned frames,
-                                                  unsigned master, int level, int pan)
+                                                  unsigned master, float level, int pan)
 {
-    float gain = (float)master * (0.84f / 4096.0f) * (float)level * 0.01f;
+    float gain = (float)master * (0.84f / 4096.0f) * level * 0.01f;
     float left = pan > 0 ? (float)(100 - pan) * 0.01f : 1.0f;
     float right = pan < 0 ? (float)(100 + pan) * 0.01f : 1.0f;
     float step = frames ? 1.0f / (float)frames : 0.0f;
@@ -127,7 +127,7 @@ static void output_filter_begin(struct prism_synth *synth, const struct prism_re
 static void output_chain(struct prism_synth *synth, const struct prism_render_params *p,
                         const struct prism_fx_config *fx, int32_t *stereo,
                      const float *a, const float *ar, const float *b, const float *br,
-                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan, int allow_worker, struct prism_post_job *post)
+                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, float level, int pan, int allow_worker, struct prism_post_job *post)
 {
     int filter_on = p && p->filter[2].model >= 0;
     unsigned fx_model = p ? (unsigned)p->dist_type : 0u;
@@ -266,7 +266,7 @@ static void output_chain(struct prism_synth *synth, const struct prism_render_pa
 void prism_post_prepare(struct prism_post_job *job, struct prism_synth *synth,
                         const struct prism_render_params *p, const struct prism_fx_config *fx, int32_t *out,
                         const float *a, const float *ar, const float *b, const float *br,
-                        const float *ma, const float *mb, unsigned frames, unsigned master, int level, int pan)
+                        const float *ma, const float *mb, unsigned frames, unsigned master, float level, int pan)
 {
     output_chain(synth, p, fx, out, a, ar, b, br, ma, mb, frames, master, level, pan, 0, job);
 }
@@ -280,7 +280,7 @@ void prism_post_render(struct prism_post_job *job, unsigned frames)
 void prism_output_chain(struct prism_synth *synth, const struct prism_render_params *p,
                         const struct prism_fx_config *fx, int32_t *stereo,
                         const float *a, const float *ar, const float *b, const float *br,
-                        const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan)
+                        const float *mod_a, const float *mod_b, unsigned frames, unsigned master, float level, int pan)
 {
     output_chain(synth, p, fx, stereo, a, ar, b, br, mod_a, mod_b, frames, master, level, pan, 1, 0);
 }
@@ -288,26 +288,26 @@ void prism_output_chain(struct prism_synth *synth, const struct prism_render_par
 void prism_output_chain_serial(struct prism_synth *synth, const struct prism_render_params *p,
                                const struct prism_fx_config *fx, int32_t *stereo,
                                const float *a, const float *ar, const float *b, const float *br,
-                               const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan)
+                               const float *mod_a, const float *mod_b, unsigned frames, unsigned master, float level, int pan)
 {
     output_chain(synth, p, fx, stereo, a, ar, b, br, mod_a, mod_b, frames, master, level, pan, 0, 0);
 }
 
 void prism_output_fx(struct prism_synth *synth, const struct prism_render_params *p, int32_t *stereo,
                      const float *a, const float *ar, const float *b, const float *br,
-                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan)
+                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, float level, int pan)
 {
     prism_output_chain(synth, p, 0, stereo, a, ar, b, br, mod_a, mod_b, frames, master, level, pan);
 }
 
 void prism_output_bus(struct prism_synth *synth, int32_t *stereo, const float *a, const float *ar,
-                      const float *b, const float *br, unsigned frames, unsigned master, int level, int pan)
+                      const float *b, const float *br, unsigned frames, unsigned master, float level, int pan)
 {
     prism_output_fx(synth, 0, stereo, a, ar, b, br, 0, 0, frames, master, level, pan);
 }
 
 void prism_output(struct prism_synth *synth, int32_t *stereo, const float *a, const float *b,
-                  unsigned frames, unsigned master, int level, int pan)
+                  unsigned frames, unsigned master, float level, int pan)
 {
     prism_output_bus(synth, stereo, a, a, b, b, frames, master, level, pan);
 }

@@ -148,7 +148,8 @@ static struct {
     struct prism_fx_config fx;
     int32_t *out;
     unsigned master, pending;
-    int level, pan;
+    float level;
+    int pan;
 } output_pipeline;
 
 static void render_queued_output(uint32_t frames)

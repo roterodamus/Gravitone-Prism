@@ -256,7 +256,7 @@ void prism_prepare(const struct prism_controls *controls, struct prism_render_pa
 void prism_render_voices(struct prism_voice *voices, unsigned count, const struct prism_render_params *params,
                          float *mix, unsigned frames);
 void prism_output(struct prism_synth *synth, int32_t *stereo, const float *left, const float *right,
-                  unsigned frames, unsigned master, int level, int pan);
+                  unsigned frames, unsigned master, float level, int pan);
 
 struct prism_delay_window prism_string_window(const struct prism_voice *voice,
                                                 const struct prism_render_params *params, unsigned osc);
@@ -270,7 +270,7 @@ void prism_stop_source(struct prism_synth *synth, const struct prism_controls *c
 void prism_render_bus(struct prism_voice *voices, unsigned count, const struct prism_render_params *params,
                       float *left, float *right, unsigned frames);
 void prism_output_bus(struct prism_synth *synth, int32_t *stereo, const float *left_a, const float *right_a,
-                      const float *left_b, const float *right_b, unsigned frames, unsigned master, int level, int pan);
+                      const float *left_b, const float *right_b, unsigned frames, unsigned master, float level, int pan);
 
 void prism_attach_combs(struct prism_synth *synth, int16_t storage[2 * PRISM_VOICES + 2][PRISM_COMB]);
 unsigned prism_budget_limit_cost(const struct prism_render_params *p, unsigned points, unsigned cost);
@@ -279,7 +279,7 @@ void prism_render_lane(struct prism_voice *voices, unsigned count, const struct 
                       float *left, float *right, float *mod, unsigned frames);
 void prism_output_fx(struct prism_synth *synth, const struct prism_render_params *params, int32_t *stereo,
                      const float *a, const float *ar, const float *b, const float *br,
-                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan);
+                     const float *mod_a, const float *mod_b, unsigned frames, unsigned master, float level, int pan);
 struct prism_delay_window prism_comb_window(const struct prism_voice *voice,
                                              const struct prism_render_params *params, unsigned filter);
 int prism_filter_mode(int model, int mode);
@@ -310,7 +310,7 @@ void prism_post_render(struct prism_post_job *job, unsigned frames);
 void prism_post_prepare(struct prism_post_job *job, struct prism_synth *synth,
                         const struct prism_render_params *p, const struct prism_fx_config *fx, int32_t *out,
                         const float *a, const float *ar, const float *b, const float *br,
-                        const float *ma, const float *mb, unsigned frames, unsigned master, int level, int pan);
+                        const float *ma, const float *mb, unsigned frames, unsigned master, float level, int pan);
 void prism_render_lane_measured(struct prism_voice *voices, unsigned count,
                                 const struct prism_render_params *base,
                                 const struct prism_render_params *const *per_voice,
@@ -324,11 +324,11 @@ void prism_output_worker_set(int (*run)(void (*job)(uint32_t), uint32_t), int (*
 void prism_output_chain(struct prism_synth *synth, const struct prism_render_params *params,
                         const struct prism_fx_config *fx, int32_t *stereo,
                         const float *a, const float *ar, const float *b, const float *br,
-                        const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan);
+                        const float *mod_a, const float *mod_b, unsigned frames, unsigned master, float level, int pan);
 void prism_output_chain_serial(struct prism_synth *synth, const struct prism_render_params *params,
                         const struct prism_fx_config *fx, int32_t *stereo,
                         const float *a, const float *ar, const float *b, const float *br,
-                        const float *mod_a, const float *mod_b, unsigned frames, unsigned master, int level, int pan);
+                        const float *mod_a, const float *mod_b, unsigned frames, unsigned master, float level, int pan);
 
 struct overlap_voice_state {
     uint32_t phase[PRISM_OSCS];
@@ -344,6 +344,6 @@ void prism_overlap_voice_checkpoint(struct prism_voice *voices, struct overlap_v
 void prism_overlap_voice_chunk(struct prism_voice *voices, const struct prism_render_params *p, unsigned mask,
                                float *left, float *right, unsigned frames);
 void prism_overlap_voice_end(struct prism_voice *voices, unsigned mask);
-void prism_overlap_output_begin(struct prism_synth *s, const struct prism_render_params *p, const struct prism_fx_config *fx, unsigned frames, unsigned master, int level, int pan);
+void prism_overlap_output_begin(struct prism_synth *s, const struct prism_render_params *p, const struct prism_fx_config *fx, unsigned frames, unsigned master, float level, int pan);
 void prism_overlap_output_chunk(struct prism_synth *s, const struct prism_render_params *p, const struct prism_fx_config *fx, int32_t *out, const float *a, const float *ar,
                                 const float *b, const float *br, unsigned frames);

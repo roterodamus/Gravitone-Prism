@@ -25,6 +25,8 @@ static int dense_pm_topology(const struct prism_render_params *p)
 unsigned prism_m8_tile_32;
 #endif
 
+static float patch_output_level;
+
 static void prepare_patch(void)
 {
 #ifdef PRISM_M8_TILE_DEVICE
@@ -67,6 +69,10 @@ static void prepare_patch(void)
         return;
     patch_dirty = 0;
     patch_serial++;
+    /* Fold trim into the existing output ramp, including dry and pipelined blocks. */
+    patch_output_level = (float)values[PARAM_LEVEL];
+    if (values[PARAM_PATCH_GAIN])
+        patch_output_level *= fm_db2lin((float)values[PARAM_PATCH_GAIN]);
     struct prism_controls c = read_controls(values);
     int changed_models = c.route != controls.route || c.dist_type != controls.dist_type || c.f3_on != controls.f3_on;
     for (unsigned i = 0; i < 3; i++)

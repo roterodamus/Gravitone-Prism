@@ -349,3 +349,7 @@ The [complete measurements](benchmarks/full-fx-66.md) compare Full FX against Fu
 Of 33 presets sustaining six notes and six voice copies with zero xruns on both builds, 29 took fewer ticks. The median reduction was 4.2%. A022, A024, A035 and A054 were slower by 0.1–1.3%. Eight slots had an xrun in the final Unsafe sweep, including a new one on A044. The six-note test overrides Poly and includes mono, unison and arpeggiated patches. Keep the existing guard weights and voice limits.
 
 An earlier candidate (27035B82) reset during A005. The retained PC was in the platform timer interrupt. The root cause is unconfirmed. Single-core fallback readings were discarded. Separating modulation scratch storage reduced the compiled main render frame from 4,576 to 1,620 bytes. The next two dual-core bank sweeps completed without a repeat. The final firmware matched the original Full Pipeline PCM for all 66 presets at five simulated worker timings using a deterministic host clock. Wall-clock runs showed occasional nonrepeatable differences under host load.
+
+### Patch gain
+
+At +6 dB the isolated LEVEL conversion took 26–29 host TSC ticks per preparation (x86, cc -O2, four runs of one million conversions). Zero trim bypasses the dB conversion. One cached float serves every voice. All output paths use the existing gain ramp before limiting, with no additional sample loop or compressor admission cost. FM-1 timing remains unmeasured.

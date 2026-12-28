@@ -589,7 +589,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         if (queue_output) {
             output_pipeline.params = active_params;
             output_pipeline.fx = active_fx;
-            output_pipeline.level = values[PARAM_LEVEL];
+            output_pipeline.level = patch_output_level;
             output_pipeline.pan = values[PARAM_PAN];
             output_pipeline.pending = 1;
             if (!play_queued)
@@ -597,7 +597,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         } else {
             prism_output_chain(&synth, &active_params, &active_fx, lr, mix_a[0], mix_a[1], mix_b[0], mix_b[1],
                             active_params.global_source ? mod_a : 0, active_params.global_source ? mod_b : 0,
-                            n, master_q12, values[PARAM_LEVEL], values[PARAM_PAN]);
+                            n, master_q12, patch_output_level, values[PARAM_PAN]);
         }
         if (perf_capture) {
             profile_record(PERF_PREPARE, (offloaded ? launch : primary_start) - control_end);

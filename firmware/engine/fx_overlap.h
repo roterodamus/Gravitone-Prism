@@ -133,7 +133,7 @@ static struct {
 
 void prism_overlap_output_begin(struct prism_synth *s, const struct prism_render_params *p,
                                 const struct prism_fx_config *fx,
-                                unsigned frames, unsigned master, int level, int pan)
+                                unsigned frames, unsigned master, float level, int pan)
 {
     fx_begin(&s->fx, fx);
     overlap_output.gain = output_gain_ramp(s, frames, master, level, pan);

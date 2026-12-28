@@ -9017,6 +9017,20 @@
       "mod": 0,
       "page": 0,
       "knob": 0
+    },
+    {
+      "id": 666,
+      "key": "PATCH_GAIN",
+      "name": "PATCH GAIN",
+      "group": "COMP DYNAMICS",
+      "min": -18,
+      "max": 18,
+      "default": 0,
+      "unit": "dB",
+      "enum": [],
+      "mod": 0,
+      "page": 144,
+      "knob": 4
     }
   ]
 }

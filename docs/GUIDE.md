@@ -7,6 +7,8 @@ The CPU meter is at top left and the battery is at top right. Below the centered
 
 MACROS opens at power-on and is the first global page. Tap HOME from another global page to return to the four macro knobs. Turn SELECT once clockwise to reach PLAY with level, octave, tuning and pan. Parameter knobs move one step per detent by default. Enable ACCEL under GLO to move faster during quick turns. Hold OCT+ while turning to force single steps. Tap OCT+ or OCT− to transpose the panel keys.
 
+**Patch gain** — On FX → COMP DYNAMICS, turn K4 to trim the patch by −18 to +18 dB. It works with the compressor off. Older patches start at 0 dB. Save the patch to keep the trim.
+
 **Pitch bend** — Open GLO → DEVICE, select OCT BEND with K1, choose a speed with K2 and press SAVE. Fast (100 ms) is the default. Other choices are Off, Instant (5 ms), Very Fast (50 ms), Medium (250 ms), Slow (500 ms), Very Slow (1 second) and Glide (2 seconds). These times describe the travel from center to full bend. Release early for a shorter bend.
 
 Hold a key on the FM-1 or a connected MIDI keyboard. On any page, including Presets, Save, Sculpt and Settings, press OCT− or OCT+ to move the synth’s pitch wheel. It uses the same patch ranges and BEND modulation assignments as a MIDI keyboard. Release the button or the last key to return to the current MIDI wheel position. Sustain and latched chords alone leave OCT available for octave changes, bank selection and fine editing.

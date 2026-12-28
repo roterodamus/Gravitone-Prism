@@ -716,3 +716,8 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [ ] Audition sustained chords and patch changes during a longer BLE and USB session. Check for any new reset record and listen for glitches on A044.
 - [x] Run six-voice Inline and Pipeline controls, dense modulation, eight-note replacements and Safe retests of the eight affected slots.
 - [x] Restore A066 and compare all 534 live values, the four banks and stored settings with the pre-test backup.
+
+## Patch gain
+
+- [ ] With master volume low and compressor off, change COMP DYNAMICS K4 from 0 to +6 dB and back. Check for smooth changes and unchanged voice capacity.
+- [ ] Save to a spare slot and reload. Check the trim and confirm older patches show 0 dB.
