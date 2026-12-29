@@ -335,7 +335,7 @@ void prism_render_lane_continue(struct prism_voice *voices, unsigned count, cons
             path = PRISM_BLOCK_GENERAL;
         if (delay_paths)
             path = PRISM_BLOCK_DELAY;
-        int tail_only = FX_PM_LOCAL && v->stage == PRISM_IDLE && p->coupled && !p->filter_env;
+        int tail_only = FX_PM_LOCAL && v->stage == PRISM_IDLE && !p->filter_env;
         if (profile && !path && !tail_only)
             profile->general_blocks++;
         uint32_t mark = clock && (path || tail_only) ? clock() : 0;

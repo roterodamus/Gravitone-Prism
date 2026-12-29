@@ -175,6 +175,7 @@ static struct prism_fx_config read_fx(const int32_t *v, uint32_t midi_clock)
 static struct prism_post_job post_job;
 static uint32_t post_ticks, voice_ticks;
 static unsigned voice_serial;
+static unsigned switch_ticks[8], switch_count = 8;
 
 static void render_post(uint32_t frames)
 {
@@ -381,6 +382,25 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     if (!values[PARAM_GLOBAL_GUARD] && limit > mod_limit) {
         limit = mod_limit;
         limit_reason = "DSP COST";
+    }
+    /* Six crossfading voices on the heaviest patches can miss six
+       consecutive deadlines. Avoid a third voice per core on that switch.
+       Restrict this to carried notes, never an idle preset selection. */
+    int heavy = mod_limit <= 2 || active_params.limit <= 2;
+    /* Reserve transition headroom for three modulated
+       oscillators when distortion and the FX chain are also active. */
+    int crossfade_load = effects && modulation_count &&
+        (active_params.enabled & 7u) == 7u && active_params.dist_type;
+    if (!switch_count && !single_core && values[PARAM_GLOBAL_GUARD] &&
+        limit > 4 && (heavy || crossfade_load) && !active_params.half_rate) {
+        unsigned carried = 0;
+        for (unsigned i = 0; i < PRISM_VOICES; i++)
+            carried += synth.voice[i].stage != PRISM_IDLE;
+        if (carried > 4) {
+            limit = load_cap = 4;
+            headroom_blocks = 0;
+            limit_reason = "SWITCH LOAD";
+        }
     }
     limit = bind_delays(limit);
     if (limit != effective_voices) {
@@ -618,6 +638,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     last_output[1] = lr[2*n-1];
     last_rate = active_params.half_rate;
     uint32_t ticks = plat_ticks24() - start;
+    if (switch_count < 8)
+        switch_ticks[switch_count++] = ticks;
     unsigned *peak = synth.age != previous_age ? &attack_peak : &steady_peak;
     previous_age = synth.age;
     if (ticks > *peak)
@@ -663,6 +685,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         trace_used++;
     }
 #endif
+    /* At four voices a fifth adds a third full job on one core. Keep
+       the current chord when this patch already uses most of the block. */
+    if (!single_core && values[PARAM_GLOBAL_GUARD] && heavy &&
+        active == 4 && active_mask == sounding_mask && load_cap > 4 &&
+        ticks > LOAD_FLOOR_TICKS * 9u / 10u)
+        load_cap = 4;
     if ((ticks > threshold || xruns != previous_xruns) && active > 1) {
         if (load_cap >= active)
             load_cap = active - 1u;
@@ -920,6 +948,12 @@ static void perf_report(void (*line)(const char *))
     line(text);
     append_number(append_text(text, "FX OVERLAP BLOCKS "), (int)perf_overlap_blocks, 1);
     line(text);
+    for (unsigned base = 0; base < switch_count; base += 4) {
+        out = append_text(text, base ? "PATCH LATE" : "PATCH EARLY");
+        for (unsigned i = base; i < base + 4 && i < switch_count; i++)
+            out = append_number(append_text(out, " "), (int)switch_ticks[i], 1);
+        line(text);
+    }
     append_number(append_text(text, "M81 BLOCKS "), (int)perf_blocks, 1);
     line(text);
     append_number(append_text(text, "M81 ATTACK PEAK "), (int)attack_peak, 1);

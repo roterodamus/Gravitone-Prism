@@ -27,6 +27,15 @@ unsigned prism_m8_tile_32;
 
 static float patch_output_level;
 
+/* Main-loop preparation is speculative. MIDI or a panel edit may win
+   before the next audio block, in which case use the live controls. */
+static struct {
+    int32_t values[PARAM_COUNT];
+    struct prism_controls controls;
+    struct prism_render_params params;
+    unsigned bend, ready;
+} staged_patch;
+
 static void prepare_patch(void)
 {
 #ifdef PRISM_M8_TILE_DEVICE
@@ -73,14 +82,20 @@ static void prepare_patch(void)
     patch_output_level = (float)values[PARAM_LEVEL];
     if (values[PARAM_PATCH_GAIN])
         patch_output_level *= fm_db2lin((float)values[PARAM_PATCH_GAIN]);
-    struct prism_controls c = read_controls(values);
+    int staged = staged_patch.ready && staged_patch.bend == bend &&
+        !memcmp(staged_patch.values, values, sizeof values);
+    staged_patch.ready = 0;
+    struct prism_controls c = staged ? staged_patch.controls : read_controls(values);
     int changed_models = c.route != controls.route || c.dist_type != controls.dist_type || c.f3_on != controls.f3_on;
     for (unsigned i = 0; i < 3; i++)
         changed_models |= c.filter[i].model != controls.filter[i].model;
     for (unsigned i = 0; i < PRISM_OSCS; i++)
         changed_models |= c.osc[i].wave != controls.osc[i].wave;
     controls = note_controls = c;
-    prism_prepare(&controls, &render_params);
+    if (staged)
+        render_params = staged_patch.params;
+    else
+        prism_prepare(&controls, &render_params);
     int balance = !render_params.half_rate && !render_params.economy &&
         !c.glide_ms && !c.drift && c.unison == 1;
     balance_dry_sine = balance && render_params.fast_sine && !render_params.global_cost;

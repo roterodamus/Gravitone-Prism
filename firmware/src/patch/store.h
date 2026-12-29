@@ -91,9 +91,23 @@ static void patch_apply(int index, const uint8_t *p, unsigned len)
 {
     if (p && !patch_valid(p, len))
         p = 0;
+    /* Sparse lookup and destination validation can fault in flash pages.
+       Only publish the decoded patch while audio interrupts are masked. */
     uint32_t lock = plat_lock();
+    staged_patch.ready = 0;
+    staged_patch.bend = bend;
+    memcpy(staged_patch.values, values, sizeof values);
+    plat_unlock(lock);
+    patch_decode_values(staged_patch.values, p, len);
+    staged_patch.controls = decode_controls(staged_patch.values, staged_patch.bend);
+    prism_prepare(&staged_patch.controls, &staged_patch.params);
+    lock = plat_lock();
     int octave_before = values[PARAM_OCTAVE];
-    patch_decode_values(values, p, len);
+    for (unsigned i = 0; i < PARAM_COUNT; i++)
+        if (!settings_parameter(i))
+            values[i] = staged_patch.values[i];
+    staged_patch.ready = 1;
+    switch_count = 0;
     patch_dirty = 1;
     load_cap = PRISM_VOICES;
     for (unsigned lane = 0; lane < 2; lane++)
