@@ -15,7 +15,10 @@ from test_device_deadline import (DeviceLink, diagnostic_fields as numbers,
                                   fields_from_repo, set_values)
 
 
-def run(bank, unsafe, repeats, fresh, burst):
+HEAVY = (4, 36, 43, 44, 59, 63, 64, 65)
+
+
+def run(bank, unsafe, repeats, fresh, burst, heavy_only=False):
     link = DeviceLink("Gravitone")
     client = Client(link)
     if client.hello()["identity"] != "FM-1_848800":
@@ -34,9 +37,11 @@ def run(bank, unsafe, repeats, fresh, burst):
 
     start = current = slot(link.report())
 
+    delay = .075
+
     def turn(delta):
         link.send(bytes([240, *LC, 3, 2, 64 + delta, 247]))
-        time.sleep(.075)
+        time.sleep(delay)
 
     def select(index):
         nonlocal current
@@ -45,13 +50,13 @@ def run(bank, unsafe, repeats, fresh, burst):
             turn(step)
             current += step
 
-    def record(before, after, count, source):
+    def record(before, after, count, source, **details):
         if slot(after) != current:
             raise RuntimeError((current, slot(after)))
         a, b = [numbers(r, "M5 CORE2 ") for r in (before, after)]
         if numbers(after, "M5 CLK KHZ ")[0] != 360000 or not b[0] or b[1] != a[1]:
             raise RuntimeError("Expected 360 MHz and a healthy second core")
-        print(json.dumps(dict(source=source, slot=current, prior=numbers(before, "M85 NOTES "), request=count,
+        print(json.dumps(dict(**details, source=source, slot=current, prior=numbers(before, "M85 NOTES "), request=count,
                               xruns=b[2]-a[2], voices=numbers(after, "M85 NOTES "),
                               peak=max(numbers(after, "M81 "+p+" PEAK ")[0]
                                        for p in ("ATTACK", "STEADY")),
@@ -64,12 +69,56 @@ def run(bank, unsafe, repeats, fresh, burst):
                         GLOBAL_QUALITY=0, GLOBAL_CEILING=10 if fresh else 1, GLOBAL_CPU2_FX=1,
                         GLOBAL_FX_PERF=0, GLOBAL_PM_PERF=0, GLOBAL_ADAA=1, GLOBAL_MPE=0)
         set_values(client, original.copy(), {ids[k]: v for k, v in settings.items()})
-        turn(1)
+        turn(1 if not heavy_only else min((i - start for i in HEAVY if i != start), key=abs))
         current = slot(link.report())
+        if heavy_only:
+            if client.get([ids["GLOBAL_GUARD"]])[ids["GLOBAL_GUARD"]] != 1:
+                raise RuntimeError("Unsafe mode required")
+            for rep in range(repeats):
+                for pos, index in enumerate(HEAVY):
+                    link.mute()
+                    if current == index:
+                        select(HEAVY[pos - 1])
+                    select(index)
+                    client.set(ids["POLY"], 6)
+                    time.sleep(.10)
+                    before = link.report()
+                    for n in range(53, 59):
+                        link.note(n)
+                        time.sleep(.022)
+                    time.sleep(.45)
+                    held = link.report()
+                    record(before, held, 6, None, kind="attack", rep=rep)
+                    select(HEAVY[(pos + 1 + rep % 7) % len(HEAVY)])
+                    time.sleep(.15)
+                    record(held, link.report(), 6, index, kind="switch", rep=rep)
+                    for n in range(53, 59):
+                        link.send(bytes([0x81, n, 0]))
+                for count in (4, 6, 8):
+                    link.mute()
+                    select(HEAVY[0])
+                    for n in range(53, 53 + count):
+                        link.note(n)
+                        time.sleep(.022)
+                    time.sleep(.23)
+                    before = link.report()
+                    if rep % 2:
+                        for n in range(53, 53 + count):
+                            link.send(bytes([0x81, n, 0]))
+                    delay = (.05, .075, .12)[rep % 3]
+                    for target in HEAVY[1:]:
+                        select(target)
+                    time.sleep(.15)
+                    record(before, link.report(), count, HEAVY[0], kind="burst",
+                           rep=rep, released=bool(rep % 2), interval=delay)
+                    delay = .075
+                    for n in range(53, 53 + count):
+                        link.send(bytes([0x81, n, 0]))
+            return
         if current != start:
             select(start)
         for repeat in range(repeats):
-            heavy = (4, 36, 43, 44, 59, 63, 64, 65)
+            heavy = HEAVY
             for i in (range(66) if bank else heavy if fresh else (3, 4, 6, 8)):
                 link.mute()
                 select(i if bank else 66 if fresh or burst else 5)
@@ -120,9 +169,13 @@ def run(bank, unsafe, repeats, fresh, burst):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--heavy-only", action="store_true", help="Unsafe only, eight direct preset targets")
     mode.add_argument("--bank", action="store_true")
     mode.add_argument("--fresh", action="store_true", help="Hold six INIT notes before each heavy preset")
     mode.add_argument("--burst", action="store_true", help="Rapid turns, alternating held and released chords")
     parser.add_argument("--unsafe", action="store_true")
     parser.add_argument("--repeats", type=int, default=1)
-    run(**vars(parser.parse_args()))
+    args = parser.parse_args()
+    if args.heavy_only:
+        args.unsafe = True
+    run(**vars(args))
