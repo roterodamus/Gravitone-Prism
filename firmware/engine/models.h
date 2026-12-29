@@ -57,12 +57,9 @@ static inline uint32_t phase_word(float phase)
 
 static int8_t morph_tables[2][8][128];
 enum { FORMANT_SINE_SIZE = 1024 };
-#if PRISM_TRIAL_FORMANT_FLOAT
-/* The table keeps integer-valued samples so interpolation rounds as before. */
-static float formant_sine[FORMANT_SINE_SIZE];
-#else
-static int16_t formant_sine[FORMANT_SINE_SIZE];
-#endif
+/* Keep the original integer amplitudes in float form. A duplicated
+   endpoint lets both interpolation reads share one masked index. */
+static float formant_sine[FORMANT_SINE_SIZE + 1];
 
 static inline float wrap_turn(float phase)
 {
@@ -81,8 +78,8 @@ static inline float formant_lookup(float phase)
     /* Formant harmonics are positive. Masking the table index wraps each whole turn. */
     float position = phase * (float)FORMANT_SINE_SIZE;
     unsigned i = (unsigned)position;
-    float a = (float)formant_sine[i & (FORMANT_SINE_SIZE - 1u)];
-    float b = (float)formant_sine[(i + 1u) & (FORMANT_SINE_SIZE - 1u)];
+    unsigned at = i & (FORMANT_SINE_SIZE - 1u);
+    float a = formant_sine[at], b = formant_sine[at + 1u];
     return (a + (b - a) * (position - (float)i)) * (1.0f / 32767.0f);
 }
 
@@ -106,6 +103,7 @@ void prism_init_models(void)
     }
     for (unsigned i = 0; i < FORMANT_SINE_SIZE; i++)
         formant_sine[i] = (int16_t)bounded(32767.0f * sine_turn((float)i / FORMANT_SINE_SIZE), -32767.0f, 32767.0f);
+    formant_sine[FORMANT_SINE_SIZE] = formant_sine[0];
     spectral_init();
     /* Original tables use five harmonics and fit in 2 KiB. Generate before starting either render lane. */
     for (unsigned bank = 0; bank < 2; bank++) {

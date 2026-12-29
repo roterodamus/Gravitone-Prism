@@ -291,6 +291,19 @@ static inline float xmod_voice_sample(struct prism_voice *v, const struct prism_
     }
 
     enum prism_wave wave = osc->wave;
+    if (!osc->fade && wave == PRISM_FORMANT && !frame->economy) {
+        /* Only the alias check depends on the instantaneous pitch. */
+        float at = phase == 0.0f ? osc->phase : wrap_turn(osc->phase + phase);
+        float dt = frame->dt;
+        frame->dt = step;
+        frame->speed = factor;
+        float out = full_formant(frame, at, 1);
+        frame->dt = dt;
+        frame->speed = 0.0f;
+        float next = osc->phase + step;
+        osc->phase = next >= 1.0f ? next - 1.0f : next;
+        return model_remove_dc(osc, out, 1);
+    }
     if (!osc->fade && wave == PRISM_FEEDBACK) {
         frame->offset = phase;
         frame->phase = phase == 0.0f ? osc->phase : wrap_turn(osc->phase + phase);
@@ -382,6 +395,18 @@ static float coupled_oscillator(struct prism_voice *v, const struct prism_render
                                 unsigned k, struct model_frame *frame, unsigned sample,
                                 struct prism_profile *profile)
 {
+#ifndef PRISM_M8_PM_2X
+    /* Standard phase-only sends have no pitch sum. Preserve source order
+       and leave the measured, integer and oversampled paths intact. */
+    if (!profile && !p->pm_options && !p->xmod_osc[k]) {
+        const struct prism_mod_send *send = p->send[k];
+        unsigned count = p->mod_osc[k];
+        float offset = 0.0f + v->previous[send[0].source] * send[0].phase;
+        for (unsigned i = 1; i < count; i++)
+            offset += v->previous[send[i].source] * send[i].phase;
+        return phase_carrier(&v->osc[k], frame, offset, 1);
+    }
+#endif
     if (p->pm_options && !p->xmod_osc[k]) {
         if (frame->pm_step && (p->pm_options & PRISM_PM_INTEGER))
             return integer_pm(frame, v, p->send[k], k, p->mod_osc[k], p->pm_options & PRISM_PM_UNROLL, profile);

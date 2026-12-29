@@ -731,3 +731,8 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 
 - [ ] At 360 MHz with Full FX and Pipeline, hold six notes on INIT A067 and switch to A005, A044 and A045. Listen for interruptions and check the xrun counter.
 - [ ] Browse A063–A066 quickly in both directions while playing, then release all keys. Check for stuck notes and listen for changes in the chord as the load guard steals voices.
+
+## Heavy Unsafe regression
+
+- [ ] In Unsafe with Full FX and Pipeline, hold a chord on A005 and switch directly to A044. Check the xrun counter and listen for clicks.
+- [ ] Retry A045 attacks and switches into A060 at low monitoring volume. These still missed deadlines in the automated run.

@@ -283,3 +283,6 @@
 - Heavy preset changes / Use the existing steal policy to admit four carried copies on overloaded dual-core Unsafe transitions. Waiting for the first late block left the busier core rendering three costly voices through multiple tail blocks. Keep the saved ceiling and existing recovery timer.
 - Heavy attacks / Hold at four copies if the Safe estimate is at most two and four sounding copies already use over 70% of the block. Adding a third job to one core caused deadline misses before reactive trimming caught up.
 - Performance trials / Reject the combined compact oscillator loop, narrower feedback copies and changed worker start heuristic. It produced 167 held-switch xruns against 156 on the original build.
+- Heavy Unsafe / Skip unused pitch accumulation on standard phase-only sends, retaining ordered additions and the existing diagnostic and oversampled paths. Avoid a change to the modulation math.
+- Formant / Store integer amplitudes as floats with a wrap sample and update only the instantaneous pitch fields for settled full-quality XMOD. Keep full retuning during crossfades.
+- Pipeline / Wait for the previous effects job on the first evenly split transition block. Speculatively starting one expensive crossfading voice delayed the second lane. Keep early work on uneven splits and settled blocks.

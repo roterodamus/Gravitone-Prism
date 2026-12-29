@@ -470,8 +470,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             while (a && plat_cpu2_busy()) {
                 uint32_t now = plat_ticks24();
 #ifndef PLAT_HOST
-                if (!extra && voice_serial == patch_serial &&
-                    now - post_start + voice_ticks >= expected_post)
+                /* A crossfade is more expensive than the settled voice.
+                   With equal lanes, avoid serializing an entire voice behind
+                   the previous patch's FX on the first transition block. */
+                if (!extra && (!switch_count ||
+                    (voice_serial == patch_serial &&
+                     now - post_start + voice_ticks >= expected_post)))
                     break;
 #else
                 (void)post_start;
