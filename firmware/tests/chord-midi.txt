@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: GPL-3.0-only
+wait 710
+listen
+tap PLAY
+midi USB 9F 3C 40
+wait 50
+expect chord_root -1
+expect voices 1
+midi USB 8F 3C 00
+tap PLAY
+tap GLO
+turn K1 7
+said CHORD CH OFF
+turn K2 16
+said CHORD CH 16
+tap SAVE
+wait 200
+reboot
+wait 710
+tap PLAY
+midi USB 90 3C 40
+wait 50
+expect chord_root -1
+midi USB 80 3C 00
+midi USB 9F 49 40
+midi USB 8F 49 00
+midi BLE-DEV 9F 3C 45
+wait 50
+expect chord_buttons 256
+expect chord_notes 3
+expect chord_root 60
+expect chord_velocity 69
+key w4 down
+midi BLE-DEV 9F 3C 00
+wait 50
+expect chord_notes 3
+key w4 up
+wait 50
+expect chord_root -1
+midi USB 9F 4E 40
+midi USB 8F 4E 00
+midi USB 9F 3C 40
+wait 50
+expect chord_hold 1
+midi USB BF 7B 00
+wait 50
+expect chord_hold 0
+expect chord_root -1
+turn SELECT 1
+turn K3 1
+turn K1 -1
+tap GLO
+turn K1 7
+turn K2 -15
+tap HOME
+midi USB 90 36 50
+midi USB 90 3C 40
+wait 50
+expect chord_buttons 1
+expect chord_notes 3
+midi USB 80 36 00
+wait 50
+expect chord_notes 1
+tap PLAY
+tap PLAY
+expect chord_mode 0
+expect chord_root -1
+tap PLAY
+midi USB 90 3C 40
+wait 50
+expect chord_root 60
+tap GLO
+turn K1 7
+turn K2 15
+wait 50
+expect chord_root -1
+turn K1 -2
+turn K2 1
+midi USB 9F 3C 40
+wait 50
+expect chord_root -1
+midi USB 8F 3C 00

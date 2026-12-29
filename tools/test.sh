@@ -14,6 +14,7 @@ python3 host/test_save_page.py "firmware/build/host/gravitone prism_host" firmwa
 "firmware/build/host/gravitone prism_host" firmware/tests/m2.txt firmware/build/host
 "firmware/build/host/gravitone prism_host" firmware/tests/m6.txt firmware/build/host
 "firmware/build/host/gravitone prism_host" firmware/tests/m7.txt firmware/build/host
+"firmware/build/host/gravitone prism_host" firmware/tests/chord-midi.txt firmware/build/host
 "firmware/build/host/gravitone prism_host" firmware/tests/algorithm.txt firmware/build/host
 "firmware/build/host/gravitone prism_host" firmware/tests/clock.txt firmware/build/host
 python3 host/test_algorithm_popup.py firmware/build/host

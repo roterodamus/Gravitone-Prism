@@ -276,3 +276,5 @@
 - Patch gain / Use the free COMP DYNAMICS K4 for a per-patch ±18 dB trim, default 0 dB. Cache the scaled floating-point LEVEL during patch preparation and use the existing final ramp and limiter so dry patches need no compressor or extra sample loop.
 - Factory patch gain / Use the verified Bank B readback (SHA-256 873608f1052d63652dac030a6ae7ecddef2690e2c38761e67b45a666d2b42986) for Bank A. Preserve all 66 names, slots and original compressor settings while using LEVEL and PATCH GAIN for loudness adjustments.
 - Preview page / Show the eight synth screens first, including Device settings in place of Sculpt. Order all ten normalized clips by Bank A slot so listeners can find each sound on the FM-1.
+
+- Map CHORD CH (667, OFF by default) to fixed panel positions 53–79 during PLAY with MPE off. A bounded event queue preserves brief gestures and shares the panel chord engine instead of duplicating voicing logic in the audio interrupt.

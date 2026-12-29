@@ -189,7 +189,7 @@ enum { SETTINGS_MIDI, SETTINGS_PERFORMANCE, SETTINGS_ABOUT, SETTINGS_DIAGNOSTICS
 static const char *const settings_titles[] = {"MIDI", "DEVICE", "ABOUT", "DIAGNOSTICS"};
 
 static const unsigned settings_midi[] = {
-    PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_VELOCITY, PARAM_GLOBAL_MPE, PARAM_GLOBAL_MPE_RANGE,
+    PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_VELOCITY, PARAM_GLOBAL_MPE, PARAM_GLOBAL_MPE_RANGE, PARAM_GLOBAL_CHORD_CH,
 };
 enum { DEVICE_CLOCK_ROW = PARAM_COUNT + 1 };
 static const unsigned settings_performance[] = {
@@ -409,6 +409,9 @@ static unsigned panel_velocity(unsigned key)
     return 100;
 }
 
+static uint8_t remote_ports[NKEYS], remote_velocity[NKEYS];
+static uint32_t remote_keys;
+
 static void chord_keys(uint32_t keys, uint32_t changed)
 {
     unsigned layout = values[PARAM_CHORD_LAYOUT], lock_mode = values[PARAM_CHORD_LOCK];
@@ -466,7 +469,7 @@ static void chord_keys(uint32_t keys, uint32_t changed)
         uint32_t bit = 1u << k;
         if (keys & changed & bit) {
             prism_ui.root_age[k] = ++prism_ui.root_order;
-            prism_ui.root_velocity[k] = (uint8_t)panel_velocity(k);
+            prism_ui.root_velocity[k] = remote_ports[k] ? remote_velocity[k] : (uint8_t)panel_velocity(k);
         } else if (!(keys & bit) && (!prism_ui.chord_hold || (new_root && !previous_down))) {
             prism_ui.root_age[k] = 0;
         }
@@ -489,8 +492,48 @@ static void chord_keys(uint32_t keys, uint32_t changed)
     plat_unlock(lock);
 }
 
+static void merge_remote(uint32_t local)
+{
+    for (unsigned i = 0; i < CHORD_QUEUE; i++) {
+        uint32_t lock = plat_lock();
+        sync_remote();
+        if (chord_midi.reset) {
+            chord_midi.reset = 0;
+            memset(remote_ports, 0, sizeof remote_ports);
+            remote_keys = 0;
+            prism_ui.chord_hold = 0;
+            prism_ui.chord_dirty = 1;
+        }
+        if (chord_midi.read == chord_midi.write) {
+            plat_unlock(lock);
+            break;
+        }
+        struct chord_event e = chord_midi.events[chord_midi.read++ % CHORD_QUEUE];
+        plat_unlock(lock);
+        unsigned k = e.key;
+        if (e.velocity) {
+            remote_ports[k] |= e.port;
+            remote_velocity[k] = e.velocity;
+        } else {
+            remote_ports[k] &= ~e.port;
+        }
+        if (remote_ports[k])
+            remote_keys |= 1u << k;
+        else
+            remote_keys &= ~(1u << k);
+        uint32_t keys = local | remote_keys;
+        if (keys != prism_ui.keys || prism_ui.chord_dirty)
+            chord_keys(keys, keys ^ prism_ui.keys);
+        prism_ui.keys = keys;
+    }
+}
+
 static void panel_keys(uint32_t keys)
 {
+    if (prism_ui.chord_active) {
+        merge_remote(keys);
+        keys |= remote_keys;
+    }
     uint32_t changed = keys ^ prism_ui.keys;
     if (prism_ui.chord_active && (changed || prism_ui.chord_dirty)) {
         chord_keys(keys, changed);
@@ -1388,6 +1431,9 @@ void app_input_only(void)
             for (unsigned key = 0; key < NKEYS; key++)
                 release_key(key);
             prism_ui.chord_active ^= 1;
+            prism_ui.keys = remote_keys = 0;
+            memset(remote_ports, 0, sizeof remote_ports);
+            sync_remote();
             prism_ui.chord_hold = 0;
             memset(&prism_ui.chord_gesture, 0, sizeof prism_ui.chord_gesture);
             memset(&prism_ui.chord_voicing, 0, sizeof prism_ui.chord_voicing);
@@ -2117,6 +2163,8 @@ int app_expect(const char *what, int *got)
         *got = prism_ui.chord_root_key == NKEYS ? -1 : chord_root(prism_ui.chord_root_key);
     else if (!strcmp(what, "chord_buttons"))
         *got = prism_ui.chord_voicing.buttons;
+    else if (!strcmp(what, "chord_velocity"))
+        *got = prism_ui.chord_root_key == NKEYS ? 0 : prism_ui.root_velocity[prism_ui.chord_root_key];
     else if (!strcmp(what, "chord_notes"))
         *got = prism_ui.chord_root_key == NKEYS ? 0 : prism_ui.key_count[prism_ui.chord_root_key];
     else if (!strcmp(what, "strum_started") || !strcmp(what, "strum_pitch")) {

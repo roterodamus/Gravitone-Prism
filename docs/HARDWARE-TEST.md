@@ -721,3 +721,8 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 
 - [ ] With master volume low and compressor off, change COMP DYNAMICS K4 from 0 to +6 dB and back. Check for smooth changes and unchanged voice capacity.
 - [ ] Save to a spare slot and reload. Check the trim and confirm older patches show 0 dB.
+
+## External chord keyboard
+
+- [ ] Save CHORD CH 16, reboot, enter PLAY and compare USB and Bluetooth notes 53–79 with the panel in Top and Side.
+- [ ] Mix panel shapes with external roots, try Hold and strum, then change channels and exit PLAY. Check for stuck notes and audio dropouts.

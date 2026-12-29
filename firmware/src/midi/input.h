@@ -6,6 +6,30 @@ static unsigned midi_key_count;
 static struct { int16_t bend; uint8_t pressure; int8_t slide; } mpe_input[sizeof midi_sustain];
 static unsigned mpe_mode;
 
+/* Preserve taps between panel scans. Only the UI runs chord gestures and speech. */
+enum { CHORD_QUEUE = 64 };
+struct chord_event { uint8_t port, key, velocity; };
+static struct {
+    struct chord_event events[CHORD_QUEUE];
+    unsigned read, write, channel, reset;
+} chord_midi;
+
+static void reset_remote(void)
+{
+    chord_midi.read = chord_midi.write = 0;
+    chord_midi.reset = 1;
+}
+
+static void sync_remote(void)
+{
+    unsigned channel = prism_ui.chord_active && !values[PARAM_GLOBAL_MPE] ?
+        values[PARAM_GLOBAL_CHORD_CH] : 0;
+    if (chord_midi.channel != channel) {
+        reset_remote();
+        chord_midi.channel = channel;
+    }
+}
+
 static int mpe_member(int source)
 {
     return mpe_mode && source >= 0 && (unsigned)source < sizeof midi_sustain && (source & 15);
@@ -125,6 +149,7 @@ static void take_midi(void)
         patch_dirty = 1;
         mpe_mode = (unsigned)values[PARAM_GLOBAL_MPE];
     }
+    sync_remote();
     uint32_t packet;
     for (unsigned i = 0; i < MIDI_PER_BLOCK && plat_midi_in(&packet, 0); i++) {
         unsigned status = (packet >> 8) & 255u;
@@ -136,6 +161,21 @@ static void take_midi(void)
         int channel = values[PARAM_GLOBAL_MIDI_CH];
         if (values[PARAM_GLOBAL_THRU])
             plat_midi_send(packet, (TO_USB | TO_BLE) & ~from);
+        if (chord_midi.channel == (status & 15u) + 1u) {
+            if (kind == 0xb0u && (note == 120 || note == 123))
+                reset_remote();
+            if ((kind == 0x80u || kind == 0x90u) && note >= 53 && note < 53 + NKEYS) {
+                unsigned velocity = kind == 0x90u ? data : 0;
+                /* Finish ordinary notes started before PLAY or a channel switch. */
+                if (!velocity)
+                    midi_note(note, source, 0);
+                if (chord_midi.write - chord_midi.read == CHORD_QUEUE)
+                    reset_remote();
+                chord_midi.events[chord_midi.write++ % CHORD_QUEUE] =
+                    (struct chord_event){from, note - 53, velocity};
+                continue;
+            }
+        }
         if (mpe_mode && status < 0xf0u) {
             unsigned member = source & 15u;
             if (member && kind == 0xe0u) {

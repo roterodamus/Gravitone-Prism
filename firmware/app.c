@@ -682,6 +682,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void app_panic(void)
 {
     uint32_t lock = plat_lock();
+    reset_remote();
     midi_wheel = bend = 8192;
     pressure = panel_pressure = 0;
     memset(cc_values, 0, sizeof cc_values);
@@ -796,6 +797,7 @@ void app_init(void)
     oct_position = 0;
     plat_usb_audio_full(1);
     memset(&prism_ui, 0, sizeof prism_ui);
+    memset(&chord_midi, 0, sizeof chord_midi);
     memset(&synth, 0, sizeof synth);
     for (unsigned k = 0; k < 2; k++)
         synth.global_filter[k].delay = global_combs[k];

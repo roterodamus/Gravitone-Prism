@@ -353,3 +353,7 @@ An earlier candidate (27035B82) reset during A005. The retained PC was in the pl
 ### Patch gain
 
 At +6 dB the isolated LEVEL conversion took 26–29 host TSC ticks per preparation (x86, cc -O2, four runs of one million conversions). Zero trim bypasses the dB conversion. One cached float serves every voice. All output paths use the existing gain ramp before limiting, with no additional sample loop or compressor admission cost. FM-1 timing remains unmeasured.
+
+## External chord keyboard
+
+The device build uses 553,940 bytes of image space and 424,144 of 475,136 SRAM bytes, including 278,332 bytes of pool. The 64-event queue holds 192 bytes of events. The UI processes gestures at panel scan rate, adding up to one frame of input latency under normal load. No voice DSP changes. Hardware timing remains unmeasured.
