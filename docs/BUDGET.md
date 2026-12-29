@@ -357,3 +357,9 @@ At +6 dB the isolated LEVEL conversion took 26–29 host TSC ticks per preparati
 ## External chord keyboard
 
 The device build uses 553,940 bytes of image space and 424,144 of 475,136 SRAM bytes, including 278,332 bytes of pool. The 64-event queue holds 192 bytes of events. The UI processes gestures at panel scan rate, adding up to one frame of input latency under normal load. No voice DSP changes. Hardware timing remains unmeasured.
+
+## Held chords and heavy attacks
+
+Build 3F641CA1 uses 554,644 bytes of image space and 427,984 of 475,136 bytes of packed SRAM. Versus the source baseline, staging and diagnostics add 704 bytes of image and 3,840 bytes of SRAM. RAM code remains 32,752 bytes and pool use remains 278,332 bytes. The device has 47,152 bytes free including the reserve.
+
+At 360 MHz, the [hardware comparison](benchmarks/live-switch.md) measured 156 → 6 xruns across 40 six-note switches, 7 → 2 across the 66-preset Unsafe sweep and 0 → 0 across Safe. The worst switch fell from 178,732 to 141,834 ticks, or 10,473 to 8,311 elapsed cycles per frame. The deadline is about 8,163 cycles per frame. Earlier stealing is the main improvement. No polyphony increase is justified. On matched nonzero loads without misses, median ticks changed by −0.52% across 56 Unsafe fixtures and +0.72% across 61 Safe fixtures. The isolated host PCM comparison matched all 66 presets at five simulated worker timings.

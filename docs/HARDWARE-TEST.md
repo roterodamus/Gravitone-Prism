@@ -726,3 +726,8 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 
 - [ ] Save CHORD CH 16, reboot, enter PLAY and compare USB and Bluetooth notes 53–79 with the panel in Top and Side.
 - [ ] Mix panel shapes with external roots, try Hold and strum, then change channels and exit PLAY. Check for stuck notes and audio dropouts.
+
+## Held chords and heavy presets
+
+- [ ] At 360 MHz with Full FX and Pipeline, hold six notes on INIT A067 and switch to A005, A044 and A045. Listen for interruptions and check the xrun counter.
+- [ ] Browse A063–A066 quickly in both directions while playing, then release all keys. Check for stuck notes and listen for changes in the chord as the load guard steals voices.

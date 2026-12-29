@@ -278,3 +278,8 @@
 - Preview page / Show the eight synth screens first, including Device settings in place of Sculpt. Order all ten normalized clips by Bank A slot so listeners can find each sound on the FM-1.
 
 - Map CHORD CH (667, OFF by default) to fixed panel positions 53–79 during PLAY with MPE off. A bounded event queue preserves brief gestures and shares the panel chord engine instead of duplicating voicing logic in the audio interrupt.
+- Preset loading / Decode sparse data and prepare controls in main-loop scratch space to shorten interrupt masking. Compare live values and pitch bend before reuse so a concurrent edit wins over a stale preset snapshot.
+- Transition diagnostics / Keep eight block durations in RAM and split the report across two transport lines. Sampled averages missed groups of consecutive overruns.
+- Heavy preset changes / Use the existing steal policy to admit four carried copies on overloaded dual-core Unsafe transitions. Waiting for the first late block left the busier core rendering three costly voices through multiple tail blocks. Keep the saved ceiling and existing recovery timer.
+- Heavy attacks / Hold at four copies if the Safe estimate is at most two and four sounding copies already use over 70% of the block. Adding a third job to one core caused deadline misses before reactive trimming caught up.
+- Performance trials / Reject the combined compact oscillator loop, narrower feedback copies and changed worker start heuristic. It produced 167 held-switch xruns against 156 on the original build.
