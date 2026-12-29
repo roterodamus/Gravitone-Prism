@@ -1,16 +1,28 @@
 # SPDX-License-Identifier: GPL-3.0-only
 name: Build, test and publish Gravitone
 on: [push, pull_request, workflow_dispatch]
+concurrency:
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'gravitone-stable' || github.run_id }}
+  queue: max
 permissions:
   contents: read
 
 jobs:
   milestone:
+    outputs:
+      version: ${{ steps.version.outputs.number }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 0
+      - name: Determine release version
+        id: version
+        run: |
+          version=$(python3 tools/release_version.py)
+          echo "GRAVITONE_VERSION=$version" >> "$GITHUB_ENV"
+          echo "number=$version" >> "$GITHUB_OUTPUT"
       - name: Set up the pinned device compiler and SDK
         run: sh third_party/fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
       - name: Install Python build dependencies
@@ -27,26 +39,64 @@ jobs:
           echo "$RUNNER_TEMP/prism-emsdk/upstream/emscripten" >> "$GITHUB_PATH"
       - name: Verify host, firmware and offline site
         run: sh tools/verify.sh
+      - name: Prepare release files
+        run: |
+          mkdir dist
+          base="Gravitone-Prism-$GRAVITONE_VERSION"
+          cp build/site/firmware/gravitone.fwsc "dist/$base.fwsc"
+          cp "build/gravitone-$GRAVITONE_VERSION-offline.zip" "dist/$base-offline.zip"
+          cp build/site/firmware.json dist/
+          cd dist
+          sha256sum * > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: gravitone-1.0.0-beta.1
+          name: release-files
+          overwrite: true
           if-no-files-found: error
-          path: |
-            firmware/build/gravitone prism.fwsc
-            firmware/build/firmware.json
-            build/gravitone-1.0.0-beta.1-offline.zip
-            build/site
+          path: dist/
       - name: Upload GitHub Pages site
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v4
         with:
           path: build/site
 
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: milestone
     runs-on: ubuntu-24.04
     permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
+      - name: Publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.milestone.outputs.version }}
+        run: |
+          (cd dist && sha256sum --check SHA256SUMS)
+          tag="v$VERSION"
+          if gh release view "$tag" --json isDraft --jq '.isDraft' > draft; then
+            if grep -qx false draft; then
+              echo "$tag already published"
+              exit 0
+            fi
+            test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA" || { echo "Unfinished draft belongs to another commit"; exit 1; }
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* --draft --target "$GITHUB_SHA" --title "Gravitone Prism $VERSION" --generate-notes
+          fi
+          gh release edit "$tag" --draft=false --latest
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [milestone, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
       pages: write
       id-token: write
     concurrency:
@@ -56,6 +106,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Avoid rolling back Pages on a retry
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.milestone.outputs.version }}
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          if [ "$latest" = "v$VERSION" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; fi
       - name: Deploy to GitHub Pages
+        if: steps.current.outputs.deploy == 'true'
         id: deployment
         uses: actions/deploy-pages@v4

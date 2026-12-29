@@ -287,3 +287,5 @@
 - Formant / Store integer amplitudes as floats with a wrap sample and update only the instantaneous pitch fields for settled full-quality XMOD. Keep full retuning during crossfades.
 - Pipeline / Wait for the previous effects job on the first evenly split transition block. Speculatively starting one expensive crossfading voice delayed the second lane. Keep early work on uneven splits and settled blocks.
 - Factory Bank A / Promote the owner's complete verified Bank A export (SHA-256 fe7ab9c9b65f037034918aea7711462435390c8529d309eea9556357808ed59e) verbatim to preserve 17 edited records and all 66 slot assignments without re-encoding.
+- Release identity / Use FM-1_77476 for device, emulator and package through a guarded in-memory adaptation of the pinned builder. Appending version digits exceeds the Hub limit. Keep the upstream checkout unchanged.
+- Stable releases / Serialize master pushes and derive versions from stable Git tags to avoid competing releases and version-bump commits. Branch and manual builds remain artifacts.
