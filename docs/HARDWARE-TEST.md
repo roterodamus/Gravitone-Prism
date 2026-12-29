@@ -8,7 +8,7 @@ The owner reported both round trips on the previous build. The second firmware w
 
 - [x] Gravitone → official V15 → Gravitone, normal operation reported.
 - [x] Gravitone → another Hub firmware → Gravitone, normal operation reported.
-- [ ] Install the final 1.0.0 package and confirm USB identity FM-1_77476 and version 1.0.0.
+- [x] After the owner installed the offline package, a read-only USB MIDI companion query returned Gravitone Prism, FM-1_77476, version 1.0.0.
 - [ ] Confirm patch persistence and repeat both round trips on that package.
 
 ## M0
