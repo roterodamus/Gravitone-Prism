@@ -9,6 +9,8 @@ const path = name => new URL(`../${name}`, import.meta.url);
 const read = name => readFileSync(path(name), "utf8");
 const html = read("build/site/install/index.html");
 const footer = /<footer\b[^>]*>([\s\S]*?)<\/footer>/.exec(html)[1];
+assert(footer.includes("Black hole image by Jean-Pierre Luminet"));
+assert(read("build/site/CREDITS.md").includes("Jean-Pierre Luminet"));
 for (const contributor of ["Charles Vestal", "Leo Kuroshita", "Chris Farrell", "Henri David", "Kerem Kilic"]) {
   assert(footer.includes(contributor), `installer footer is missing ${contributor}`);
   assert(html.includes(`Copyright (C) 2026 ${contributor}`) || contributor === "Kerem Kilic",

@@ -80,6 +80,7 @@ def app_only_template(template):
     <a href="https://github.com/charlesvestal/fm1-base">fm1-base source</a> ·
     <a href="https://github.com/seajaysec/fm-static">fm-static source</a></p>
   <p class="small">Panel fonts · Tiny5 Project Authors and Bitcount Project Authors.
+    Boot logo · Black hole image by Jean-Pierre Luminet.
     PRISM wordmark · Font Awesome Free by Fonticons, Inc.
     USB recovery tools · m-bootloader and M-Flasher by Julius Vitkauskas.</p>
   <p class="small"><a href="../CREDITS.md" data-t="fullcredits">Full credits</a> ·

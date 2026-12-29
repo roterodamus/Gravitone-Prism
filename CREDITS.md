@@ -13,7 +13,7 @@
 - Julius Vitkauskas for [m-bootloader](https://github.com/jvitkauskas/m-bootloader) and [M-Flasher](https://github.com/jvitkauskas/m-flasher), both under MIT.
 - The Barlow Project Authors and Dimitar Toshkov Zhekov for the platform fonts.
 
-- Roterodamus supplied the current Gravitone boot image in `img/gravitone logo2.png`.
+- Jean-Pierre Luminet created the black hole image used in the Gravitone Prism boot logo. Roterodamus adapted it for the logo (`img/gravitone logo2.png`).
 - The [Tiny5 Project Authors](https://github.com/Gissio/font_tiny5), copyright 2022–2024, for the parameter panel text face.
 - The Bitcount Project Authors for [Bitcount](https://github.com/petrvanblokland/TYPETR-Bitcount), copyright 2024. The panel uses the supplied SmallSquares instance for K1–K4.
 - Roterodamus for the 43 beta factory presets.
