@@ -21,7 +21,7 @@ HEAVY = (4, 36, 43, 44, 59, 63, 64, 65)
 def run(bank, unsafe, repeats, fresh, burst, heavy_only=False):
     link = DeviceLink("Gravitone")
     client = Client(link)
-    if client.hello()["identity"] != "FM-1_848800":
+    if client.hello()["identity"] != "FM-1_77476":
         raise RuntimeError("Unexpected device")
     file = next(f for f in client.files() if f["name"] == "bank-A")
     if client.read(file["index"]) != (ROOT / "patches/factory/bank-A.prb").read_bytes():

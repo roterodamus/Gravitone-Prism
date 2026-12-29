@@ -51,9 +51,11 @@ get("risk").events.change();
 assert.equal(get("go").disabled, true);
 
 const meta = JSON.parse(/^const meta = (.*);$/m.exec(html)[1]);
+assert.equal(meta.product, "FM-1_77476");
+assert.equal(meta.version, process.env.GRAVITONE_VERSION ?? "1.0.0");
 const pack = Buffer.from(meta.pkg, "base64");
 const factory = Buffer.from(meta.factory, "base64");
-assert.deepEqual(pack, readFileSync(path("firmware/build/gravitone prism.fwsc")));
+assert.deepEqual(pack, readFileSync(path(`firmware/build/gravitone prism-${process.env.GRAVITONE_VERSION ?? "1.0.0"}.fwsc`)));
 assert.deepEqual(factory, readFileSync(path("patches/factory/bank-A.prb")));
 assert.deepEqual(factory, readFileSync(path("build/site/firmware/bank-A.prb")));
 const schema = new Map(JSON.parse(read("web/params.json")).parameters.map(p => [p.id, p]));

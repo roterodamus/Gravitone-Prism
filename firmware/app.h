@@ -4,7 +4,7 @@
 
 #define APP_NAME "Gravitone Prism"
 #ifndef APP_VERSION
-#define APP_VERSION "1.0.0-beta.1"
+#define APP_VERSION "1.0.0"
 #endif
 #define APP_SPLASH
 void app_splash(void);

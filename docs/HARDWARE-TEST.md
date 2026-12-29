@@ -1,6 +1,16 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Hardware test
 
+
+## Gravitone Prism 1.0.0 release checks
+
+The owner reported both round trips on the previous build. The second firmware was from The Firmware Hub and its name was not recorded.
+
+- [x] Gravitone → official V15 → Gravitone, normal operation reported.
+- [x] Gravitone → another Hub firmware → Gravitone, normal operation reported.
+- [ ] Install the final 1.0.0 package and confirm USB identity FM-1_77476 and version 1.0.0.
+- [ ] Confirm patch persistence and repeat both round trips on that package.
+
 ## M0
 
 The owner confirmed the classic PRISM-FM1 install, the panel and persistence checks, Bluetooth pairing page access, and USB and TRS MIDI input. The CPU meter showed 1–2%. Their FM-1 reports `B36014` (UC25HQ80) and already runs m-bootloader. The website’s optional bootloader write is limited to Puya flash. The owner subsequently confirmed stock restore and the remaining M0 checks, with the Puya-only installation as the exception.

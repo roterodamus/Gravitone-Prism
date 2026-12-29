@@ -22,7 +22,7 @@ sys.path.insert(0, str(BASE / "tools"))
 from make_site import product_of, strip_module, tool_pages
 
 FACTORY_BANK = ROOT / "patches/factory/bank-A.prb"
-VERSION = "1.0.0-beta.1"
+VERSION = os.environ.get("GRAVITONE_VERSION", "1.0.0")
 ARCHIVE = f"gravitone-{VERSION}-offline"
 
 
@@ -164,7 +164,7 @@ $("go").addEventListener("click", () => run(meta.product));
 
 def install_page(package, factory, config):
     identity = product_of(package)
-    if not identity.startswith(config["id_prefix"]) or b"FELUCCA-LOADER-1" not in package:
+    if identity != config["id_prefix"] or b"FELUCCA-LOADER-1" not in package:
         raise ValueError("build the Gravitone package with the fm1-base update loader first")
     meta = {"version": VERSION, "product": identity, "pkg": base64.b64encode(package).decode("ascii"),
             "factory": base64.b64encode(factory).decode("ascii")}
@@ -288,7 +288,7 @@ $("load-factory").addEventListener("click", async () => {
 
 def main():
     config = tomllib.loads((FIRMWARE / "fm1.toml").read_text(encoding="utf-8"))
-    package = BUILD / "gravitone prism.fwsc"
+    package = BUILD / f"gravitone prism-{VERSION}.fwsc"
     if not package.is_file() or not (BUILD / "emu/app.wasm").is_file():
         sys.exit("Build the device firmware and web emulator before packaging the site.")
     OUTPUT.mkdir(exist_ok=True)
