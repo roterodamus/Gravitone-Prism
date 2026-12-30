@@ -2,7 +2,7 @@
   "verify": "hub-8e634077",
   "displayname": "Gravitone Prism",
   "author": "Roterodamus",
-  "what": "Play a polyphonic synth with three oscillators, MPE, chord strumming and an arpeggiator. Shape sounds with a ten-slot modulation matrix, explore 66 original presets or edit patches in your browser.",
+  "what": "Gravitone Prism is an original six-voice polyphonic synth. Three oscillators per voice, frequency and cross-modulation between oscillators and filters, a ten-slot modulation matrix, spatial and distortion effects, chord mode with strum, arpeggiator, and much more.",
   "kinds": ["synth"],
   "play": "https://roterodamus.github.io/Gravitone-Prism/emu/",
   "editor": "https://roterodamus.github.io/Gravitone-Prism/patches.html",
