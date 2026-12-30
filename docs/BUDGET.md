@@ -367,3 +367,7 @@ At 360 MHz, the [hardware comparison](benchmarks/live-switch.md) measured 156 â†
 ## Eight heavy presets, Unsafe only
 
 [Build 18508D33](benchmarks/heavy-unsafe.md) uses 556,148 bytes of flash and 430,196 bytes of packed SRAM, up 1,504 and 2,212 bytes respectively. RAM code uses 32,896 bytes, data and BSS 118,968 bytes and pool 278,332 bytes. The device has 44,940 bytes free including the reserve. At 360 MHz the worst direct switch fell from 205,319 to 143,685 ticks (12,030 to 8,419 elapsed cycles per frame). Across 80 attacks, 80 switches and 30 bursts the device recorded 74 â†’ 36 xruns. No voice ceiling or admission adjustments. A060 needs more work.
+
+### Caption-free splash and separate factory bank
+
+The local 1.0.0 release build uses 556,132 of 581,564 flash bytes, 118,968 bytes of packed static RAM and 278,332 bytes of pool. Removing the overlay saved 384 flash bytes. Factory data stays in the installer with no added audio work.
