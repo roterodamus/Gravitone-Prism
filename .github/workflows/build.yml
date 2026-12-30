@@ -1,6 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-only
 name: Build, test and publish Gravitone
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore:
+      - 'fmhub.json'
+      - 'img/hub/**'
+      - 'README.md'
+      - 'CREDITS.md'
+      - 'docs/**'
+      - '.github/workflows/build.yml'
+  pull_request:
+  workflow_dispatch:
 concurrency:
   group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'gravitone-stable' || github.run_id }}
   queue: max

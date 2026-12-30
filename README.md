@@ -33,6 +33,6 @@ The parameter panel uses Tiny5 for text and Bitcount SmallSquares for the four k
 
 ## Stable releases
 
-Each successful push to master publishes one [GitHub Release](https://github.com/roterodamus/Gravitone-Prism/releases) for the pushed tip, including documentation changes. The workflow starts at 1.0.0, increments the patch number and rolls 1.0.99 into 1.1.0. Use a branch for work in progress. Pull requests and manual runs produce test artifacts only.
+Each successful release build on master publishes one [GitHub Release](https://github.com/roterodamus/Gravitone-Prism/releases) for the pushed tip. Pushes limited to `fmhub.json`, `img/hub/`, `README.md`, `CREDITS.md`, `docs/` or the build workflow skip both release and Pages deployment. Any other file in the same push triggers the normal build. The workflow starts at 1.0.0, increments the patch number and rolls 1.0.99 into 1.1.0. Use a branch for work in progress. Pull requests and manual runs produce test artifacts only.
 
 Set `GRAVITONE_VERSION=1.0.1 sh tools/verify.sh` to reproduce a later build with the corresponding tagged source. The release builder keeps the device and package identity at `FM-1_77476`. Check the downloaded files with `sha256sum -c SHA256SUMS`. For rollback, select the previous release's offline installer and back up your patches first.
