@@ -293,3 +293,4 @@
 - Hub artwork / Capture the credited simulator splash in img/hub/card.png and skip builds on listing, documentation and workflow-only pushes to avoid publishing unchanged firmware. Mixed pushes still build.
 - Factory bank / Keep presets separate and offer a verified standalone Bank A transfer for Hub users. Check the Prism bank format across releases instead of forcing a firmware update.
 - Boot artwork / Keep attribution in the installer and credits as directed by the owner. Show the supplied image without an overlay.
+- Manual navigation / Keep the Hub cheat sheet linked to the manual and use an explicit installer filename beside the title so the same link works in extracted offline copies.

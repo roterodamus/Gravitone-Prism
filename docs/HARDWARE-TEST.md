@@ -750,6 +750,6 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 ## Standalone factory bank installation
 
 - [ ] Back up the device banks. Install firmware with the optional factory step unchecked and confirm existing patches and the clean boot logo.
-- [ ] Follow the Hub guide to Install Factory Bank A. Cancel once and verify Bank A is unchanged.
+- [ ] Follow the Hub cheat sheet to Factory Patch Installer, then select Install Factory Bank A. Cancel once and verify Bank A is unchanged.
 - [ ] Confirm the replacement on a backed-up unit. Check readback success, browse presets and compare banks B–D to the backup.
 - [ ] Repeat from the extracted offline installer without a network connection.

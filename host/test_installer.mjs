@@ -161,7 +161,8 @@ assert.equal(get("bank-only").disabled, false);
 await get("bank-only").events.click();
 assert.equal(get("bank-only").disabled, false);
 const hub = JSON.parse(read("fmhub.json"));
-assert(hub.what.length <= 300 && hub.cheat.endsWith("/install/#factory-bank"));
+assert(hub.what.length <= 300 && hub.cheat === "https://roterodamus.github.io/Gravitone-Prism/manual.html");
+assert(read("build/site/manual.html").includes('href="install/index.html#factory-bank">Factory Patch Installer</a>'));
 const labels = JSON.parse(read("web/installer-text.json"));
 for (const lang of ["en", "ja"]) {
   for (const key of Object.keys(labels.en).filter(k => k.startsWith("bank")))

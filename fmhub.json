@@ -2,13 +2,13 @@
   "verify": "hub-8e634077",
   "displayname": "Gravitone Prism",
   "author": "Roterodamus",
-  "what": "Gravitone Prism is an original six-voice polyphonic synth. Three oscillators per voice, frequency and cross-modulation, a ten-slot modulation matrix, spatial and distortion effects, chord strum and arpeggiator. Install the factory presets via the Guide button.",
+  "what": "Gravitone Prism is an original six-voice polyphonic synth. Three oscillators per voice, frequency and cross-modulation, a ten-slot modulation matrix, spatial and distortion effects, chord strum and arpeggiator. Open the cheat sheet for the Factory Patch Installer.",
   "kinds": [
     "synth"
   ],
   "play": "https://roterodamus.github.io/Gravitone-Prism/emu/",
   "editor": "https://roterodamus.github.io/Gravitone-Prism/patches.html",
-  "cheat": "https://roterodamus.github.io/Gravitone-Prism/install/#factory-bank",
+  "cheat": "https://roterodamus.github.io/Gravitone-Prism/manual.html",
   "image": "img/hub/card.png",
   "color": "#B58CFF",
   "sounds": "own"
