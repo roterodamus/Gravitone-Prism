@@ -291,3 +291,5 @@
 - Stable releases / Serialize master pushes and derive versions from stable Git tags to avoid competing releases and version-bump commits. Branch and manual builds remain artifacts.
 - Boot artwork / Credit Jean-Pierre Luminet directly on the splash and in the installer so the attribution travels with standalone firmware as well as the full credits.
 - Hub artwork / Capture the credited simulator splash in img/hub/card.png and skip builds on listing, documentation and workflow-only pushes to avoid publishing unchanged firmware. Mixed pushes still build.
+- Factory bank / Keep presets separate and offer a verified standalone Bank A transfer for Hub users. Check the Prism bank format across releases instead of forcing a firmware update.
+- Boot artwork / Keep attribution in the installer and credits as directed by the owner. Show the supplied image without an overlay.

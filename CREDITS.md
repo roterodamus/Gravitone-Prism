@@ -16,7 +16,7 @@
 - Jean-Pierre Luminet created the black hole image used in the Gravitone Prism boot logo. Roterodamus adapted it for the logo (`img/gravitone logo2.png`).
 - The [Tiny5 Project Authors](https://github.com/Gissio/font_tiny5), copyright 2022–2024, for the parameter panel text face.
 - The Bitcount Project Authors for [Bitcount](https://github.com/petrvanblokland/TYPETR-Bitcount), copyright 2024. The panel uses the supplied SmallSquares instance for K1–K4.
-- Roterodamus for the 43 beta factory presets.
+- Roterodamus for the factory presets.
 - Fonticons, Inc. for [Font Awesome 7 Free](https://fontawesome.com/download/), used for the PRISM wordmark.
 
 See [Copied code](docs/COPIED-CODE.md) for provenance and design references.

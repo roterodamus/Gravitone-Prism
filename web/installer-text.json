@@ -16,7 +16,19 @@
     "installtitle": "Install firmware",
     "creditsh": "Credits",
     "fullcredits": "Full credits",
-    "licensing": "Licensing"
+    "licensing": "Licensing",
+    "banktitle": "Already installed Gravitone Prism?",
+    "bankintro": "Connect one FM-1 by USB to install the factory presets by Roterodamus without reinstalling firmware.",
+    "bankwarn": "Back up Bank A first. This replaces all of Bank A. Banks B, C and D stay unchanged.",
+    "bankbutton": "Install Factory Bank A",
+    "bankmanual": "Gravitone Prism manual",
+    "bankconfirm": "Replace everything in Bank A with the factory presets? This will erase any custom patches in Bank A.",
+    "bankconnect": "Checking the connected FM-1…",
+    "bankdevice": "Connect one FM-1 running compatible Gravitone Prism firmware over USB and close other MIDI apps.",
+    "bankcancel": "Cancelled. Bank A was not changed.",
+    "bankwrite": "Writing and verifying Bank A…",
+    "bankdone": "Factory Bank A installed and verified.",
+    "bankfail": "Could not verify Bank A. Check the USB connection and inspect Bank A in Patch Manager before retrying."
   },
   "ja": {
     "mflasher": "Gravitone のインストール前に M-Flasher で FM-1 をバックアップし、USB 復旧用の m-bootloader をインストールしてください。すでにインストール済みならそのまま使えます。",
@@ -35,6 +47,18 @@
     "installtitle": "ファームウェアのインストール",
     "creditsh": "クレジット",
     "fullcredits": "クレジット一覧",
-    "licensing": "ライセンス"
+    "licensing": "ライセンス",
+    "banktitle": "Gravitone Prism をインストール済みですか？",
+    "bankintro": "FM-1 を1台だけ USB 接続すると、ファームウェアを更新せずに Roterodamus のプリセットをインストールできます。",
+    "bankwarn": "先にバンク A をバックアップしてください。バンク A 全体を上書きします。バンク B、C、D は変更されません。",
+    "bankbutton": "ファクトリーバンク A をインストール",
+    "bankmanual": "Gravitone Prism マニュアル",
+    "bankconfirm": "バンク A 全体をファクトリープリセットで上書きしますか？バンク A の自作パッチは消去されます。",
+    "bankconnect": "接続された FM-1 を確認中…",
+    "bankdevice": "対応する Gravitone Prism を実行中の FM-1 を1台だけ USB 接続し、他の MIDI アプリを閉じてください。",
+    "bankcancel": "キャンセルしました。バンク A は変更されていません。",
+    "bankwrite": "バンク A を書き込み、確認中…",
+    "bankdone": "ファクトリーバンク A のインストールと確認が完了しました。",
+    "bankfail": "バンク A を確認できませんでした。USB 接続とパッチ管理画面でバンク A の内容を確認してから再試行してください。"
   }
 }

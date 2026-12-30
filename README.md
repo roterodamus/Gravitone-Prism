@@ -9,7 +9,9 @@ Gravitone Prism is an original polyphonic synthesizer for the M-VAVE FM-1. It in
 
 Back up your FM-1 and install m-bootloader for USB recovery with [M-Flasher](https://github.com/jvitkauskas/m-flasher). If m-bootloader is already installed, you can keep it in place. The Gravitone installer updates the app while preserving the installed bootloader.
 
-Open the extracted installer in Chrome or Edge and connect one FM-1 by USB. The optional factory preset step writes [66 original presets by Roterodamus](patches/factory/README.md) over Bank A after the update. If the browser cannot update your stock firmware, install the Gravitone .fwsc with M-Flasher and import the Bank A file through Patch Manager. For stock recovery, use official firmware with M-Flasher. A full stock restore can replace the installed bootloader.
+Already running Gravitone Prism? Open [Install Factory Bank A](https://roterodamus.github.io/Gravitone-Prism/install/#factory-bank) to install presets without flashing firmware. Back up Bank A first. The same button is available in the offline installer.
+
+Open the extracted installer in Chrome or Edge and connect one FM-1 by USB. The optional factory preset step writes [original presets by Roterodamus](patches/factory/README.md) over Bank A after the update. If the browser cannot update your stock firmware, install the Gravitone .fwsc with M-Flasher and import the Bank A file through Patch Manager. For stock recovery, use official firmware with M-Flasher. A full stock restore can replace the installed bootloader.
 
 ## Build 1.0.0
 

@@ -21,7 +21,7 @@ Press GLO for Settings. Turn SELECT through MIDI, Device, About and Diagnostics.
 
 New settings use **FX Mode → Full** and **FX CPU2 → Pipeline**. Pipeline processes effects from the preceding 256-frame block while the synth prepares the next one. This adds about 5.8 ms at 44.1 kHz. Inline removes that block of latency. Existing saved settings take precedence. To change them, open GLO → Device, select each row with K1, adjust with K2 and press SAVE.
 
-The installer's optional factory bank contains 66 presets in A000–A065. Installing it replaces the entire A bank, including slots A066–A127. Export your own bank first.
+After installing through The Firmware Hub, follow the Guide link to [Install Factory Bank A](https://roterodamus.github.io/Gravitone-Prism/install/#factory-bank). Connect one FM-1 by USB and select **Install Factory Bank A**. This replaces all of Bank A after confirmation and leaves banks B–D untouched. Back up Bank A first. The offline installer includes the bank packaged with that download.
 
 ### Optional CPU overclock
 

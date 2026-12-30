@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Factory Bank A
 
-66 original Gravitone Prism presets by Roterodamus, verified by two matching USB reads of the owner's Bank A. The installer keeps their slot positions and replaces the full contents of Bank A with them.
+Original Gravitone Prism presets by Roterodamus, verified by two matching USB reads of the owner's Bank A. The installer keeps their slot positions and replaces the full contents of Bank A with them.
 
 | Slot | Preset |
 | --- | --- |

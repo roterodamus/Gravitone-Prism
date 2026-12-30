@@ -61,6 +61,13 @@ def app_only_template(template):
         '  <p class="opt"><input type="checkbox" id="factory">'
         '<label for="factory" data-t="factoryopt"></label></p>\n')
     template = replace_section(template, '  <h2 data-t="stockh">', '  <h2 data-t="reporth">',
+        '  <section id="factory-bank" aria-labelledby="bank-title">\n'
+        '    <h2 id="bank-title" data-t="banktitle"></h2>\n'
+        '    <p data-t="bankintro"></p><p class="small" data-t="bankwarn"></p>\n'
+        '    <button type="button" id="bank-only" data-t="bankbutton"></button>\n'
+        '    <p id="bank-status" role="status"></p>\n'
+        '    <a href="../manual.html" data-t="bankmanual"></a>\n'
+        '  </section>\n'
         '  <h2 data-t="recoveryh"></h2>\n'
         '  <p class="small"><span data-t="stocknotice"></span> '
         '<a href="https://github.com/jvitkauskas/m-flasher">M-Flasher project</a> · '
@@ -95,6 +102,7 @@ def app_only_template(template):
         '''
 let writing = false;
 function updateInstallButton() {
+  $("bank-only").disabled = writing;
   $("go").disabled = writing || !$("risk").checked || !$("bakok").checked;
 }
 $("risk").addEventListener("change", updateInstallButton);
@@ -154,6 +162,7 @@ window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault
 }
 
 $("go").addEventListener("click", () => run(meta.product));
+$("bank-only").addEventListener("click", installBankOnly);
 
 ''')
     template = replace_once(template, "new Updater(midi, lg)", "new PrismUpdater(midi, lg)")

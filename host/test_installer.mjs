@@ -24,7 +24,7 @@ assert(read("build/site/docs/COPIED-CODE.md").includes("## Beta installer"));
 const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join("\n");
 assert(js.length > 1000, "the install script must be executed by the startup test");
 const ids = new Map([...html.matchAll(/\bid="([\w-]+)"/g)].map(([,id]) =>
-  [id, {checked:false, events:{}, addEventListener(event, callback) { this.events[event] = callback; }}]));
+  [id, {checked:false, events:{}, append() {}, addEventListener(event, callback) { this.events[event] = callback; }}]));
 const startup = new Script(js);
 const get = id => ids.get(id);
 const browserNavigator = {};
@@ -61,7 +61,7 @@ assert.deepEqual(pack, readFileSync(path(`firmware/build/gravitone prism-${proce
 assert.deepEqual(factory, readFileSync(path("patches/factory/bank-A.prb")));
 assert.deepEqual(factory, readFileSync(path("build/site/firmware/bank-A.prb")));
 const schema = new Map(JSON.parse(read("web/params.json")).parameters.map(p => [p.id, p]));
-assert.equal(decodeBank(factory, schema).filter(Boolean).length, 66);
+assert(decodeBank(factory, schema).some(Boolean));
 assert.equal(meta.boot, undefined);
 assert(!readdirSync(path("build/site/firmware")).some(name => name.includes("m-bootloader")));
 assert.doesNotMatch(html, /id="(?:mboot|stockgo|stockfile)"|up\.installBoot\(|meta\.boot/);
@@ -155,3 +155,48 @@ for (const option of [false,true]) {
   }
 }
 console.log("Installer app-only transfer, rejection of foreign loaders, three-checkbox startup, opt-in and verified Bank A overwrites passed");
+
+assert(html.includes('id="factory-bank"'));
+assert.equal(get("bank-only").disabled, false);
+await get("bank-only").events.click();
+assert.equal(get("bank-only").disabled, false);
+const hub = JSON.parse(read("fmhub.json"));
+assert(hub.what.length <= 300 && hub.cheat.endsWith("/install/#factory-bank"));
+const labels = JSON.parse(read("web/installer-text.json"));
+for (const lang of ["en", "ja"]) {
+  for (const key of Object.keys(labels.en).filter(k => k.startsWith("bank")))
+    assert(labels[lang][key] && html.includes(labels[lang][key]));
+}
+for (const [scenario, expected] of Object.entries({
+  older:"bankdone", cancel:"bankcancel", foreign:"bankdevice", incompatible:"bankdevice",
+  multiple:"bankdevice", emulator:"bankdevice", disconnected:"bankfail", corrupt:"bankfail",
+})) {
+  const mock = clientFor(blank, {corrupt:scenario === "corrupt"});
+  let closed = false, writing = false;
+  const port = {name:"Gravitone Prism", input:{id:scenario === "emulator" ? "fm1-emu-0" : "1", async open() {}},
+    output:{async open() {}}};
+  const controls = {"bank-status":{}, portpick:{}};
+  const context = {
+    meta, atob, Uint8Array:{from:(s, fn) => Buffer.from(Array.from(s, fn))}, installFactoryBank, writing, updateInstallButton() {},
+    $:id => controls[id], t:key => key, log() {}, window:{confirm:() => scenario !== "cancel"},
+    navigator:{requestMIDIAccess:async () => ({})}, pairs:() => scenario === "multiple" ? [port,port] : [port],
+    Companion:class {
+      async hello() { return {identity:scenario === "foreign" ? "FM-1_015" : meta.product,
+        appVersion:"0.9.0", extras:{patches:scenario === "incompatible" ? "other" : "prism/1"}}; }
+      files = mock.files;
+      read = mock.read;
+      async write(index, data, progress, options) {
+        if (scenario === "disconnected") throw Error("disconnected");
+        progress(data.length, data.length);
+        return mock.write(index, data, progress, options);
+      }
+      close() { closed = true; }
+    },
+  };
+  await runInNewContext(read("web/installer-presets.js") + "\ninstallBankOnly()", context);
+  assert.equal(controls["bank-status"].textContent, expected, scenario);
+  assert.equal(mock.writes, Number(["older","corrupt"].includes(scenario)));
+  assert.equal(closed, !["multiple","emulator"].includes(scenario));
+  assert.equal(context.writing, false);
+}
+console.log("Standalone Bank A compatibility, confirmation, isolation and readback passed");

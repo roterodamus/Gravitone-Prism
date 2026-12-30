@@ -746,3 +746,10 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 
 - [ ] In Unsafe with Full FX and Pipeline, hold a chord on A005 and switch directly to A044. Check the xrun counter and listen for clicks.
 - [ ] Retry A045 attacks and switches into A060 at low monitoring volume. These still missed deadlines in the automated run.
+
+## Standalone factory bank installation
+
+- [ ] Back up the device banks. Install firmware with the optional factory step unchecked and confirm existing patches and the clean boot logo.
+- [ ] Follow the Hub guide to Install Factory Bank A. Cancel once and verify Bank A is unchanged.
+- [ ] Confirm the replacement on a backed-up unit. Check readback success, browse presets and compare banks B–D to the backup.
+- [ ] Repeat from the extracted offline installer without a network connection.
