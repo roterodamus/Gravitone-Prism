@@ -352,7 +352,14 @@ static void mono_key(struct prism_synth *s, const struct prism_controls *c, unsi
             if (v->stage != PRISM_IDLE && v->stage != PRISM_RELEASE) {
                 v->note = note;
                 v->source = source;
-                v->velocity = (float)velocity / 127.0f;
+                float target = (float)velocity / 127.0f;
+                /* Releasing a non-priority key must not restart an in-flight ramp. */
+                if (target != (v->velocity_frames ? v->velocity_target : v->velocity)) {
+                    unsigned frames = ((PRISM_RATE >> c->half_rate) + 100u) / 200u;
+                    v->velocity_frames = target == v->velocity ? 0u : frames;
+                    v->velocity_target = target;
+                    v->velocity_step = (target - v->velocity) / (float)frames;
+                }
                 if (c->envelope[0].retrig == 1)
                     prism_contour_gate(&v->amp_env, 1, 1);
                 if (c->envelope[1].retrig == 1)
@@ -384,6 +391,9 @@ void prism_play(struct prism_synth *s, const struct prism_controls *c, unsigned 
         for (unsigned i = 0; i < PRISM_VOICES; i++)
             prism_note_off(s, s->voice[i].source, s->voice[i].note);
     }
+    /* Keep MIDI zero as note-off and preserve the original values at full sensitivity. */
+    if (velocity && c->velocity_flatten)
+        velocity += ((127u - velocity) * (unsigned)c->velocity_flatten + 50u) / 100u;
     int legato = s->held_count != 0;
     unsigned index = 0;
     while (index < s->held_count && (s->held[index].note != note || s->held[index].source != source))

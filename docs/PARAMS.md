@@ -541,6 +541,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 665 | GLOBAL | Model-dependent | OCT BEND | 0 | 7 | 3 |  | OFF, INSTANT, VERY FAST, FAST, MEDIUM, SLOW, VERY SLOW, GLIDE | 0 |
 | 666 | COMP DYNAMICS | K4 | PATCH GAIN | -18 | 18 | 0 | dB |  | 0 |
 | 667 | GLOBAL MIDI | Model-dependent | CHORD CH | 0 | 16 | 0 |  | OFF, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | 0 |
+| 668 | PITCH BEND | K3 | VEL SENS | 0 | 100 | 100 | % |  | 0 |
 
 **OSC 1 RECT SINE** — P1 -, P2 -, P3 -.
 

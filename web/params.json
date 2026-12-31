@@ -9063,6 +9063,20 @@
       "mod": 0,
       "page": 0,
       "knob": 0
+    },
+    {
+      "id": 668,
+      "key": "VEL_SENS",
+      "name": "VEL SENS",
+      "group": "PITCH BEND",
+      "min": 0,
+      "max": 100,
+      "default": 100,
+      "unit": "%",
+      "enum": [],
+      "mod": 0,
+      "page": 159,
+      "knob": 3
     }
   ]
 }

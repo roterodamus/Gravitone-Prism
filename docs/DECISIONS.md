@@ -294,3 +294,5 @@
 - Factory bank / Keep presets separate and offer a verified standalone Bank A transfer for Hub users. Check the Prism bank format across releases instead of forcing a firmware update.
 - Boot artwork / Keep attribution in the installer and credits as directed by the owner. Show the supplied image without an overlay.
 - Manual navigation / Keep the Hub cheat sheet linked to the manual and use an explicit installer filename beside the title so the same link works in extracted offline copies.
+- Add patch VEL SENS on PITCH BEND K3 and map nonzero velocities toward 127 before voice allocation so envelopes and matrix sources agree. Changing AMP VEL alone would leave direct gain sensitive.
+- Ramp retained LEGATO voice velocity for 5 ms in the general renderer to preserve dynamics and avoid a gain step. Holding the first velocity would suppress intentional accents.

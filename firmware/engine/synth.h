@@ -105,7 +105,7 @@ struct prism_controls {
     int ring_pair, ring_level, ring_mix;
     int unison, detune, spread, uni_phase, glide_ms, glide_mode, glide_type, glide_curve;
     int drift, drift_rate, age;
-    int voice_mode, steal, limit;
+    int voice_mode, steal, limit, velocity_flatten;
     struct {
         enum prism_wave wave;
         int coarse, fine, level, width, p1, p2, p3, drift, key_loss, phase, reset;
@@ -174,6 +174,8 @@ struct prism_voice {
     /* The audio renderer only reads this suffix. MIDI and control own it. */
     int note, source;
     uint32_t age;
+    float velocity_target, velocity_step;
+    unsigned velocity_frames;
     float velocity, extra_env[2], glide_start;
     unsigned glide_total;
     float detune, pan_l, pan_r, group_gain;

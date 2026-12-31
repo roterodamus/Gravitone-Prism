@@ -113,7 +113,11 @@ turn SELECT 1
 expect page 17
 turn SELECT 1
 expect page 159
-said PITCH BEND DOWN -2st, UP 2st
+said PITCH BEND DOWN -2st, UP 2st, VEL SENS 100%
+turn K3 -100
+said VEL SENS 0%
+turn K3 100
+said VEL SENS 100%
 turn SELECT 1
 expect page 18
 tap SEL

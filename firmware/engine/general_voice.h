@@ -3,6 +3,8 @@
 
 enum prism_block_path prism_block_path(const struct prism_render_params *p, const struct prism_voice *v)
 {
+    if (v && v->velocity_frames)
+        return PRISM_BLOCK_GENERAL;
 #if PRISM_PERF_MIXED
     /* The three active oscillator sources can stay in the feedback loop.
        Restore the complete last frame so a later routing edit starts correctly. */
@@ -142,9 +144,9 @@ static inline __attribute__((always_inline)) unsigned render_general(
     float sub_inv = path && (p->enabled & 8u) ? 1.0f / sub_step : 0.0f;
     float sub_width = path && (p->enabled & 8u)
         ? bounded(p->sub_width, sub_step, 1.0f - sub_step) : 0.0f;
-    int steady = !p->amp_adsr.extended && v->stage == PRISM_SUSTAIN && v->env == p->sustain;
+    int steady = !v->velocity_frames && !p->amp_adsr.extended && v->stage == PRISM_SUSTAIN && v->env == p->sustain;
     struct velocity_amp amp;
-    int velocity_only = prepare_velocity_amp(&amp, v, &p->amp_adsr);
+    int velocity_only = !v->velocity_frames && prepare_velocity_amp(&amp, v, &p->amp_adsr);
     if (velocity_only && v->stage != PRISM_RELEASE && v->amp_env.stage == PRISM_SUSTAIN) {
         /* A live sustain or velocity edit still takes effect after filtering the first sample. */
         float output = p->amp_adsr.sustain * amp.gain;
@@ -180,6 +182,8 @@ static inline __attribute__((always_inline)) unsigned render_general(
 #endif
     unsigned i = 0;
     for (; i < frames; i++) {
+        if (v->velocity_frames)
+            v->velocity = --v->velocity_frames ? v->velocity + v->velocity_step : v->velocity_target;
         if (v->stage == PRISM_IDLE && tail == 0.0f)
             break;
         float signal = 0.0f, signal_r = 0.0f;

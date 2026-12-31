@@ -42,6 +42,7 @@ static struct prism_controls decode_controls(const int32_t *values, unsigned ben
         .glide_ms = values[PARAM_GLIDE_MS], .glide_mode = values[PARAM_GLIDE_MODE],
         .glide_type = values[PARAM_GLIDE_TYPE], .glide_curve = values[PARAM_GLIDE_CURVE],
         .drift = values[PARAM_DRIFT], .drift_rate = values[PARAM_DRIFT_RATE], .age = values[PARAM_AGE],
+        .velocity_flatten = 100 - values[PARAM_VEL_SENS],
         .voice_mode = values[PARAM_VOICE_MODE], .steal = values[PARAM_STEAL], .limit = values[PARAM_POLY],
     };
     static const uint16_t evo_variant[] = {PARAM_OSC1_EVO_TABLE, PARAM_OSC2_EVO_TABLE, PARAM_OSC3_EVO_TABLE};

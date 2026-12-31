@@ -52,7 +52,7 @@ static int share_voice(const struct prism_voice *v, const struct prism_render_pa
 {
     return v->stage != PRISM_IDLE && v->group_gain < 1.0f && !v->tail && !v->osc[0].fade &&
         v->osc[0].wave == PRISM_SINE && v->osc[0].dc == 0.0f && v->pan_l == 1.0f && v->pan_r == 1.0f &&
-        v->glide_elapsed >= v->glide_total && v->filters[0].model_tag == PRISM_MOOG + 1u &&
+        !v->velocity_frames && v->glide_elapsed >= v->glide_total && v->filters[0].model_tag == PRISM_MOOG + 1u &&
         v->filters[0].position == p->filter[0].position;
 }
 
@@ -245,7 +245,7 @@ void prism_render_lane_continue(struct prism_voice *voices, unsigned count, cons
                 }
             }
             voice_pitch(&f[k], v, p, k, pitch);
-            if (!gliding && p->mod_osc[k] && !p->xmod_osc[k] &&
+            if (!gliding && !v->velocity_frames && p->mod_osc[k] && !p->xmod_osc[k] &&
                 osc->wave == PRISM_SINE && !osc->fade && osc->dc == 0.0f) {
                 f[k].pm_phase = phase_word(osc->phase);
                 f[k].pm_step = phase_word(f[k].dt);
@@ -270,7 +270,7 @@ void prism_render_lane_continue(struct prism_voice *voices, unsigned count, cons
             else if (filter_ramp_start(&filter[k], &v->filters[k], &ramp[k], frames))
                 sliding |= 1u << k;
         }
-        if (p->fast_sine && !sliding && !gliding && !mod && v->tail == 0.0f &&
+        if (p->fast_sine && !sliding && !gliding && !v->velocity_frames && !mod && v->tail == 0.0f &&
             !v->osc[0].fade && v->osc[0].dc == 0.0f && v->osc[0].wave == PRISM_SINE) {
             uint32_t mark = clock ? clock() : 0;
             unsigned rendered = PRISM_HOT_CALL(render_sine_ladder)(v, p, f[0].dt, mix, right, frames);
@@ -295,11 +295,11 @@ void prism_render_lane_continue(struct prism_voice *voices, unsigned count, cons
                 v->osc[k].oversample.initialized = 0;
         }
 #endif
-        if (!oversampled_pm && !mod && !sliding && !gliding &&
+        if (!oversampled_pm && !mod && !sliding && !gliding && !v->velocity_frames &&
             !p->amp_adsr.extended && !p->filter_env &&
             v->stage != PRISM_IDLE && render_ram_sines(v, p, f, filter, dynamic, mix, right, frames, profile))
             continue;
-        if (!mod && !gliding && v->stage != PRISM_IDLE) {
+        if (!mod && !gliding && !v->velocity_frames && v->stage != PRISM_IDLE) {
             if (!p->coupled && (p->route == PRISM_SINGLE || p->route == PRISM_STEREO)) {
                 float sub = pitch * p->sub_step;
                 struct block_voice block = {filter, ramp, f, dynamic, sliding, sub,
@@ -323,7 +323,7 @@ void prism_render_lane_continue(struct prism_voice *voices, unsigned count, cons
                 continue;
             }
         }
-        unsigned delay_paths = !mod && !gliding
+        unsigned delay_paths = !mod && !gliding && !v->velocity_frames
             ? delay_voice_paths(v, p, dynamic, sliding, frames) : 0;
 #ifdef PRISM_M89_TRIAL
         enum prism_block_path path = PRISM_M89_ENABLED(M89_VOICES) && !mod
@@ -374,7 +374,7 @@ void prism_render_lane_continue(struct prism_voice *voices, unsigned count, cons
                 p->enabled == 1u && !p->economy && !p->coupled && !p->noise_level &&
                 !p->ring_level && !p->amp_adsr.extended && !p->filter_env &&
                 p->route == PRISM_SINGLE && filter[0].model == PRISM_MOOG &&
-                !dynamic && !sliding && !gliding && !mod && v->tail == 0.0f &&
+                !dynamic && !sliding && !gliding && !v->velocity_frames && !mod && v->tail == 0.0f &&
                 v->osc[0].fade && v->osc[0].fade < frames &&
                 (v->osc[0].next == PRISM_SUPERSAW || v->osc[0].next == PRISM_FORMANT))
                 prefix = v->osc[0].fade;

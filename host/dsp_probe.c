@@ -591,6 +591,41 @@ int probe_performance(void)
     s = (struct prism_synth){0};
     c.unison = 1;
     c.voice_mode = 4;
+    for (unsigned half = 0; half < 2; half++) {
+        c.half_rate = half;
+        c.unison = 3;
+        prism_prepare(&c, &p);
+        prism_play(&s, &c, 8, 1, 48, 1);
+        prism_render_bus(s.voice, PRISM_VOICES, &p, left, right, 256);
+        prism_play(&s, &c, 8, 1, 60, 127);
+        unsigned length = half ? 110 : 221;
+        prism_render_bus(s.voice, PRISM_VOICES, &p, left, right, length / 2);
+        for (unsigned i = 0; i < PRISM_VOICES; i++)
+            if (s.voice[i].stage != PRISM_IDLE && fabsf(s.voice[i].velocity - 0.5f) > 0.01f)
+                return 21;
+        prism_play(&s, &c, 8, 1, 60, 0);
+        prism_render_bus(s.voice, PRISM_VOICES, &p, left, right, length);
+        if (s.voice[0].velocity != 1.0f / 127.0f || s.voice[0].velocity_frames)
+            return 22;
+        s = (struct prism_synth){0};
+    }
+    c.half_rate = 0;
+    c.unison = 1;
+    c.velocity_flatten = 100;
+    prism_prepare(&c, &p);
+    float reference[256];
+    for (unsigned velocity = 1; velocity <= 127; velocity += 126) {
+        prism_play(&s, &c, 8, 1, 60, velocity);
+        prism_render_bus(s.voice, PRISM_VOICES, &p, left, right, 256);
+        if (s.env5_velocity != 1.0f || s.voice[0].velocity != 1.0f)
+            return 23;
+        if (velocity == 1)
+            memcpy(reference, left, sizeof left);
+        else if (memcmp(reference, left, sizeof left))
+            return 24;
+        s = (struct prism_synth){0};
+    }
+    c.velocity_flatten = 0;
     c.glide_ms = 100;
     c.glide_mode = 1;
     prism_play(&s, &c, 8, 1, 60, 100);
