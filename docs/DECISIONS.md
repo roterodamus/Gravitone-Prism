@@ -302,3 +302,4 @@
 - Keep one MIDI-ready controller in a private two-sector store at 0xD9000, separate from exported settings and the platform host bond. Resolve private addresses with platform identity keys to avoid writing every rotation.
 - Scan for five seconds with 5/15/30 second pauses to limit background radio work. Manual disconnect suspends attempts until reboot or an OFF/ON toggle.
 - Use vertically doubled native Tiny5 pixels for long settings labels to fit the complete option beside ON/OFF without truncation.
+- Rename Bluetooth Auto Connect to BLE AUTOCONNECT so the full label and OFF fit with normal Tiny5 spacing. Remove the condensed font variant.

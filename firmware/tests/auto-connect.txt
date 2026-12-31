@@ -3,9 +3,9 @@ wait 750
 listen
 tap GLO
 turn K1 4
-said BLUETOOTH AUTO CONNECT OFF
+said BLE AUTOCONNECT OFF
 turn K2 1
-said BLUETOOTH AUTO CONNECT ON
+said BLE AUTOCONNECT ON
 tap SAVE
 wait 700
 expect ble_dev 0

@@ -542,7 +542,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 666 | COMP DYNAMICS | K4 | PATCH GAIN | -18 | 18 | 0 | dB |  | 0 |
 | 667 | GLOBAL MIDI | Model-dependent | CHORD CH | 0 | 16 | 0 |  | OFF, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | 0 |
 | 668 | VOICE LIMIT | K4 | VEL SENS | 0 | 100 | 100 | % |  | 0 |
-| 669 | GLOBAL MIDI | Model-dependent | BLUETOOTH AUTO CONNECT | 0 | 1 | 0 |  | OFF, ON | 0 |
+| 669 | GLOBAL MIDI | Model-dependent | BLE AUTOCONNECT | 0 | 1 | 0 |  | OFF, ON | 0 |
 
 **OSC 1 RECT SINE** — P1 -, P2 -, P3 -.
 
