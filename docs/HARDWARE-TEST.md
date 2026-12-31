@@ -757,5 +757,5 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 ### Legato velocity
 
 - [ ] In LEGATO with VEL SENS 100%, overlap soft and loud bass notes, release back to the held note and listen for clicks with glide off and on.
-- [ ] Set PITCH BEND K3 to 0%, save and reload. Check equal attacks and filter response at soft and hard strikes with pressure routes disabled.
+- [ ] Set VOICE LIMIT K4 to 0%, save and reload. Check equal attacks and filter response at soft and hard strikes with pressure routes disabled.
 - [ ] Compare six unison voices at equal and alternating velocities under the same load. Record ticks and xruns.

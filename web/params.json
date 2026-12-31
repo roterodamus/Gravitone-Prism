@@ -8908,15 +8908,15 @@
       "id": 660,
       "key": "VOICE_OCTAVE",
       "name": "OCTAVE",
-      "group": "VOICE LIMIT",
+      "group": "PITCH BEND",
       "min": -5,
       "max": 5,
       "default": 0,
       "unit": "oct",
       "enum": [],
       "mod": 0,
-      "page": 16,
-      "knob": 4
+      "page": 159,
+      "knob": 3
     },
     {
       "id": 661,
@@ -9068,15 +9068,15 @@
       "id": 668,
       "key": "VEL_SENS",
       "name": "VEL SENS",
-      "group": "PITCH BEND",
+      "group": "VOICE LIMIT",
       "min": 0,
       "max": 100,
       "default": 100,
       "unit": "%",
       "enum": [],
       "mod": 0,
-      "page": 159,
-      "knob": 3
+      "page": 16,
+      "knob": 4
     }
   ]
 }

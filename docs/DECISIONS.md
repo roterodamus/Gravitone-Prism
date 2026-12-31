@@ -296,3 +296,4 @@
 - Manual navigation / Keep the Hub cheat sheet linked to the manual and use an explicit installer filename beside the title so the same link works in extracted offline copies.
 - Add patch VEL SENS on PITCH BEND K3 and map nonzero velocities toward 127 before voice allocation so envelopes and matrix sources agree. Changing AMP VEL alone would leave direct gain sensitive.
 - Ramp retained LEGATO voice velocity for 5 ms in the general renderer to preserve dynamics and avoid a gain step. Holding the first velocity would suppress intentional accents.
+- Swap VEL SENS to VOICE LIMIT K4 and OCTAVE to PITCH BEND K3 at owner request, keeping both patch IDs stable instead of remapping saved values.

@@ -98,12 +98,10 @@ wait 30
 expect voices 0
 turn SELECT 1
 expect page 16
-turn K4 -10
-said OCTAVE -5oct
-turn K4 10
-said OCTAVE 5oct
-turn K4 -5
-said OCTAVE 0oct
+turn K4 -100
+said VEL SENS 0%
+turn K4 100
+said VEL SENS 100%
 expect effective 6
 turn K1 -2
 expect effective 4
@@ -113,11 +111,13 @@ turn SELECT 1
 expect page 17
 turn SELECT 1
 expect page 159
-said PITCH BEND DOWN -2st, UP 2st, VEL SENS 100%
-turn K3 -100
-said VEL SENS 0%
-turn K3 100
-said VEL SENS 100%
+said PITCH BEND DOWN -2st, UP 2st, OCTAVE 0oct
+turn K3 -10
+said OCTAVE -5oct
+turn K3 10
+said OCTAVE 5oct
+turn K3 -5
+said OCTAVE 0oct
 turn SELECT 1
 expect page 18
 tap SEL

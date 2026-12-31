@@ -533,7 +533,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 657 | CHORD SETUP | K4 | STRUM SPEED | 0 | 100 | 75 | % |  | 0 |
 | 658 | PITCH BEND | K1 | DOWN | -24 | 0 | -2 | st |  | 0 |
 | 659 | PITCH BEND | K2 | UP | 0 | 24 | 2 | st |  | 0 |
-| 660 | VOICE LIMIT | K4 | OCTAVE | -5 | 5 | 0 | oct |  | 0 |
+| 660 | PITCH BEND | K3 | OCTAVE | -5 | 5 | 0 | oct |  | 0 |
 | 661 | ARP PATTERN | K1 | PATTERN | 0 | 8 | 0 |  | CUSTOM, OFFBEAT, GALLOP, TRESILLO, BACKBEAT, CLAVE, STUTTER, PUSH PULL, LONG SHORT | 0 |
 | 662 | PERFORMANCE | Model-dependent | ALGORITHM | 0 | 6 | 0 |  | BPM, MACRO 1, MACRO 2, MACRO 3, MACRO 4, MOD WHEEL, FAVORITES | 0 |
 | 663 | GLOBAL MIDI | Model-dependent | MPE | 0 | 1 | 0 |  | OFF, LOWER | 0 |
@@ -541,7 +541,7 @@ Generated from `firmware/engine/params.tsv`. Matrix destinations use stable para
 | 665 | GLOBAL | Model-dependent | OCT BEND | 0 | 7 | 3 |  | OFF, INSTANT, VERY FAST, FAST, MEDIUM, SLOW, VERY SLOW, GLIDE | 0 |
 | 666 | COMP DYNAMICS | K4 | PATCH GAIN | -18 | 18 | 0 | dB |  | 0 |
 | 667 | GLOBAL MIDI | Model-dependent | CHORD CH | 0 | 16 | 0 |  | OFF, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | 0 |
-| 668 | PITCH BEND | K3 | VEL SENS | 0 | 100 | 100 | % |  | 0 |
+| 668 | VOICE LIMIT | K4 | VEL SENS | 0 | 100 | 100 | % |  | 0 |
 
 **OSC 1 RECT SINE** — P1 -, P2 -, P3 -.
 
