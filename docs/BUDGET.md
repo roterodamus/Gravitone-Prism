@@ -381,3 +381,7 @@ Host C11 -O2, six unison sine voices, 5,000 blocks of 256 frames alternating MID
 ### Custom arpeggiator slides
 
 Device image 557,892 B, SRAM 430,312 B. A sliding step runs the existing note picker and one note-on followed by one note-off, reusing the sounding voice. No additional per-sample processing beyond existing glide and velocity ramps. Device timing remains unmeasured.
+
+### Bluetooth Auto Connect
+
+Device image 562,004 B and SRAM 431,564 B (43,572 B free). The remembered controller uses two reserved store sectors at 0xD9000–0xDAFFF. The main loop processes advertisements, schedules retries and saves changed peer records. No new audio callback work. Radio contention and device ticks during scans remain for hardware verification.

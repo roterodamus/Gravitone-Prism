@@ -189,7 +189,7 @@ enum { SETTINGS_MIDI, SETTINGS_PERFORMANCE, SETTINGS_ABOUT, SETTINGS_DIAGNOSTICS
 static const char *const settings_titles[] = {"MIDI", "DEVICE", "ABOUT", "DIAGNOSTICS"};
 
 static const unsigned settings_midi[] = {
-    PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_VELOCITY, PARAM_GLOBAL_MPE, PARAM_GLOBAL_MPE_RANGE, PARAM_GLOBAL_CHORD_CH,
+    PARAM_GLOBAL_MIDI_CH, PARAM_GLOBAL_THRU, PARAM_GLOBAL_TRANSPOSE, PARAM_COUNT, PARAM_GLOBAL_BT_AUTO, PARAM_GLOBAL_VELOCITY, PARAM_GLOBAL_MPE, PARAM_GLOBAL_MPE_RANGE, PARAM_GLOBAL_CHORD_CH,
 };
 enum { DEVICE_CLOCK_ROW = PARAM_COUNT + 1 };
 static const unsigned settings_performance[] = {
@@ -217,11 +217,12 @@ static void say_settings(void)
         return;
     }
     if (prism_ui.ble_page) {
-        char name[21];
         if (prism_ui.ble_code >= 0)
             append_number(append_text(text, "CODE "), prism_ui.ble_code, 6);
-        else if (btdev_found(btdev_pick(), name, 0))
-            append_text(text, name);
+        else if (btdev_busy())
+            append_text(text, controller.current.name);
+        else if (controller.count)
+            append_text(text, controller_name(controller.pick));
         else
             btdev_title(text);
         app_say("BT-MIDI CONNECT", text);
@@ -568,7 +569,7 @@ static void open_page(unsigned page)
     cancel_panel_gestures();
     prism_ui.save_menu = prism_ui.preset_menu = 0;
     prism_ui.ble_page = prism_ui.global_menu = 0;
-    btdev_page(0);
+
     prism_ui.page = page;
     prism_ui.status = 0;
     prism_ui.knob_seen = 0;
@@ -588,7 +589,7 @@ static void open_global(unsigned at)
     prism_ui.knob_seen = 0;
     prism_ui.status = 0;
     prism_ui.redraw = 1;
-    btdev_page(0);
+
     say_settings();
 }
 
@@ -598,7 +599,7 @@ static void settings_bluetooth(int open)
     prism_ui.ble_code = open ? plat_ble_passkey() : -1;
     prism_ui.status = 0;
     prism_ui.redraw = 1;
-    btdev_page(open);
+    controller_frame(open);
     say_settings();
 }
 
@@ -1236,13 +1237,14 @@ static void settings_input(uint32_t pressed)
     }
     if (prism_ui.ble_page) {
         if (position && !btdev_busy()) {
-            btdev_choose(btdev_pick() + clamp(position, -8, 8));
+            if (controller.count)
+                controller.pick = clamp(controller.pick + position, 0, controller.count - 1);
             prism_ui.status = 0;
             prism_ui.redraw = 1;
             say_settings();
         }
         if (pressed & (1u << B_SAVE)) {
-            prism_ui.status = btdev_word(btdev_save());
+            prism_ui.status = btdev_word(controller_save());
             prism_ui.redraw = 1;
             app_say("BT-MIDI CONNECT", prism_ui.status);
         }
@@ -1935,7 +1937,7 @@ void app_frame(void)
 #ifdef PRISM_BENCH
     bench_frame();
 #endif
-    btdev_page(prism_ui.ble_page);
+    controller_frame(prism_ui.ble_page);
     int event;
     while ((event = btdev_event()) != BTDEV_NONE) {
         if (prism_ui.ble_page) {
@@ -1945,7 +1947,7 @@ void app_frame(void)
         }
     }
     if (prism_ui.ble_page) {
-        int count = btdev_count();
+        int count = controller.count;
         int status = plat_ble_device();
         int code = plat_ble_passkey();
         if (prism_ui.ble_count != count || prism_ui.ble_status != status || prism_ui.ble_code != code) {

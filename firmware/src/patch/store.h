@@ -5,7 +5,7 @@
 #define PATCH_BANK_BASE 0x99000u
 #define BANK_PAIR(i) {PATCH_BANK_BASE + 2u * (i) * BANK_COPY, PATCH_BANK_BASE + (2u * (i) + 1u) * BANK_COPY, BANK_COPY}
 static const plat_file_t patch_banks[NBANKS] = {BANK_PAIR(0), BANK_PAIR(1), BANK_PAIR(2), BANK_PAIR(3)};
-_Static_assert(PATCH_BANK_BASE + 2u * NBANKS * BANK_COPY <= 0xDC000u, "banks overlap platform objects");
+_Static_assert(PATCH_BANK_BASE + 2u * NBANKS * BANK_COPY <= 0xD9000u, "banks overlap platform objects");
 _Static_assert(PATCH_HEADER + 4u + 4u * PARAM_COUNT <= PATCH_MAX, "dense patch capacity");
 
 static const char *const bank_names[NBANKS] = {"bank-A", "bank-B", "bank-C", "bank-D"};

@@ -796,6 +796,7 @@ int32_t app_param_set(uint32_t i, int32_t value)
 #include "src/patch/store.h"
 
 #include "src/patch/settings.h"
+#include "src/midi/peer.h"
 
 int app_file_busy(void)
 {
@@ -887,6 +888,7 @@ void app_init(void)
     values[PARAM_POLY] = 6; /* New INIT. Sparse PRP1 files retain the historical default of four. */
     memset(favorite_ids, 0, sizeof favorite_ids);
     restore_settings();
+    controller_init();
     if (selected_slot >= 0) {
         unsigned slot = (unsigned)selected_slot % PATCH_SLOTS;
         const uint8_t *bank = bank_data((unsigned)selected_slot / PATCH_SLOTS);

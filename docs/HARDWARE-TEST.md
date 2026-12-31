@@ -763,3 +763,10 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 ### Custom arpeggiator slides
 
 - [ ] Select LEGATO voice and glide mode, 70 ms glide, UP, CUSTOM, ON/TIE/ON/REST. Hold two notes and check the second slides, the third attacks and the fourth rests.
+
+### Bluetooth Auto Connect
+
+- [ ] Connect a keyboard, set GLO → MIDI → Bluetooth Auto Connect ON, SAVE and power cycle. Check incoming MIDI without opening the connection page.
+- [ ] Power the keyboard off and back on while playing six voices. Check reconnection, audio ticks, xruns and the separate computer link.
+- [ ] Disconnect with SAVE. Check it stays disconnected until OFF/ON or restart. Switch OFF while linked and verify the link remains.
+- [ ] Connect another controller and restart with both advertising. Only the new controller should connect. Check passkey pairing if supported.

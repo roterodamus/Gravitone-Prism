@@ -34,8 +34,8 @@ def write_header(filename, lines):
 
 def generate_tiny(font_spec):
     lines = header("Copyright 2022-2024 The Tiny5 Project Authors. See Tiny5_LICENSE.txt.")
-    for size in font_spec["sizes_px"]:
-        name = f"tiny{size}"
+    for size in [8, *font_spec["sizes_px"]]:
+        name = "tiny_condensed" if size == 8 else f"tiny{size}"
         font = ImageFont.truetype(str(ASSETS / font_spec["file"]), size)
         glyphs, bitmap = [], []
         for code in range(32, 127):
@@ -46,6 +46,11 @@ def generate_tiny(font_spec):
                 draw = ImageDraw.Draw(image)
                 draw.fontmode = "1"
                 draw.text((-left, -top), ch, font=font, anchor="ls", fill=255)
+            # Keep the native pixel grid and match the height of 16px settings rows.
+            if size == 8:
+                top *= 2
+                if image.height:
+                    image = image.resize((image.width, image.height * 2), Image.Resampling.NEAREST)
             advance = font.getlength(ch)
             assert advance == int(advance)
             glyph = (len(bitmap), int(advance), left, top, image.width, image.height)

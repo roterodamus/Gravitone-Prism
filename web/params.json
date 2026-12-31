@@ -9077,6 +9077,23 @@
       "mod": 0,
       "page": 16,
       "knob": 4
+    },
+    {
+      "id": 669,
+      "key": "GLOBAL_BT_AUTO",
+      "name": "BLUETOOTH AUTO CONNECT",
+      "group": "GLOBAL MIDI",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "enum": [
+        "OFF",
+        "ON"
+      ],
+      "mod": 0,
+      "page": 0,
+      "knob": 0
     }
   ]
 }

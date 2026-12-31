@@ -298,3 +298,7 @@
 - Ramp retained LEGATO voice velocity for 5 ms in the general renderer to preserve dynamics and avoid a gain step. Holding the first velocity would suppress intentional accents.
 - Swap VEL SENS to VOICE LIMIT K4 and OCTAVE to PITCH BEND K3 at owner request, keeping both patch IDs stable instead of remapping saved values.
 - Use the Custom TIE destination as a slide in LEGATO single-note arpeggios so the existing glide controls and MIDI overlap apply without adding a step type. Preserve ordinary ties for CHORD and presets.
+- Put Bluetooth Auto Connect below Bluetooth MIDI as an opt-in global setting. Use the platform peer API alongside btdev so identical names cannot select the wrong keyboard.
+- Keep one MIDI-ready controller in a private two-sector store at 0xD9000, separate from exported settings and the platform host bond. Resolve private addresses with platform identity keys to avoid writing every rotation.
+- Scan for five seconds with 5/15/30 second pauses to limit background radio work. Manual disconnect suspends attempts until reboot or an OFF/ON toggle.
+- Use vertically doubled native Tiny5 pixels for long settings labels to fit the complete option beside ON/OFF without truncation.

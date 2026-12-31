@@ -45,7 +45,9 @@ static void settings_line(const struct settings_screen *page, unsigned row, uint
     int label_width = line->value[0]
         ? SETTINGS_VALUE_X - PRESET_TEXT_X - panel_text_width(&tiny16, line->value) - 8
         : PRESET_LIST_X + PRESET_LIST_WIDTH - PRESET_TEXT_X;
-    if (about && !line->value[0] && panel_text_width(&tiny16, line->label) > label_width)
+    if (line->value[0] && panel_text_width(&tiny16, line->label) > label_width)
+        panel_text_tracked(&tiny_condensed, line->label, PRESET_TEXT_X, baseline, label_width, PANEL_LEFT, 0, text, 1);
+    else if (about && !line->value[0] && panel_text_width(&tiny16, line->label) > label_width)
         panel_text_tracked(&tiny16, line->label, PRESET_TEXT_X, baseline, label_width, PANEL_LEFT, 0, text, -2);
     else
         panel_text(&tiny16, line->label, PRESET_TEXT_X, baseline, label_width, PANEL_LEFT, 0, text);
@@ -135,30 +137,28 @@ static void settings_bt_rows(struct settings_screen *page)
     page->hint = "HOME BACK";
     if (btdev_busy()) {
         append_text(page->rows[0].label, btdev_ready() ? "CONNECTED" : "CONNECTING");
-        append_text(page->rows[1].label, btdev_name());
+        append_text(page->rows[1].label, controller.current.name);
         if (prism_ui.ble_code >= 0)
             append_number(append_text(page->rows[2].label, "CODE "), prism_ui.ble_code, 6);
         return;
     }
-    int count = btdev_count();
+    int count = controller.count;
     if (prism_ui.status)
         page->footer = prism_ui.status;
     if (!count) {
         append_text(page->rows[0].label, plat_ble_state() == BLE_READY ? "SCANNING..." : "BLUETOOTH UNAVAILABLE");
         return;
     }
-    int pick = clamp(btdev_pick(), 0, count - 1);
+    int pick = clamp(controller.pick, 0, count - 1);
     /* Keep the displayed row and the device that SAVE will connect to in sync. */
-    if (pick != btdev_pick())
-        btdev_choose(pick);
+    if (pick != controller.pick)
+        controller.pick = pick;
     int first = settings_first_visible(pick, count);
     page->count = count;
     page->position = pick;
     page->selected = pick - first;
     for (int i = first; i < count && i < first + SETTINGS_VISIBLE_ROWS; i++) {
-        char name[21];
-        if (btdev_found(i, name, 0))
-            append_text(append_text(append_number(page->rows[i - first].label, i + 1, 1), " "), name);
+        append_text(append_text(append_number(page->rows[i - first].label, i + 1, 1), " "), controller_name(i));
     }
 }
 

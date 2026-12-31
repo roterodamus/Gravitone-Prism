@@ -123,6 +123,7 @@ Measure first (`BUDGET.md`). If too heavy, in this order: (1) cut default polyph
 5. **Guide:** generated from `params.tsv` and `words.tsv`.
 Patch handling should feel like InfeKt-FM1's patch manager (study its `app.html` behaviours: bank views, backup, export) reusing code only as AGENTS.md allows.
 **MIDI:** USB, TRS and BLE keyboard input (as central), MIDI learn (REC), CC map saved globally, clock in, notes out for arp optional, velocity curve in GLO.
+Bluetooth Auto Connect is a global OFF/ON setting immediately below Bluetooth MIDI. When enabled it reconnects the most recent MIDI-ready controller at startup and after link loss. Manual disconnect pauses attempts until reboot or an OFF/ON toggle. The separate computer connection is independent.
 
 ## 13. Milestones (each ends with flashable build + site + <=10-line hardware test)
 - **M0** fork/template from fm1-base, `fm1.toml` (own stack BLE, companion), CI building `.fwsc` + host sim + web emu, one sine voice, params.tsv pipeline, installer page. HW test: flash, sound, rescue.

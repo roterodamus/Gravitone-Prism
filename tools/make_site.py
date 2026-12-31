@@ -223,7 +223,7 @@ def patch_page():
     template = (ROOT / "web/patches.html").read_text(encoding="utf-8")
     schema = json.loads((ROOT / "web/params.json").read_text(encoding="utf-8"))["parameters"]
     sculpt_schema = [[p["id"], p["default"]] for p in schema]
-    performance = [p for p in schema if p["group"] in ("PERFORMANCE", "PERF OPTIONS")]
+    performance = [p for p in schema if p["group"] in ("PERFORMANCE", "PERF OPTIONS") or p["key"] == "GLOBAL_BT_AUTO"]
     performance.sort(key=lambda p: p["key"] != "GLOBAL_ALGORITHM")
     schema = [p for p in schema if not p["key"].startswith(("GLOBAL_", "CHORD_"))]
     libraries = [

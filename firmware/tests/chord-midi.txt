@@ -9,7 +9,7 @@ expect voices 1
 midi USB 8F 3C 00
 tap PLAY
 tap GLO
-turn K1 7
+turn K1 8
 said CHORD CH OFF
 turn K2 16
 said CHORD CH 16
@@ -50,7 +50,7 @@ turn SELECT 1
 turn K3 1
 turn K1 -1
 tap GLO
-turn K1 7
+turn K1 8
 turn K2 -15
 tap HOME
 midi USB 90 36 50
@@ -70,7 +70,7 @@ midi USB 90 3C 40
 wait 50
 expect chord_root 60
 tap GLO
-turn K1 7
+turn K1 8
 turn K2 15
 wait 50
 expect chord_root -1
