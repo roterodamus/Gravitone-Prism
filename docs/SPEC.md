@@ -103,6 +103,7 @@ Polyphony 1..N (N from BUDGET.md, target 8, stretch 12-16). Voice types: POLY, M
 ARP PATTERN selects Custom or eight original 16-step rhythms. The preset rhythms use the patch division, gate and swing. Select Custom to play the editable steps at the patch’s Steps length.
 
 Modes up, down, up/down, down/up, random, played-order, chord; octaves 1-4; rate (sync divisions or BPM + MIDI clock); gate; swing; step pattern (16 steps with on/accent/tie); latch; hold; transpose from keys; MIDI out of arp notes optional.
+In LEGATO voice mode, a Custom TIE advances a sounding single-note arpeggio to the next pitch with overlapping note events. Repeated pitches sustain, silent ties stay silent, and CHORD and preset patterns retain ordinary ties.
 
 ## 10. Effects and distortion
 **Distortion (global, stereo, after the voice sum and before F3 and the time-based FX):** TYPES light, soft, middle, hard, digital (clip + quantise), shaper (waveshaper curve select/morph), rectify (half/full), bit reduction, rate reduction, low-pass distortion, high-pass distortion; INTENSITY, BOOST (output compensation/pre-gain), MIX. Oversampling 2x for hard types only if budget allows; otherwise use anti-aliased polynomial shapers (ADAA).

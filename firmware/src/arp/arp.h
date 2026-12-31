@@ -131,7 +131,7 @@ static void arp_emit(unsigned note, unsigned velocity)
         send_note(note, velocity);
 }
 
-static void arp_step(int accent)
+static void arp_step(int accent, int slide)
 {
     unsigned order[ARP_KEYS], count = 0;
     unsigned type = values[PARAM_ARP_TYPE];
@@ -159,7 +159,9 @@ static void arp_step(int accent)
     }
     if (type == 1 || type == 3)
         pick = length - 1 - pick;
-    arp.echoed = (uint8_t)values[PARAM_ARP_MIDI_OUT];
+    unsigned previous = arp.notes[0], echoed = arp.echoed;
+    if (!slide)
+        arp.echoed = (uint8_t)values[PARAM_ARP_MIDI_OUT];
     int shift = values[PARAM_ARP_TRANSPOSE] ? arp.shift : 0;
     unsigned first = type == 6 ? 0 : pick % count;
     unsigned last = type == 6 ? count : first + 1;
@@ -168,7 +170,20 @@ static void arp_step(int accent)
         unsigned key = order[k];
         int pitch = arp.keys[key].pitch + 12 * octave + shift;
         unsigned velocity = (unsigned)clamp(arp.keys[key].velocity + (accent ? 24 : 0), 1, 127);
+        if (slide) {
+            if ((unsigned)pitch > 127u || (unsigned)pitch == previous)
+                return;
+            /* Replace the output slot even at a one-voice limit. Keep the old
+               key held until note-on so both the synth and MIDI see legato. */
+            arp.sounding = 0;
+            arp.echoed = (uint8_t)values[PARAM_ARP_MIDI_OUT];
+        }
         arp_emit((unsigned)pitch, velocity);
+        if (slide) {
+            prism_play(&synth, &note_controls, effective_voices, ARP_SOURCE, (int)previous, 0);
+            if (echoed)
+                send_note(previous, 0);
+        }
     }
 }
 
@@ -232,7 +247,10 @@ static void arp_render(unsigned frames)
     if (action != 3)
         arp_release();
     if (action == 1 || action == 2)
-        arp_step(action == 2);
+        arp_step(action == 2, 0);
+    else if (action == 3 && !values[PARAM_ARP_PATTERN] && note_controls.voice_mode == 4 &&
+             values[PARAM_ARP_TYPE] != 6 && arp.sounding == 1)
+        arp_step(0, 1);
     arp.step = (step + 1u) % steps;
     arp.gate = arp_action(arp.step) == 3 ? arp.left : arp.left * values[PARAM_ARP_GATE] / 100;
 }

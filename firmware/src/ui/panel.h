@@ -2186,7 +2186,15 @@ int app_expect(const char *what, int *got)
         *got = arp.step;
     else if (!strcmp(what, "arp_notes"))
         *got = arp.sounding;
-    else if (!strcmp(what, "arp_profile")) {
+    else if (!strcmp(what, "arp_gliding")) {
+        *got = 0;
+        for (unsigned i = 0; i < PRISM_VOICES; i++) {
+            const struct prism_voice *v = &synth.voice[i];
+            if (v->source == ARP_SOURCE && v->stage != PRISM_IDLE && v->stage != PRISM_RELEASE &&
+                v->glide_elapsed < v->glide_total)
+                *got = 1;
+        }
+    } else if (!strcmp(what, "arp_profile")) {
         printf("M7 arp scheduler peak: %u ticks at 24 MHz (%u input notes)\n",
             (unsigned)arp_peak_ticks, (unsigned)arp.count);
         *got = arp_peak_ticks > 0;

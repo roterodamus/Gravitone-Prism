@@ -759,3 +759,7 @@ All six smoke fixtures recorded zero new xruns and zero worker failures on both 
 - [ ] In LEGATO with VEL SENS 100%, overlap soft and loud bass notes, release back to the held note and listen for clicks with glide off and on.
 - [ ] Set VOICE LIMIT K4 to 0%, save and reload. Check equal attacks and filter response at soft and hard strikes with pressure routes disabled.
 - [ ] Compare six unison voices at equal and alternating velocities under the same load. Record ticks and xruns.
+
+### Custom arpeggiator slides
+
+- [ ] Select LEGATO voice and glide mode, 70 ms glide, UP, CUSTOM, ON/TIE/ON/REST. Hold two notes and check the second slides, the third attacks and the fourth rests.

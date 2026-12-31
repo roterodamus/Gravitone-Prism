@@ -377,3 +377,7 @@ The local 1.0.0 release build uses 556,132 of 581,564 flash bytes, 118,968 bytes
 The device build uses 557,620 B of image space and 430,312 B SRAM including the 278,336 B pool. Each voice adds two floats and one counter. The companion reserves one extra parameter and four more settings bytes.
 
 Host C11 -O2, six unison sine voices, 5,000 blocks of 256 frames alternating MIDI 48 and 60, voice bus only. Equal velocities took 130 ns/frame and alternating 127 and 1 took 252 ns/frame. The latter forces a new ramp every block and uses the general renderer. The optimized paths resume on the next block after settling. Across 100 full-to-soft transitions with one sine voice, the largest absolute boundary step fell from 0.79325 with instantaneous gain to 0.01837. Host timings do not establish device ticks or xrun headroom. Voice limits unchanged.
+
+### Custom arpeggiator slides
+
+Device image 557,892 B, SRAM 430,312 B. A sliding step runs the existing note picker and one note-on followed by one note-off, reusing the sounding voice. No additional per-sample processing beyond existing glide and velocity ramps. Device timing remains unmeasured.

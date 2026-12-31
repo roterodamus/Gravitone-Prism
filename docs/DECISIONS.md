@@ -297,3 +297,4 @@
 - Add patch VEL SENS on PITCH BEND K3 and map nonzero velocities toward 127 before voice allocation so envelopes and matrix sources agree. Changing AMP VEL alone would leave direct gain sensitive.
 - Ramp retained LEGATO voice velocity for 5 ms in the general renderer to preserve dynamics and avoid a gain step. Holding the first velocity would suppress intentional accents.
 - Swap VEL SENS to VOICE LIMIT K4 and OCTAVE to PITCH BEND K3 at owner request, keeping both patch IDs stable instead of remapping saved values.
+- Use the Custom TIE destination as a slide in LEGATO single-note arpeggios so the existing glide controls and MIDI overlap apply without adding a step type. Preserve ordinary ties for CHORD and presets.
