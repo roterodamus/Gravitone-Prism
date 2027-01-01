@@ -308,3 +308,4 @@
 - Build the classic FM set against a fresh Bank B read and splice in the original upper 64 records verbatim to preserve owner edits across whole-bank USB writes.
 - Interleave 16 sound designs with numeric labels 000–127 for blind Bank B auditions so names and adjacent variations do not bias selection.
 - Use two independently drifting modulation routes per numbered ambient patch to keep held notes evolving without arpeggiator patterns.
+- Interleave four variations of 32 FX designs in Bank B for blind audition, using envelope sweeps for impacts and independent modulation for sustained effects.
