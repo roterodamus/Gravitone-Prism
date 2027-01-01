@@ -71,3 +71,8 @@ Original Gravitone Prism presets by Roterodamus, verified by two matching USB re
 | A063 | Old West |
 | A064 | Nessel Land |
 | A065 | Duckweed Wick |
+| A066 | The Swan |
+| A067 | Park Sight |
+| A068 | U Row Ma |
+| A069 | Dyke Sight |
+| A070 | Salmon Platter |
