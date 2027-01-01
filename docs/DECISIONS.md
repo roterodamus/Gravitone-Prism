@@ -304,3 +304,4 @@
 - Use vertically doubled native Tiny5 pixels for long settings labels to fit the complete option beside ON/OFF without truncation.
 - Rename Bluetooth Auto Connect to BLE AUTOCONNECT so the full label and OFF fit with normal Tiny5 spacing. Remove the condensed font variant.
 - Promote the owner's 71-preset Bank A byte for byte after two matching CRC-checked USB reads (SHA-256 5fb6632728e6ea731095d80798b24c8fc9afa89c9816086110e4013e47607bfc). Keep the A048 gain and A053 velocity edits and A066–A070 additions without repacking.
+- Keep the 128 wheel-first audition patches in a separate Bank B generator so the owner can curate individual sounds without replacing factory Bank A.
