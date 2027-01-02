@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Factory Bank A
 
-Original Gravitone Prism presets by Roterodamus, verified by two matching USB reads of the owner's Bank A. The installer keeps their slot positions and replaces the full contents of Bank A with them.
+128 original Gravitone Prism presets by Roterodamus, verified by two matching USB reads of the owner's Bank A. The installer keeps their slot positions and replaces the full contents of Bank A with them.
 
 | Slot | Preset |
 | --- | --- |
@@ -76,3 +76,60 @@ Original Gravitone Prism presets by Roterodamus, verified by two matching USB re
 | A068 | U Row Ma |
 | A069 | Dyke Sight |
 | A070 | Salmon Platter |
+| A071 | Beavers Worth |
+| A072 | Middle Land |
+| A073 | City Triangle |
+| A074 | The Sky River |
+| A075 | Shy Mouth |
+| A076 | The Low Land |
+| A077 | Mass Silo |
+| A078 | Prince Alex |
+| A079 | Little Trees |
+| A080 | Clean Place |
+| A081 | Melon Ton |
+| A082 | Forest Stone |
+| A083 | Frozen Park |
+| A084 | Red Apple |
+| A085 | Rose castle |
+| A086 | High Street |
+| A087 | Calypso |
+| A088 | Wood Lane |
+| A089 | Grass Weed |
+| A090 | 16 yards |
+| A091 | Green Hill Dyke |
+| A092 | Forrest Hem |
+| A093 | Lloyd's Peer |
+| A094 | Chicken Street |
+| A095 | Black John |
+| A096 | Butter Pond |
+| A097 | Lisk Quarter |
+| A098 | Mountain Road |
+| A099 | Small Polder |
+| A100 | Four Tradesmen |
+| A101 | Roof Park |
+| A102 | Peace Ville |
+| A103 | Wheel Whale |
+| A104 | The Drafts |
+| A105 | Prince Land |
+| A106 | Fresh West |
+| A107 | Willy's Pier |
+| A108 | You Dokey? |
+| A109 | Mass Tunnel |
+| A110 | The Targets |
+| A111 | New Too Late |
+| A112 | Bent Ink |
+| A113 | Pit Lane |
+| A114 | Car Nice |
+| A115 | Rotten River |
+| A116 | Fire North |
+| A117 | Bent House |
+| A118 | Squire Frank |
+| A119 | Breast Street |
+| A120 | Phoenix Shed |
+| A121 | Inner Rot |
+| A122 | Entry Pot |
+| A123 | Mount Video |
+| A124 | Girdle Way |
+| A125 | Whitey the white |
+| A126 | Nelly's Factory |
+| A127 | Rone |

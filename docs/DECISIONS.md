@@ -310,3 +310,4 @@
 - Use two independently drifting modulation routes per numbered ambient patch to keep held notes evolving without arpeggiator patterns.
 - Interleave four variations of 32 FX designs in Bank B for blind audition, using envelope sweeps for impacts and independent modulation for sustained effects.
 - Interleave four performance variations of 32 original hard leads for numbered Bank B auditions, using mixed distortion and compression to retain attack.
+- Promote the owner's full 128-preset Bank A from two identical CRC-checked USB reads (SHA-256 19e12605375350df9821986d5237654e25c97e8675f1a7f4024ed386a716e9f7) to preserve live edits and slot order instead of reusing the earlier 71-preset bank.
