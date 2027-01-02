@@ -247,7 +247,7 @@ def panel_styles():
     panel_fonts = ROOT / "docs/design/gravitone_ui_assets/fonts"
     fonts = (
         (panel_fonts / "Tiny5-Regular.ttf", "font/ttf"),
-        (panel_fonts / "Bitcount_SmallSquares.ttf", "font/ttf"),
+        (ROOT / "web/fonts/GravitoneDots.ttf", "font/ttf"),
         (ROOT / "web/fonts/fa-solid-900.woff2", "font/woff2"),
     )
     # Embed the local faces so the extracted site works from file URLs.

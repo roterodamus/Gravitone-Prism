@@ -5,8 +5,8 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Bitcount SmallSquares";
-  src: url("fonts/Bitcount_SmallSquares.ttf") format("truetype");
+  font-family: "Gravitone Dots";
+  src: url("fonts/GravitoneDots.ttf") format("truetype");
   font-display: swap;
 }
 @font-face {
@@ -76,7 +76,7 @@ h1, h2 { font-weight: normal; line-height: 1.08; }
   line-height: .96;
   text-decoration: none;
 }
-.gravitone { font-family: "Bitcount SmallSquares", var(--ui-font); letter-spacing: -.025em; }
+.gravitone { font-family: "Gravitone Dots", var(--ui-font); letter-spacing: -.025em; }
 .wordmark-sub { display: flex; align-items: center; gap: .17em; }
 .prism {
   color: var(--dim-ink);
